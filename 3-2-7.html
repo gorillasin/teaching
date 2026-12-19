@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script id="tts-audio-shim" data-autoclick="0">
+/* 音效與中文唸讀穩定化：首次點擊才解鎖、Web Audio 合成音效、zh-TW 語音、唸新句前先 cancel() */
+(function () {
+  if (window.__ttsAudioShim) return;
+  window.__ttsAudioShim = true;
+  var autoClick = (document.currentScript && document.currentScript.getAttribute('data-autoclick')) === '1';
+  var unlocked = false, warmed = false, ctxs = [], pending = null, zhVoice = null;
+  var synth = window.speechSynthesis;
+  var AC0 = window.AudioContext || window.webkitAudioContext;
+
+  /* 追蹤所有 AudioContext，方便首次點擊時一併喚醒 */
+  if (AC0) {
+    var Wrapped = function (a, b) {
+      var c = new AC0(a, b);
+      ctxs.push(c);
+      if (unlocked) { try { c.resume(); } catch (e) {} }
+      return c;
+    };
+    Wrapped.prototype = AC0.prototype;
+    window.AudioContext = Wrapped;
+    window.webkitAudioContext = Wrapped;
+  }
+
+  function normLang(l) { return String(l || '').replace('_', '-').toLowerCase(); }
+  function pickVoice() {
+    if (!synth) return null;
+    var vs = synth.getVoices() || [];
+    zhVoice =
+      vs.find(function (v) { return normLang(v.lang) === 'zh-tw'; }) ||
+      vs.find(function (v) { return /zh-(hant|hk)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0 && !/zh-(cn|hans)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0; }) ||
+      null;
+    return zhVoice;
+  }
+
+  if (synth) {
+    pickVoice();
+    try { synth.addEventListener('voiceschanged', pickVoice); } catch (e) {}
+    var origSpeak = synth.speak.bind(synth);
+    var origCancel = synth.cancel.bind(synth);
+    synth.cancel = function () { clearTimeout(pending); pending = null; origCancel(); };
+    synth.speak = function (u) {
+      var hasText = u && String(u.text || '').trim();
+      if (!unlocked && hasText) return;              /* 尚未點擊：不自動發聲 */
+      clearTimeout(pending);
+      origCancel();                                   /* 每次唸新語詞前先中斷上一句 */
+      if (u) {
+        var l = normLang(u.lang);
+        if (!l || l.indexOf('zh') === 0) {
+          u.lang = 'zh-TW';
+          if (!zhVoice) pickVoice();
+          if (zhVoice) u.voice = zhVoice;
+        }
+      }
+      pending = setTimeout(function () { pending = null; try { origSpeak(u); } catch (e) {} }, 60);
+    };
+  }
+
+  /* Web Audio 即時合成音效 */
+  var sfxCtx = null;
+  function getCtx() {
+    if (!AC0) return null;
+    if (!sfxCtx) { try { sfxCtx = new window.AudioContext(); } catch (e) { return null; } }
+    if (sfxCtx.state === 'suspended') { try { sfxCtx.resume(); } catch (e) {} }
+    return sfxCtx;
+  }
+  function tone(freq, start, dur, type, vol) {
+    var c = getCtx(); if (!c || !unlocked) return;
+    var t = c.currentTime + start, o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  window.SFX = {
+    correct: function () { tone(659.25, 0, 0.12, 'triangle'); tone(987.77, 0.11, 0.26, 'triangle'); },
+    wrong: function () { tone(220, 0, 0.16, 'sawtooth', 0.07); tone(164.81, 0.14, 0.24, 'sawtooth', 0.07); },
+    click: function () { tone(740, 0, 0.05, 'sine', 0.06); }
+  };
+
+  /* 首次點擊：喚醒 AudioContext + 預熱語音引擎 */
+  function onGesture(e) {
+    unlocked = true;
+    ctxs.forEach(function (c) { if (c.state !== 'running') { try { c.resume(); } catch (x) {} } });
+    var c = getCtx();
+    if (c && !warmed && e.type !== 'pointerdown') {
+      try {
+        var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+        s.buffer = b; s.connect(c.destination); s.start(0);
+      } catch (x) {}
+    }
+    if (synth && !warmed && e.type !== 'pointerdown') {
+      warmed = true;
+      try {
+        var w = new SpeechSynthesisUtterance(' ');
+        w.volume = 0; w.lang = 'zh-TW';
+        if (!zhVoice) pickVoice();
+        if (zhVoice) w.voice = zhVoice;
+        origSpeak(w);
+      } catch (x) {}
+    }
+    if (warmed) {
+      ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) { window.removeEventListener(n, onGesture, true); });
+    }
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) {
+    window.addEventListener(n, onGesture, { capture: true, passive: true });
+  });
+
+  if (autoClick) {
+    window.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest && e.target.closest('button,[role="button"],.btn,[onclick]');
+      if (t && !t.disabled) window.SFX.click();
+    }, true);
+  }
+})();
+</script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>國中聽覺理解・語法重建・輔具管理互動教材</title>
+  <style>
+    :root {
+      --bg: #eef4f8;
+      --card: #ffffff;
+      --ink: #162534;
+      --muted: #52667a;
+      --line: #cbd5e1;
+      --primary: #0f62fe;
+      --primary-dark: #0043ce;
+      --primary-soft: #e8f1ff;
+      --accent-a: #dc2626;
+      --accent-a-bg: #fee2e2;
+      --accent-b: #0284c7;
+      --accent-b-bg: #e0f2fe;
+      --accent-c: #15803d;
+      --accent-c-bg: #dcfce7;
+      --accent-d: #9333ea;
+      --accent-d-bg: #f3e8ff;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --hint: #b45309;
+      --hint-bg: #fef3c7;
+      --retry: #b91c1c;
+      --retry-bg: #fee2e2;
+      --radius: 18px;
+      --shadow: 0 4px 14px rgba(15, 35, 60, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+      font-size: 16px;
+    }
+
+    .app {
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 14px 14px calc(72px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, #0f2942, #1b4965);
+      color: #fff;
+      border-radius: 22px;
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+    .topbar-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.32rem;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+    .topbar .sub {
+      font-size: 0.88rem;
+      opacity: 0.9;
+      margin-top: 3px;
+    }
+    .hud-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .pill {
+      background: rgba(255, 255, 255, 0.16);
+      border: 1.5px solid rgba(255, 255, 255, 0.35);
+      border-radius: 999px;
+      padding: 5px 13px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .ctrl-btn {
+      border: 2px solid rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      border-radius: 12px;
+      padding: 8px 13px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      cursor: pointer;
+      font-family: inherit;
+      min-height: 42px;
+      transition: 0.12s;
+    }
+    .ctrl-btn.active {
+      background: #fbbf24;
+      color: #162534;
+      border-color: #fbbf24;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .tab-btn {
+      background: var(--card);
+      border: 2.5px solid var(--line);
+      border-radius: 16px;
+      padding: 10px 10px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      color: var(--ink);
+      transition: 0.12s;
+      min-height: 68px;
+    }
+    .tab-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      box-shadow: 0 3px 0 var(--primary);
+    }
+    .tab-btn .t-code { font-size: 0.76rem; font-weight: 900; color: var(--primary-dark); display: block; }
+    .tab-btn .t-name { font-size: 0.95rem; font-weight: 900; display: block; margin-top: 2px; }
+    .tab-btn .t-stat { font-size: 0.78rem; color: var(--muted); font-weight: 700; display: block; margin-top: 2px; }
+
+    .stage-card {
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+    .stage-banner {
+      background: linear-gradient(135deg, #e0f2fe, #f0f9ff);
+      border: 2px solid #7dd3fc;
+      border-radius: 16px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .stage-banner h2 { margin: 0; font-size: 1.15rem; font-weight: 900; color: #0c4a6e; }
+    .stage-banner p { margin: 3px 0 0; font-size: 0.88rem; color: #334155; font-weight: 600; }
+    .goal-badge {
+      background: #0c4a6e;
+      color: #fff;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 800;
+    }
+
+    .item-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+    .task-card {
+      border: 2.5px solid var(--line);
+      border-radius: 18px;
+      padding: 16px;
+      background: #fff;
+      transition: 0.12s;
+    }
+    .task-card.scored-ok { border-color: var(--ok); background: #f3fdf6; }
+    .task-card.scored-hint { border-color: var(--hint); background: #fffcf0; }
+    .task-card.scored-retry { border-color: var(--retry); background: #fff5f5; }
+
+    .task-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .task-title { font-size: 1.04rem; font-weight: 900; }
+    .topic-tag {
+      font-size: 0.78rem;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border: 1.5px solid #93c5fd;
+    }
+
+    .audio-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 15px;
+      border-radius: 12px;
+      border: 2px solid var(--ink);
+      background: #fff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn.primary { background: var(--primary); border-color: var(--primary-dark); color: #fff; }
+    .btn.warn { background: #fef3c7; border-color: #d97706; color: #78350f; }
+    .btn.ok { background: var(--ok); border-color: #14532d; color: #fff; }
+    .btn.danger { background: #fee2e2; border-color: #b91c1c; color: #991b1b; }
+
+    .passage-box {
+      background: #f8fafc;
+      border: 2px dashed #94a3b8;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin: 10px 0;
+      font-size: 1.02rem;
+      line-height: 1.75;
+    }
+    .passage-box.masked .passage-text {
+      filter: blur(8px);
+      user-select: none;
+    }
+    .kw-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .kw-chip {
+      background: #dbeafe;
+      color: #1e40af;
+      border: 1.5px solid #60a5fa;
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+    body.hide-color-cue .kw-chip {
+      background: #f1f5f9;
+      color: var(--ink);
+      border-color: #cbd5e1;
+    }
+
+    /* Color-coded syntax & connector highlights */
+    .hl-who { background: var(--accent-a-bg); color: var(--accent-a); padding: 1px 6px; border-radius: 6px; font-weight: 900; }
+    .hl-when { background: var(--accent-b-bg); color: var(--accent-b); padding: 1px 6px; border-radius: 6px; font-weight: 900; }
+    .hl-where { background: var(--accent-c-bg); color: var(--accent-c); padding: 1px 6px; border-radius: 6px; font-weight: 900; }
+    .hl-what { background: var(--accent-d-bg); color: var(--accent-d); padding: 1px 6px; border-radius: 6px; font-weight: 900; }
+    .hl-c1 { background: #fee2e2; color: #b91c1c; padding: 2px 7px; border-radius: 6px; font-weight: 900; border-bottom: 2.5px solid #dc2626; }
+    .hl-c2 { background: #dbeafe; color: #1d4ed8; padding: 2px 7px; border-radius: 6px; font-weight: 900; border-bottom: 2.5px solid #2563eb; }
+
+    body.hide-color-cue .hl-who,
+    body.hide-color-cue .hl-when,
+    body.hide-color-cue .hl-where,
+    body.hide-color-cue .hl-what,
+    body.hide-color-cue .hl-c1,
+    body.hide-color-cue .hl-c2 {
+      background: transparent !important;
+      color: var(--ink) !important;
+      border-bottom: none !important;
+      padding: 0 !important;
+    }
+
+    .scaffold-box {
+      background: #eff6ff;
+      border: 2px solid #3b82f6;
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #1e3a8a;
+      margin: 8px 0;
+    }
+    .broken-sentence {
+      background: #fff1f2;
+      border: 2px solid #fda4af;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 1.04rem;
+      font-weight: 800;
+      margin: 8px 0;
+    }
+    .answer-reveal {
+      background: #f0fdf4;
+      border: 2px solid #86efac;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 8px 0;
+      font-size: 1.04rem;
+      font-weight: 800;
+    }
+    .q-list {
+      margin: 10px 0;
+      padding-left: 20px;
+      font-weight: 700;
+    }
+    .q-list li { margin: 6px 0; }
+    .check-steps {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 8px;
+      margin: 10px 0;
+    }
+    .step-chk {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .step-chk input { width: 22px; height: 22px; accent-color: var(--ok); }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .s-btn {
+      min-height: 46px;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      background: #fff;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 900;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .s-btn.ok.selected { background: #34d399; border-color: #065f46; }
+    .s-btn.hint.selected { background: #fbbf24; border-color: #92400e; }
+    .s-btn.retry.selected { background: #fca5a5; border-color: #991b1b; }
+
+    /* Persistent Bottom Teacher Panel */
+    .teacher-panel {
+      margin-top: 18px;
+      background: var(--card);
+      border: 2.5px solid #0f2942;
+      border-radius: 22px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .tp-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .tp-head h2 { margin: 0; font-size: 1.12rem; font-weight: 900; }
+    .code-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 2px solid var(--ink);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+    .code-box input {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 800;
+      width: 135px;
+      outline: none;
+      color: var(--ink);
+    }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-card {
+      background: #f8fafc;
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+    }
+    .stat-card.tested { background: #f0fdf4; border-color: var(--ok); }
+
+    .draft-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-weight: 900;
+      font-size: 0.88rem;
+      margin-bottom: 6px;
+    }
+    .char-badge {
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: #dcfce7;
+      color: #166534;
+      border: 1.5px solid #166534;
+      font-size: 0.8rem;
+    }
+    .char-badge.warn { background: #fef3c7; color: #92400e; border-color: #92400e; }
+
+    .draft-area {
+      width: 100%;
+      min-height: 98px;
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      line-height: 1.65;
+      background: #fffef7;
+      color: var(--ink);
+      resize: vertical;
+    }
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .history-box {
+      margin-top: 14px;
+      border: 2px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 14px;
+      background: #f8fafc;
+    }
+    .history-box summary { cursor: pointer; font-weight: 900; font-size: 0.92rem; }
+    .history-entry {
+      background: #fff;
+      border: 1.5px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      font-size: 0.84rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #0f2942;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.22s;
+      z-index: 9999;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 760px) {
+      .tabs { grid-template-columns: repeat(2, 1fr); }
+      .stage-card, .teacher-panel { padding: 14px 12px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="topbar-head">
+        <div>
+          <h1>🎧 國中聽覺理解・語法重建・輔具管理互動教材</h1>
+          <div class="sub">特殊需求領域（溝通訓練 ＆ 輔助科技應用）｜純語音短文・完整句型・自我倡導</div>
+        </div>
+        <div class="hud-pills">
+          <span class="pill">⭐ 已測 <span id="hudDone">0</span> / <span id="hudTotal">0</span> 題</span>
+          <span class="pill">🎯 獨立 <span id="hudIndep">--</span> ｜ 含提示 <span id="hudPass">--</span></span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="ctrl-btn active" id="btnSound" onclick="toggleSound()">🔊 回饋音效：開</button>
+        <button class="ctrl-btn" id="btnSpeed" onclick="toggleSpeed()">🐢 語速：正常</button>
+        <button class="ctrl-btn active" id="btnColorCue" onclick="toggleColorCue()">🎨 色彩提示：開</button>
+        <button class="ctrl-btn" id="btnShowText" onclick="togglePassageText()">👁️ 短文視覺提示：隱藏（純聽覺）</button>
+      </div>
+    </header>
+
+    <nav class="tabs" id="tabBar" role="tablist"></nav>
+    <main class="stage-card" id="stageMain"></main>
+    <section class="teacher-panel" id="teacherPanel" aria-label="教師即時紀錄區"></section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const DATA = {
+      s1_listen: [
+        {
+          id: 'l1',
+          topic: '運動與規則',
+          title: '短文 1：籃球比賽的三秒違例',
+          passage: '在籃球比賽中，進攻球隊的球員不能在對手籃下的禁區裡連續停留超過三秒，這項規定稱為進攻三秒違例。裁判設立這個規則的目的是防止身材高大的球員一直站在籃框下方搶位，讓比賽節奏保持流暢。如果違規，球權就會立刻交給對方球隊發球。',
+          keywords: ['禁區停留超過三秒', '防止一直卡位', '球權交給對方'],
+          questions: [
+            '這項規定限制進攻球員在哪裡不能停留超過三秒？（參考：對手籃下的禁區）',
+            '如果發生三秒違例，裁判會怎麼判決？（參考：球權交給對方球隊）'
+          ],
+          scaffold: '聆聽鷹架：先聽「規則名稱」，再抓「原因」與「違規結果」三個重點；沒聽清可先按「請再說一次」。'
+        },
+        {
+          id: 'l2',
+          topic: '聽覺輔具知識',
+          title: '短文 2：為什麼助聽器需要雙耳配戴',
+          passage: '人類的兩隻耳朵一起接收聲音，能幫助大腦快速判斷聲音從左邊還是右邊傳來。如果雙耳都有聽力損失卻只戴一邊助聽器，在吵雜的教室或球場裡就會很難辨別講話方向，大腦也容易感到疲勞。穩定配戴雙耳助聽器並定期調整雙耳音量平衡，可以讓語音更清晰。',
+          keywords: ['判斷聲音方向', '減少大腦疲勞', '雙耳音量平衡'],
+          questions: [
+            '只戴單邊助聽器在吵雜環境容易出現哪兩個困難？（參考：難辨方向、大腦容易疲勞）',
+            '為了讓語音更清晰，平常要做到哪兩件事？（參考：穩定雙耳配戴、定期調整音量平衡）'
+          ],
+          scaffold: '聆聽鷹架：對照自身配戴經驗，專心捕捉「只戴單耳的缺點」與「改善方式」。'
+        },
+        {
+          id: 'l3',
+          topic: '自然與生活',
+          title: '短文 3：溪邊釣魚為什麼要看水流與天氣',
+          passage: '到溪邊釣魚前，有經驗的釣客一定會先觀察水質清澈度與水流速度。下雨過後溪水混濁且流速變快，魚群通常會躲到石頭後方水流較緩的地方休息。此外，山區午後容易突然變天起風，只要聽到遠處傳來雷聲或發現溪水變黃，就必須立刻收竿離開河床以策安全。',
+          keywords: ['水質與流速', '石頭後方緩流', '雷聲或水變黃立刻撤離'],
+          questions: [
+            '下雨後水流變快時，魚群通常會躲在哪裡？（參考：石頭後方水流較緩的地方）',
+            '出現哪兩種安全警訊時，必須立刻離開河床？（參考：遠處雷聲、溪水變黃）'
+          ],
+          scaffold: '聆聽鷹架：分段記憶「釣前觀察 → 魚群位置 → 安全撤離條件」。'
+        },
+        {
+          id: 'l4',
+          topic: '校園聽能策略',
+          title: '短文 4：教室座位與背景噪音的影響',
+          passage: '在一般教室裡，電風扇運轉聲、走廊腳步聲與同學聊天聲都會形成背景噪音。當說話者距離超過兩公尺，聲音能量會明顯減弱，高頻子音特別容易被雜音蓋過。因此，坐在講台前排中間、面對老師口形並於未聽清楚時主動發問，是最有效的課堂聆聽策略。',
+          keywords: ['距離超過兩公尺變弱', '高頻子音易被蓋過', '前排中間＋主動發問'],
+          questions: [
+            '說話距離太遠時，哪一類語音最容易被雜音蓋過？（參考：高頻子音）',
+            '短文建議學生採取哪三項課堂聆聽策略？（參考：坐前排中間、看口形、未聽清主動發問）'
+          ],
+          scaffold: '聆聽鷹架：特別注意數字「兩公尺」與最後一句並列的三項具體做法。'
+        }
+      ],
+
+      s2_syntax: [
+        {
+          id: 'sy1',
+          topic: '修正倒裝語序',
+          broken: '放學去球場打籃球我和同學一起。',
+          scaffold: '【四要素順序】誰（紅）＋ 什麼時候（藍）＋ 在哪裡（綠）＋ 做什麼（紫）',
+          answerHtml: '<span class="hl-who">我和同學</span><span class="hl-when">放學後</span><span class="hl-where">在球場</span><span class="hl-what">一起打籃球</span>。',
+          answerText: '我和同學放學後在球場一起打籃球。'
+        },
+        {
+          id: 'sy2',
+          topic: '補全缺漏主詞',
+          broken: '老師說要多喝水才不會中暑。',
+          scaffold: '【補齊主詞】確認「誰」要多喝水，避免聽者誤會對象。',
+          answerHtml: '<span class="hl-who">老師</span><span class="hl-when">今天在班會時</span>提醒<span class="hl-who">我們</span><span class="hl-what">要多喝水才不會中暑</span>。',
+          answerText: '老師今天在班會時提醒我們要多喝水才不會中暑。'
+        },
+        {
+          id: 'sy3',
+          topic: '調整時間與地點順序',
+          broken: '去河邊跟爸爸釣魚假日的時候。',
+          scaffold: '【四要素順序】先交代「誰＋什麼時候」，再說「在哪裡＋做什麼」。',
+          answerHtml: '<span class="hl-who">我和爸爸</span><span class="hl-when">在假日時</span><span class="hl-where">到河邊</span><span class="hl-what">釣魚</span>。',
+          answerText: '我和爸爸在假日時到河邊釣魚。'
+        },
+        {
+          id: 'sy4',
+          topic: '刪除重複贅詞',
+          broken: '回家以後我回家馬上把書包放好寫功課。',
+          scaffold: '【精簡贅詞】刪掉重複的「回家」，保留清楚動作順序。',
+          answerHtml: '<span class="hl-who">我</span><span class="hl-when">放學回家後</span><span class="hl-where">在書桌前</span><span class="hl-what">先放好書包再寫功課</span>。',
+          answerText: '我放學回家後在書桌前先放好書包再寫功課。'
+        },
+        {
+          id: 'sy5',
+          topic: '主動賓完整擴寫',
+          broken: '體育課練投籃很累但有進球。',
+          scaffold: '【補齊人物與地點】把主角、時間、球場與具體動作說完整。',
+          answerHtml: '<span class="hl-who">我</span><span class="hl-when">下午體育課時</span><span class="hl-where">在操場籃框下</span><span class="hl-what">練習投籃，雖然很累但投進了好幾球</span>。',
+          answerText: '我下午體育課時在操場籃框下練習投籃，雖然很累但投進了好幾球。'
+        },
+        {
+          id: 'sy6',
+          topic: '敘事完整單句',
+          broken: '夜市買雞排跟同學逛很熱鬧。',
+          scaffold: '【四要素順序】誰（紅）＋ 什麼時候（藍）＋ 在哪裡（綠）＋ 做什麼（紫）',
+          answerHtml: '<span class="hl-who">我和同學</span><span class="hl-when">星期五晚上</span><span class="hl-where">在熱鬧的夜市裡</span><span class="hl-what">一起逛街買雞排</span>。',
+          answerText: '我和同學星期五晚上在熱鬧的夜市裡一起逛街買雞排。'
+        }
+      ],
+
+      s3_complex: [
+        {
+          id: 'cx1',
+          type: '因果複句',
+          pair: '短句 A：今天助聽器電池沒電了。 ／ 短句 B：我立刻從書包拿出備用電池更換。',
+          scaffold: '【雙色連接詞鷹架】先放原因（因為），再接結果（所以）。',
+          answerHtml: '<span class="hl-c1">因為</span>今天助聽器電池沒電了，<span class="hl-c2">所以</span>我立刻從書包拿出備用電池更換。',
+          answerText: '因為今天助聽器電池沒電了，所以我立刻從書包拿出備用電池更換。'
+        },
+        {
+          id: 'cx2',
+          type: '因果複句',
+          pair: '短句 A：教室外面下大雨很吵。 ／ 短句 B：我請老師說話稍微放慢一點。',
+          scaffold: '【雙色連接詞鷹架】「因為（原因），所以（行動）」。',
+          answerHtml: '<span class="hl-c1">因為</span>教室外面下大雨很吵，<span class="hl-c2">所以</span>我請老師說話稍微放慢一點。',
+          answerText: '因為教室外面下大雨很吵，所以我請老師說話稍微放慢一點。'
+        },
+        {
+          id: 'cx3',
+          type: '因果複句',
+          pair: '短句 A：兩邊助聽器音量不太一樣。 ／ 短句 B：我請家長幫忙預約聽力公司檢測。',
+          scaffold: '【雙色連接詞鷹架】清楚連結異常現象與解決步驟。',
+          answerHtml: '<span class="hl-c1">因為</span>兩邊助聽器音量不太一樣，<span class="hl-c2">所以</span>我請家長幫忙預約聽力公司檢測。',
+          answerText: '因為兩邊助聽器音量不太一樣，所以我請家長幫忙預約聽力公司檢測。'
+        },
+        {
+          id: 'cx4',
+          type: '時間複句',
+          pair: '短句 A：回到家把助聽器擦乾淨。 ／ 短句 B：打開電池槽放進乾燥盒防潮。',
+          scaffold: '【雙色連接詞鷹架】先做第一步（先），再接第二步（然後）。',
+          answerHtml: '我回到家<span class="hl-c1">先</span>把助聽器擦乾淨，<span class="hl-c2">然後</span>打開電池槽放進乾燥盒防潮。',
+          answerText: '我回到家先把助聽器擦乾淨，然後打開電池槽放進乾燥盒防潮。'
+        },
+        {
+          id: 'cx5',
+          type: '時間複句',
+          pair: '短句 A：進教室前先檢查助聽器電力。 ／ 短句 B：專心聆聽老師講解今天課程。',
+          scaffold: '【雙色連接詞鷹架】使用「先……然後……」串聯課前準備與上課表現。',
+          answerHtml: '我進教室前<span class="hl-c1">先</span>檢查助聽器電力，<span class="hl-c2">然後</span>專心聆聽老師講解今天課程。',
+          answerText: '我進教室前先檢查助聽器電力，然後專心聆聽老師講解今天課程。'
+        },
+        {
+          id: 'cx6',
+          type: '時間複句',
+          pair: '短句 A：段考前把聯絡簿筆記整理好。 ／ 短句 B：和同學一起複習重點考題。',
+          scaffold: '【雙色連接詞鷹架】「先……然後……」展現有條理的讀書順序。',
+          answerHtml: '段考前我<span class="hl-c1">先</span>把聯絡簿筆記整理好，<span class="hl-c2">然後</span>和同學一起複習重點考題。',
+          answerText: '段考前我先把聯絡簿筆記整理好，然後和同學一起複習重點考題。'
+        }
+      ],
+
+      s4_aid: [
+        {
+          id: 'a1',
+          goal: '目標 1-3',
+          title: '實作檢核 1：每日基礎保養四步驟',
+          desc: '請學生實際操作或依序口述助聽器日常維護流程，完成一項就打勾：',
+          steps: ['以乾燥軟布擦拭機身與耳膜', '打開電池槽斷電並防潮', '確認乾燥劑顏色並放入乾燥盒', '確認書包隨身備有至少 2 顆新電池'],
+          promptText: '請依序示範助聽器每日保養與備用電池檢查步驟。',
+          scaffold: '動作鷹架：擦拭 → 開電池槽 → 入乾燥盒 → 查備用電池。'
+        },
+        {
+          id: 'a2',
+          goal: '目標 1-2',
+          title: '實作檢核 2：課前主動配戴與音量平衡自檢',
+          desc: '確認第一節課前是否主動開機配戴，並分辨左右耳音量是否均勻清晰：',
+          steps: ['主動取出助聽器並確認正反耳別', '開機聆聽啟動提示音確認有電', '測試左右耳音量平衡無斷電雜音', '連續穩定配戴至少兩節課以上'],
+          promptText: '請檢查左右兩耳助聽器是否開機有電，且音量平衡清楚。',
+          scaffold: '動作鷹架：若發現單耳無聲或音量不均，立刻記錄並告知教師與家長送檢。'
+        },
+        {
+          id: 'a3',
+          goal: '目標 3-1',
+          title: '情境演練 3：教室吵雜或語速過快時主動澄清',
+          desc: '情境：老師背對黑板講解作業頁數，加上電風扇噪音沒聽清楚。請以清楚音量說出修補語句！',
+          steps: ['舉手或看著老師眼神接觸', '說出：「老師，我剛剛沒聽清楚，請您再說一次。」', '複述確認聽到的關鍵資訊（如作業頁數）'],
+          promptText: '老師，我剛剛沒聽清楚，請您再說一次作業是第幾頁，謝謝老師。',
+          scaffold: '自我倡導句型：「老師，我剛剛沒聽清楚，請您再說一次……」'
+        },
+        {
+          id: 'a4',
+          goal: '目標 1-1',
+          title: '心理調適 4：面對同儕詢問與外觀困擾之應對',
+          desc: '情境：下課時同學好奇詢問耳朵上戴的是什麼，或覺得戴久了有點悶。練習正向簡短回應：',
+          steps: ['說出 2 個自己不喜歡配戴的原因（如外觀、悶熱、吵雜）', '練習自然回應同學：「這是助聽器，就像眼鏡一樣幫我聽得更清楚。」', '討論悶熱或不適時的調整與反映方式（調整耳膜尺寸）'],
+          promptText: '這是助聽器，就像戴眼鏡一樣，可以幫我在上課時聽得更清楚。',
+          scaffold: '正向認同策略：將助聽器類比為眼鏡，簡短自然說明即可。'
+        }
+      ]
+    };
+
+    const STORAGE_KEY = 'junior_listen_syntax_aid_v1_state';
+    const HISTORY_KEY = 'junior_listen_syntax_aid_v1_history';
+
+    let state = {
+      tab: 's1',
+      scores: {},
+      revealed: {},
+      checkedSteps: {},
+      studentCode: '',
+      history: [],
+      soundOn: true,
+      slowSpeech: false,
+      showColorCue: true,
+      showPassageText: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const p = JSON.parse(raw);
+          state.scores = p.scores || {};
+          state.checkedSteps = p.checkedSteps || {};
+          state.studentCode = p.studentCode || '';
+        }
+        const hRaw = localStorage.getItem(HISTORY_KEY);
+        if (hRaw) state.history = JSON.parse(hRaw) || [];
+      } catch (e) {}
+    }
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          scores: state.scores,
+          checkedSteps: state.checkedSteps,
+          studentCode: state.studentCode
+        }));
+      } catch (e) {}
+    }
+    function saveHistoryStore() {
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch (e) {}
+    }
+
+    // ===== Web Audio API Synthesized SFX =====
+    let audioCtx = null;
+    function getCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+    function playTone(freq, delay, dur, type = 'sine', vol = 0.08) {
+      if (!state.soundOn) return;
+      const ctx = getCtx();
+      if (!ctx) return;
+      const t = ctx.currentTime + delay;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + dur);
+    }
+    function sfxOk() { playTone(659.25, 0, 0.09, 'triangle'); playTone(987.77, 0.09, 0.22, 'triangle'); }
+    function sfxHint() { playTone(523.25, 0, 0.1, 'sine'); playTone(659.25, 0.1, 0.16, 'sine'); }
+    function sfxRetry() { playTone(240, 0, 0.14, 'triangle', 0.07); }
+
+    // ===== Web Speech API (zh-TW, Samsung Tablet / Android Chrome Optimized) =====
+    let cachedZhVoice = null;
+    let audioUnlocked = false;
+    function pickZhTwVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+      cachedZhVoice =
+        voices.find(v => /zh[-_]TW/i.test(v.lang) && /Google|Samsung|Yating|Hanhan|Mei/i.test(v.name)) ||
+        voices.find(v => /zh[-_]TW/i.test(v.lang)) ||
+        voices.find(v => /zh[-_]Hant/i.test(v.lang)) ||
+        voices.find(v => /^zh/i.test(v.lang)) ||
+        null;
+      return cachedZhVoice;
+    }
+    if ('speechSynthesis' in window) {
+      pickZhTwVoice();
+      window.speechSynthesis.onvoiceschanged = pickZhTwVoice;
+    }
+    function unlockAudio() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      try { getCtx(); } catch (e) {}
+      if ('speechSynthesis' in window) {
+        pickZhTwVoice();
+        try {
+          const u = new SpeechSynthesisUtterance('');
+          u.volume = 0;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+    }
+    window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+    window.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('此瀏覽器不支援語音朗讀，請由教師口頭唸讀');
+        return;
+      }
+      unlockAudio();
+      const v = cachedZhVoice || pickZhTwVoice();
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-TW';
+      if (v) u.voice = v;
+      u.rate = state.slowSpeech ? 0.68 : 0.94;
+      u.pitch = 1.0;
+      setTimeout(() => { try { window.speechSynthesis.speak(u); } catch (e) {} }, 40);
+    }
+    function stopSpeak() {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function getStageGroups() {
+      return [
+        { key: 's1', code: '關卡 1', short: '短文聽理解', name: '純語音知識短文聽理解（目標 3-1）', items: DATA.s1_listen },
+        { key: 's2', code: '關卡 2', short: '完整單句重建', name: '語法四要素單句重建（目標 2-1）', items: DATA.s2_syntax },
+        { key: 's3', code: '關卡 3', short: '複句連接挑戰', name: '因果與時間複句合併（目標 2-2）', items: DATA.s3_complex },
+        { key: 's4', code: '關卡 4', short: '輔具與自我倡導', name: '輔具保養與自我倡導（目標 1-1～1-3, 3-1）', items: DATA.s4_aid }
+      ];
+    }
+    function getAllItems() {
+      return [...DATA.s1_listen, ...DATA.s2_syntax, ...DATA.s3_complex, ...DATA.s4_aid];
+    }
+    function calcStats(items) {
+      let ok = 0, hint = 0, retry = 0;
+      const retryTitles = [];
+      items.forEach(it => {
+        const s = state.scores[it.id];
+        if (s === 'ok') ok++;
+        else if (s === 'hint') hint++;
+        else if (s === 'retry') { retry++; retryTitles.push(it.topic || it.type || it.goal || it.title); }
+      });
+      const done = ok + hint + retry;
+      const pass = ok + hint;
+      return {
+        total: items.length,
+        done, ok, hint, retry, pass,
+        indepRate: done ? Math.round((ok / done) * 100) : null,
+        passRate: done ? Math.round((pass / done) * 100) : null,
+        retryTitles
+      };
+    }
+
+    function setScore(id, val) {
+      if (state.scores[id] === val) delete state.scores[id];
+      else {
+        state.scores[id] = val;
+        if (val === 'ok') sfxOk();
+        else if (val === 'hint') sfxHint();
+        else sfxRetry();
+      }
+      saveState();
+      renderAll();
+    }
+    function toggleReveal(id) {
+      state.revealed[id] = !state.revealed[id];
+      renderStage();
+    }
+    function toggleStep(id, idx) {
+      const k = `${id}_${idx}`;
+      state.checkedSteps[k] = !state.checkedSteps[k];
+      saveState();
+      sfxHint();
+    }
+
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      const b = document.getElementById('btnSound');
+      b.classList.toggle('active', state.soundOn);
+      b.textContent = state.soundOn ? '🔊 回饋音效：開' : '🔇 回饋音效：關';
+    }
+    function toggleSpeed() {
+      state.slowSpeech = !state.slowSpeech;
+      const b = document.getElementById('btnSpeed');
+      b.classList.toggle('active', state.slowSpeech);
+      b.textContent = state.slowSpeech ? '🐢 語速：慢速示範' : '🐢 語速：正常';
+      speak(state.slowSpeech ? '現在切換為慢速示範模式' : '現在切換為正常語速');
+    }
+    function toggleColorCue() {
+      state.showColorCue = !state.showColorCue;
+      document.body.classList.toggle('hide-color-cue', !state.showColorCue);
+      const b = document.getElementById('btnColorCue');
+      b.classList.toggle('active', state.showColorCue);
+      b.textContent = state.showColorCue ? '🎨 色彩提示：開' : '🎨 色彩提示：關';
+    }
+    function togglePassageText() {
+      state.showPassageText = !state.showPassageText;
+      const b = document.getElementById('btnShowText');
+      b.classList.toggle('active', state.showPassageText);
+      b.textContent = state.showPassageText ? '👁️ 短文視覺提示：顯示全文' : '👁️ 短文視覺提示：隱藏（純聽覺）';
+      renderStage();
+    }
+    function switchTab(t) {
+      stopSpeak();
+      state.tab = t;
+      renderAll();
+    }
+
+    function scoreRowHtml(id) {
+      const sc = state.scores[id] || '';
+      return `
+        <div class="score-row">
+          <button class="s-btn ok ${sc==='ok'?'selected':''}" onclick="setScore('${id}','ok')">⭐ 獨立正確</button>
+          <button class="s-btn hint ${sc==='hint'?'selected':''}" onclick="setScore('${id}','hint')">💡 提示後正確</button>
+          <button class="s-btn retry ${sc==='retry'?'selected':''}" onclick="setScore('${id}','retry')">🔄 再練一次</button>
+        </div>
+      `;
+    }
+
+    function renderStage() {
+      const main = document.getElementById('stageMain');
+      if (state.tab === 's1') {
+        const cards = DATA.s1_listen.map(it => {
+          const sc = state.scores[it.id] || '';
+          const show = state.showPassageText || !!state.revealed[it.id];
+          return `
+            <article class="task-card ${sc?'scored-'+sc:''}">
+              <div class="task-head">
+                <div class="task-title">${it.title}</div>
+                <span class="topic-tag">${it.topic}</span>
+              </div>
+              <div class="scaffold-box">🎧 ${it.scaffold}</div>
+              <div class="audio-row">
+                <button class="btn primary" onclick="speak('${it.passage}')">▶️ 播放純語音短文</button>
+                <button class="btn" onclick="stopSpeak()">⏹️ 停止朗讀</button>
+                <button class="btn warn" onclick="speak('老師，我剛剛沒聽清楚，請再說一次。'); showToast('✋ 很棒！主動開口澄清就是自我倡導！')">✋ 練習說「請再說一次」</button>
+                <button class="btn" onclick="toggleReveal('${it.id}')">${show ? '🙈 遮蔽全文' : '👁️ 顯示本篇全文'}</button>
+              </div>
+              <div class="passage-box ${show ? '' : 'masked'}">
+                <div class="passage-text">${it.passage}</div>
+                <div class="kw-bar">
+                  <span style="font-size:0.82rem;font-weight:900;color:#475569;">視覺關鍵詞提示：</span>
+                  ${it.keywords.map(k => `<span class="kw-chip">${k}</span>`).join('')}
+                </div>
+              </div>
+              <ol class="q-list">${it.questions.map(q => `<li>${q}</li>`).join('')}</ol>
+              ${scoreRowHtml(it.id)}
+            </article>
+          `;
+        }).join('');
+        main.innerHTML = `
+          <div class="stage-banner">
+            <div>
+              <h2>關卡 1：純語音知識短文聽理解</h2>
+              <p>先採純語音模式播放，必要時開啟關鍵詞或全文視覺鷹架；鼓勵未聽清時主動澄清！</p>
+            </div>
+            <span class="goal-badge">🎯 聽覺理解 ＆ 溝通修補（目標 3-1）</span>
+          </div>
+          <div class="item-grid">${cards}</div>
+        `;
+      } else if (state.tab === 's2') {
+        const cards = DATA.s2_syntax.map(it => {
+          const sc = state.scores[it.id] || '';
+          const show = !!state.revealed[it.id];
+          return `
+            <article class="task-card ${sc?'scored-'+sc:''}">
+              <div class="task-head">
+                <div class="task-title">${it.topic}</div>
+                <span class="topic-tag">四要素重建</span>
+              </div>
+              <div class="broken-sentence">🛠️ 待修正病句：${it.broken}</div>
+              <div class="scaffold-box">🧩 ${it.scaffold}</div>
+              <div class="audio-row">
+                <button class="btn" onclick="toggleReveal('${it.id}')">${show ? '🙈 隱藏參考完整句' : '💡 顯示四色結構完整句'}</button>
+                <button class="btn primary" onclick="speak('${it.answerText}')">🔊 聽完整句示範</button>
+              </div>
+              ${show ? `<div class="answer-reveal">✅ 參考完整句：${it.answerHtml}</div>` : ''}
+              ${scoreRowHtml(it.id)}
+            </article>
+          `;
+        }).join('');
+        main.innerHTML = `
+          <div class="stage-banner">
+            <div>
+              <h2>關卡 2：語法積木重建（主動賓與四要素）</h2>
+              <p>依「誰＋什麼時候＋在哪裡＋做什麼」修正倒裝與漏詞；可點上方「🎨 色彩提示」切換提示強度。</p>
+            </div>
+            <span class="goal-badge">🎯 完整單句結構（目標 2-1）</span>
+          </div>
+          <div class="item-grid">${cards}</div>
+        `;
+      } else if (state.tab === 's3') {
+        const cards = DATA.s3_complex.map(it => {
+          const sc = state.scores[it.id] || '';
+          const show = !!state.revealed[it.id];
+          return `
+            <article class="task-card ${sc?'scored-'+sc:''}">
+              <div class="task-head">
+                <div class="task-title">${it.type}合併練習</div>
+                <span class="topic-tag">${it.type}</span>
+              </div>
+              <div class="broken-sentence">📝 ${it.pair}</div>
+              <div class="scaffold-box">🔗 ${it.scaffold}</div>
+              <div class="audio-row">
+                <button class="btn" onclick="toggleReveal('${it.id}')">${show ? '🙈 隱藏雙色範句' : '💡 顯示雙色複句示範'}</button>
+                <button class="btn primary" onclick="speak('${it.answerText}')">🔊 聽複句示範</button>
+              </div>
+              ${show ? `<div class="answer-reveal">✅ 完整複句：${it.answerHtml}</div>` : ''}
+              ${scoreRowHtml(it.id)}
+            </article>
+          `;
+        }).join('');
+        main.innerHTML = `
+          <div class="stage-banner">
+            <div>
+              <h2>關卡 3：因果與時間複句連接挑戰</h2>
+              <p>運用高對比雙色標記（因為…所以…／先…然後…）合併短句，熟練後關閉色彩提示測試獨立類化！</p>
+            </div>
+            <span class="goal-badge">🎯 複句組織表達（目標 2-2）</span>
+          </div>
+          <div class="item-grid">${cards}</div>
+        `;
+      } else {
+        const cards = DATA.s4_aid.map(it => {
+          const sc = state.scores[it.id] || '';
+          const stepsHtml = it.steps.map((st, idx) => {
+            const checked = !!state.checkedSteps[`${it.id}_${idx}`];
+            return `<label class="step-chk"><input type="checkbox" ${checked?'checked':''} onchange="toggleStep('${it.id}',${idx})"><span>${st}</span></label>`;
+          }).join('');
+          return `
+            <article class="task-card ${sc?'scored-'+sc:''}">
+              <div class="task-head">
+                <div class="task-title">${it.title}</div>
+                <span class="topic-tag">${it.goal}</span>
+              </div>
+              <p style="margin:6px 0;font-weight:700;color:#334155;">${it.desc}</p>
+              <div class="scaffold-box">⚙️ ${it.scaffold}</div>
+              <div class="check-steps">${stepsHtml}</div>
+              <div class="audio-row">
+                <button class="btn primary" onclick="speak('${it.promptText}')">🔊 聽示範語句</button>
+              </div>
+              ${scoreRowHtml(it.id)}
+            </article>
+          `;
+        }).join('');
+        main.innerHTML = `
+          <div class="stage-banner">
+            <div>
+              <h2>關卡 4：助聽輔具日常管理 ＆ 自我倡導演練</h2>
+              <p>落實課前電力與雙耳音量檢查、每日防潮保養，並演練課堂澄清與正向面對同儕詢問。</p>
+            </div>
+            <span class="goal-badge">🎯 輔具管理 ＆ 自我倡導（目標 1-1～1-3, 3-1）</span>
+          </div>
+          <div class="item-grid">${cards}</div>
+        `;
+      }
+    }
+
+    function build95CharDraft() {
+      const tested = getStageGroups().map(g => ({ ...g, st: calcStats(g.items) })).filter(g => g.st.done > 0);
+      const prefix = state.studentCode.trim() ? `${state.studentCode.trim()}：` : '';
+      if (!tested.length) {
+        return `${prefix}尚未點選任何題目評分；施測後系統將自動排除未測關卡，即時生成 90～100 字特教巡迴紀錄草稿。`;
+      }
+      const all = calcStats(getAllItems());
+      const segs = tested.map(g => `${g.short}獨立${g.st.indepRate}%含提示${g.st.passRate}%`);
+      const retries = [...new Set(tested.flatMap(g => g.st.retryTitles))];
+      let text = `${prefix}本日互動評量共測${all.done}題，總獨立正確率${all.indepRate}%、含提示達${all.passRate}%（${segs.slice(0, 2).join('，')}）。`;
+      if (retries.length) {
+        text += `其中${retries.slice(0, 2).join('、')}仍需搭配視覺關鍵詞與結構提示反覆練習，後續持續強化聽覺專注與自我澄清策略。`;
+      } else {
+        text += `能主動檢核輔具狀態並掌握句型與短文重點，後續將逐步關閉視覺色彩提示，推進純聽覺獨立類化。`;
+      }
+      if (text.length > 100) {
+        text = `${prefix}本日互動評量${all.done}題（獨立${all.indepRate}%、含提示${all.passRate}%），${segs[0]}。` +
+          (retries.length
+            ? `其中${retries[0]}仍需搭配視覺提示反覆練習，後續持續強化聽理解與自我澄清策略。`
+            : `整體表現穩定且能掌握重點，後續逐步褪除視覺提示推進純聽覺獨立類化。`);
+      }
+      return text;
+    }
+
+    function updateStudentCode(val) {
+      state.studentCode = val;
+      saveState();
+      const box = document.getElementById('draftBox');
+      if (box) {
+        const d = build95CharDraft();
+        box.value = d;
+        const b = document.getElementById('draftBadge');
+        if (b) {
+          b.textContent = `${d.length} 字`;
+          b.className = 'char-badge' + (d.length >= 85 && d.length <= 105 ? '' : ' warn');
+        }
+      }
+    }
+
+    function copyDraft() {
+      const txt = build95CharDraft();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => { sfxOk(); showToast('📋 已複製 90～100 字觀察草稿！'); });
+      } else {
+        const ta = document.getElementById('draftBox');
+        ta.select();
+        document.execCommand('copy');
+        sfxOk();
+        showToast('📋 已複製 90～100 字觀察草稿！');
+      }
+    }
+
+    function saveHistory() {
+      const all = calcStats(getAllItems());
+      if (!all.done) { showToast('⚠️ 請先評分至少 1 題再儲存紀錄'); return; }
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      const stages = getStageGroups()
+        .map(g => ({ name: g.short, ...calcStats(g.items) }))
+        .filter(x => x.done > 0)
+        .map(x => ({ name: x.name, done: x.done, total: x.total, indepRate: x.indepRate, passRate: x.passRate }));
+      state.history.unshift({
+        id: Date.now(),
+        date: dateStr,
+        studentCode: state.studentCode.trim() || '未填代稱',
+        done: all.done,
+        indepRate: all.indepRate,
+        passRate: all.passRate,
+        stages,
+        draft: build95CharDraft()
+      });
+      saveHistoryStore();
+      sfxOk();
+      renderTeacherPanel();
+      showToast('💾 已儲存本次紀錄至本機歷程！');
+    }
+
+    function exportHistory() {
+      if (!state.history.length) { showToast('尚無歷程紀錄可匯出'); return; }
+      const out = state.history.map((h, i) => {
+        const sLines = h.stages.map(s => `  - ${s.name}：已測 ${s.done}/${s.total}，獨立 ${s.indepRate}%，含提示 ${s.passRate}%`).join('\n');
+        return `【歷程 #${state.history.length - i}｜${h.date}｜代稱：${h.studentCode}】\n總施測：${h.done}題（獨立 ${h.indepRate}%／含提示 ${h.passRate}%）\n${sLines}\n觀察草稿：${h.draft}`;
+      }).join('\n\n----------------------------------------\n\n');
+      const blob = new Blob([out], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `國中聽語與輔具歷程_${new Date().toISOString().slice(0,10)}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('📤 已匯出完整進步歷程檔！');
+    }
+
+    function clearHistory() {
+      if (!confirm('確定要刪除所有本機歷史紀錄嗎？')) return;
+      state.history = [];
+      saveHistoryStore();
+      renderTeacherPanel();
+      showToast('🗑️ 已清空歷史紀錄');
+    }
+
+    function clearCurrent() {
+      if (!confirm('確定要清除本次所有評分進度、百分比、勾選與代稱欄位，重新開始施測嗎？')) return;
+      stopSpeak();
+      state.scores = {};
+      state.revealed = {};
+      state.checkedSteps = {};
+      state.studentCode = '';
+      saveState();
+      sfxRetry();
+      renderAll();
+      showToast('🗑️ 已清除本次紀錄！');
+    }
+
+    function renderTabsAndHud() {
+      const all = calcStats(getAllItems());
+      document.getElementById('hudDone').textContent = all.done;
+      document.getElementById('hudTotal').textContent = all.total;
+      document.getElementById('hudIndep').textContent = all.indepRate === null ? '--' : `${all.indepRate}%`;
+      document.getElementById('hudPass').textContent = all.passRate === null ? '--' : `${all.passRate}%`;
+
+      const groups = getStageGroups();
+      document.getElementById('tabBar').innerHTML = groups.map(g => {
+        const st = calcStats(g.items);
+        return `
+          <button class="tab-btn ${state.tab === g.key ? 'active' : ''}" role="tab" onclick="switchTab('${g.key}')">
+            <span class="t-code">${g.code}</span>
+            <span class="t-name">${g.short}</span>
+            <span class="t-stat">${st.done}/${st.total}題${st.passRate !== null ? `｜${st.passRate}%` : ''}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    function renderTeacherPanel() {
+      const panel = document.getElementById('teacherPanel');
+      const groups = getStageGroups().map(g => ({ ...g, st: calcStats(g.items) }));
+      const draft = build95CharDraft();
+      const okLen = draft.length >= 85 && draft.length <= 105;
+
+      const cards = groups.map(g => `
+        <div class="stat-card ${g.st.done > 0 ? 'tested' : ''}">
+          <strong>${g.code}｜${g.short}</strong>（${g.st.done}/${g.st.total}題）<br>
+          獨立：<strong>${g.st.indepRate === null ? '--' : g.st.indepRate + '%'}</strong> ｜ 含提示：<strong>${g.st.passRate === null ? '--' : g.st.passRate + '%'}</strong>
+        </div>
+      `).join('');
+
+      const histHtml = state.history.length
+        ? state.history.map((h, i) => `
+            <div class="history-entry">
+              <strong>#${state.history.length - i}｜${h.date}｜代稱：${h.studentCode}</strong>（${h.done}題｜獨立 ${h.indepRate}%／含提示 ${h.passRate}%）<br>
+              <span style="color:#334155;">${h.draft}</span>
+            </div>
+          `).join('')
+        : '<div style="margin-top:8px;font-size:0.84rem;color:#64748b;">尚無已儲存歷程，施測完成後可點擊「💾 儲存本次紀錄」。</div>';
+
+      panel.innerHTML = `
+        <div class="tp-head">
+          <h2>👩‍🏫 教師即時紀錄區（自動排除未測關卡）</h2>
+          <label class="code-box">
+            學生代稱（選填）：
+            <input type="text" value="${state.studentCode.replace(/"/g, '&quot;')}" placeholder="空白亦可正常計分" oninput="updateStudentCode(this.value)" />
+          </label>
+        </div>
+
+        <div class="stats-grid">${cards}</div>
+
+        <div class="draft-header">
+          <span>📋 90～100 字巡迴教學觀察草稿</span>
+          <span id="draftBadge" class="char-badge ${okLen ? '' : 'warn'}">${draft.length} 字</span>
+        </div>
+        <textarea id="draftBox" class="draft-area" readonly>${draft}</textarea>
+
+        <div class="action-row">
+          <button class="btn ok" onclick="copyDraft()">📋 一鍵複製紀錄</button>
+          <button class="btn warn" onclick="saveHistory()">💾 儲存本次紀錄</button>
+          <button class="btn danger" onclick="clearCurrent()">🗑️ 清除本次紀錄</button>
+        </div>
+
+        <details class="history-box">
+          <summary>📂 本機進步歷程（已存 ${state.history.length} 筆）— 點擊展開查看／匯出</summary>
+          <div class="action-row" style="margin-top:8px;">
+            <button class="btn" onclick="exportHistory()">📤 匯出完整歷程 (.txt)</button>
+            <button class="btn" onclick="clearHistory()">🧹 清空本機歷程</button>
+          </div>
+          ${histHtml}
+        </details>
+      `;
+    }
+
+    function renderAll() {
+      renderTabsAndHud();
+      renderStage();
+      renderTeacherPanel();
+    }
+
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>

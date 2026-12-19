@@ -1,0 +1,2456 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<script id="tts-audio-shim" data-autoclick="0">
+/* 音效與中文唸讀穩定化：首次點擊才解鎖、Web Audio 合成音效、zh-TW 語音、唸新句前先 cancel() */
+(function () {
+  if (window.__ttsAudioShim) return;
+  window.__ttsAudioShim = true;
+  var autoClick = (document.currentScript && document.currentScript.getAttribute('data-autoclick')) === '1';
+  var unlocked = false, warmed = false, ctxs = [], pending = null, zhVoice = null;
+  var synth = window.speechSynthesis;
+  var AC0 = window.AudioContext || window.webkitAudioContext;
+
+  /* 追蹤所有 AudioContext，方便首次點擊時一併喚醒 */
+  if (AC0) {
+    var Wrapped = function (a, b) {
+      var c = new AC0(a, b);
+      ctxs.push(c);
+      if (unlocked) { try { c.resume(); } catch (e) {} }
+      return c;
+    };
+    Wrapped.prototype = AC0.prototype;
+    window.AudioContext = Wrapped;
+    window.webkitAudioContext = Wrapped;
+  }
+
+  function normLang(l) { return String(l || '').replace('_', '-').toLowerCase(); }
+  function pickVoice() {
+    if (!synth) return null;
+    var vs = synth.getVoices() || [];
+    zhVoice =
+      vs.find(function (v) { return normLang(v.lang) === 'zh-tw'; }) ||
+      vs.find(function (v) { return /zh-(hant|hk)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0 && !/zh-(cn|hans)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0; }) ||
+      null;
+    return zhVoice;
+  }
+
+  if (synth) {
+    pickVoice();
+    try { synth.addEventListener('voiceschanged', pickVoice); } catch (e) {}
+    var origSpeak = synth.speak.bind(synth);
+    var origCancel = synth.cancel.bind(synth);
+    synth.cancel = function () { clearTimeout(pending); pending = null; origCancel(); };
+    synth.speak = function (u) {
+      var hasText = u && String(u.text || '').trim();
+      if (!unlocked && hasText) return;              /* 尚未點擊：不自動發聲 */
+      clearTimeout(pending);
+      origCancel();                                   /* 每次唸新語詞前先中斷上一句 */
+      if (u) {
+        var l = normLang(u.lang);
+        if (!l || l.indexOf('zh') === 0) {
+          u.lang = 'zh-TW';
+          if (!zhVoice) pickVoice();
+          if (zhVoice) u.voice = zhVoice;
+        }
+      }
+      pending = setTimeout(function () { pending = null; try { origSpeak(u); } catch (e) {} }, 60);
+    };
+  }
+
+  /* Web Audio 即時合成音效 */
+  var sfxCtx = null;
+  function getCtx() {
+    if (!AC0) return null;
+    if (!sfxCtx) { try { sfxCtx = new window.AudioContext(); } catch (e) { return null; } }
+    if (sfxCtx.state === 'suspended') { try { sfxCtx.resume(); } catch (e) {} }
+    return sfxCtx;
+  }
+  function tone(freq, start, dur, type, vol) {
+    var c = getCtx(); if (!c || !unlocked) return;
+    var t = c.currentTime + start, o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  window.SFX = {
+    correct: function () { tone(659.25, 0, 0.12, 'triangle'); tone(987.77, 0.11, 0.26, 'triangle'); },
+    wrong: function () { tone(220, 0, 0.16, 'sawtooth', 0.07); tone(164.81, 0.14, 0.24, 'sawtooth', 0.07); },
+    click: function () { tone(740, 0, 0.05, 'sine', 0.06); }
+  };
+
+  /* 首次點擊：喚醒 AudioContext + 預熱語音引擎 */
+  function onGesture(e) {
+    unlocked = true;
+    ctxs.forEach(function (c) { if (c.state !== 'running') { try { c.resume(); } catch (x) {} } });
+    var c = getCtx();
+    if (c && !warmed && e.type !== 'pointerdown') {
+      try {
+        var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+        s.buffer = b; s.connect(c.destination); s.start(0);
+      } catch (x) {}
+    }
+    if (synth && !warmed && e.type !== 'pointerdown') {
+      warmed = true;
+      try {
+        var w = new SpeechSynthesisUtterance(' ');
+        w.volume = 0; w.lang = 'zh-TW';
+        if (!zhVoice) pickVoice();
+        if (zhVoice) w.voice = zhVoice;
+        origSpeak(w);
+      } catch (x) {}
+    }
+    if (warmed) {
+      ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) { window.removeEventListener(n, onGesture, true); });
+    }
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) {
+    window.addEventListener(n, onGesture, { capture: true, passive: true });
+  });
+
+  if (autoClick) {
+    window.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest && e.target.closest('button,[role="button"],.btn,[onclick]');
+      if (t && !t.disabled) window.SFX.click();
+    }, true);
+  }
+})();
+</script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>115-1 溝通表達與情緒小達人（4堂課互動學習網頁）</title>
+  <style>
+    :root {
+      --bg: #f6fbff;
+      --surface: #ffffff;
+      --surface-soft: #f0f7ff;
+      --primary: #2b7de9;
+      --primary-dark: #1b5ec2;
+      --accent: #ff9f43;
+      --accent-soft: #fff4e6;
+      --mint: #16a37f;
+      --mint-soft: #e6f9f3;
+      --pink: #e85d8a;
+      --pink-soft: #fff0f5;
+      --purple: #7c5dfa;
+      --purple-soft: #f3efff;
+      --danger: #e5484d;
+      --danger-soft: #ffefef;
+      --text: #1f2d3d;
+      --muted: #5b6b7f;
+      --border: #d9e6f5;
+      --shadow: 0 8px 24px rgba(31, 78, 138, 0.08);
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", "Heiti TC", sans-serif;
+      background: linear-gradient(180deg, #eef7ff 0%, #f9fcff 50%, #fffaf4 100%);
+      color: var(--text);
+      line-height: 1.65;
+      font-size: 18px;
+      min-height: 100vh;
+    }
+
+    .ico {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      vertical-align: -0.18em;
+      flex-shrink: 0;
+    }
+
+    .ico svg { display: block; width: 1.25em; height: 1.25em; }
+    .ico-lg svg { width: 28px; height: 28px; }
+    .ico-xl svg { width: 52px; height: 52px; }
+    .emo-svg svg { width: 74px; height: 74px; display: block; margin: 0 auto; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(10px);
+      border-bottom: 2px solid var(--border);
+      padding: 10px 14px;
+    }
+
+    .topbar-inner {
+      max-width: 1060px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+
+    .brand-badge {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #3b9eff, #6c63ff);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(59, 158, 255, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand h1 { margin: 0; font-size: 19px; line-height: 1.25; color: #163a6b; }
+    .brand .sub { font-size: 12.5px; color: var(--muted); }
+
+    .top-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border: 2px solid transparent;
+    }
+
+    .pill-star { background: #fff6db; color: #a86400; border-color: #ffe08a; }
+
+    .btn-control {
+      cursor: pointer;
+      background: #fff;
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      transition: all 0.18s ease;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-control:hover { border-color: var(--primary); color: var(--primary); background: var(--surface-soft); }
+    .btn-control.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    .audio-help-bar { max-width: 1060px; margin: 10px auto 0; padding: 0 14px; }
+
+    .audio-help-inner {
+      background: #fff8eb;
+      border: 1.5px solid #ffd591;
+      border-radius: 14px;
+      padding: 9px 14px;
+      font-size: 13.5px;
+      color: #7c4a03;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .nav-wrap { max-width: 1060px; margin: 12px auto 0; padding: 0 14px; }
+
+    .tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+
+    @media (max-width: 820px) {
+      .tabs { grid-template-columns: repeat(2, 1fr); }
+      .tab-btn:last-child { grid-column: span 2; }
+    }
+
+    .tab-btn {
+      cursor: pointer;
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      text-align: left;
+      transition: all 0.2s ease;
+      font-family: inherit;
+      box-shadow: 0 3px 10px rgba(31, 78, 138, 0.04);
+    }
+
+    .tab-btn:hover { transform: translateY(-1px); border-color: var(--primary); }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, #2b7de9, #4a95f7);
+      color: #fff;
+      border-color: #2b7de9;
+      box-shadow: 0 8px 18px rgba(43, 125, 233, 0.25);
+    }
+
+    .tab-btn .t-num { font-size: 12px; font-weight: 800; opacity: 0.85; display: block; }
+    .tab-btn .t-title { font-size: 15.5px; font-weight: 800; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+    .tab-btn .t-goal { font-size: 12px; opacity: 0.92; display: block; margin-top: 2px; }
+
+    .container { max-width: 1060px; margin: 14px auto 48px; padding: 0 14px; }
+    .lesson-panel { display: none; animation: fadeIn 0.22s ease; }
+    .lesson-panel.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-hero { background: linear-gradient(135deg, #e8f4ff 0%, #f5f0ff 100%); border-color: #c5ddfa; }
+    .card-teacher { background: #fffdf5; border: 2px dashed #f0c24b; }
+    body.hide-teacher .teacher-only { display: none !important; }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-size: 20px;
+      color: #163a6b;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.35;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .badge-blue { background: #e1effe; color: #1a56db; }
+    .badge-mint { background: var(--mint-soft); color: #0f765a; }
+    .badge-orange { background: var(--accent-soft); color: #b45309; }
+    .badge-pink { background: var(--pink-soft); color: #be185d; }
+    .badge-purple { background: var(--purple-soft); color: #5b21b6; }
+
+    .btn {
+      cursor: pointer;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 15px;
+      font-size: 15.5px;
+      font-weight: 700;
+      font-family: inherit;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-mint { background: var(--mint); color: #fff; }
+    .btn-mint:hover { background: #118264; }
+    .btn-orange { background: var(--accent); color: #fff; }
+    .btn-orange:hover { background: #e58325; }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-purple:hover { background: #6446e0; }
+    .btn-soft { background: var(--surface-soft); color: var(--primary-dark); border: 2px solid #c9dff8; }
+    .btn-soft:hover { background: #dcecff; }
+    .btn-sm { padding: 6px 11px; font-size: 14px; border-radius: 10px; }
+
+    .fm-bar { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+    .check-chip {
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 9px 13px;
+      border-radius: 14px;
+      background: #fff;
+      border: 2px solid var(--border);
+      font-weight: 700;
+      font-size: 15px;
+      user-select: none;
+      transition: all 0.16s ease;
+    }
+
+    .check-chip input { width: 19px; height: 19px; accent-color: var(--mint); cursor: pointer; }
+    .check-chip.checked { background: var(--mint-soft); border-color: var(--mint); color: #0d684f; }
+
+    .word-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .word-card {
+      cursor: pointer;
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 8px;
+      text-align: center;
+      transition: all 0.18s ease;
+    }
+
+    .word-card:hover, .word-card:active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      transform: translateY(-2px);
+    }
+
+    .word-card .w-main { font-size: 25px; font-weight: 900; letter-spacing: 2px; }
+    .word-card .w-hl { color: #d9381e; text-decoration: underline wavy #ffb085; }
+    .word-card .w-bopomo { font-size: 14px; color: var(--muted); margin-top: 4px; font-weight: 700; }
+    .word-card .w-hint { font-size: 12.5px; color: var(--primary); margin-top: 6px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; }
+
+    .emotion-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 12px; }
+    @media (max-width: 720px) { .emotion-grid { grid-template-columns: repeat(2, 1fr); } }
+
+    .emo-card {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 12px 8px;
+      text-align: center;
+      transition: all 0.18s ease;
+    }
+
+    .emo-card:hover { border-color: var(--primary); }
+    .emo-face-btn { background: none; border: none; cursor: pointer; padding: 2px; margin: 0 auto 4px; display: block; transition: transform 0.15s ease; }
+    .emo-face-btn:active { transform: scale(0.93); }
+    .emo-card .emo-name { font-size: 20px; font-weight: 900; }
+    .emo-card .emo-note { font-size: 12px; color: #c2410c; font-weight: 700; min-height: 18px; }
+
+    .eval-toggle-row { display: flex; justify-content: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+
+    .mini-check {
+      cursor: pointer;
+      border: 1.5px solid var(--border);
+      background: #f8fbff;
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-check.ok { background: var(--mint); border-color: var(--mint); color: #fff; }
+    .mini-check.warn { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .quiz-item {
+      background: var(--surface-soft);
+      border: 2px solid #d5e6fb;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .quiz-q {
+      font-weight: 800;
+      font-size: 17px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .opt-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .opt-btn {
+      cursor: pointer;
+      background: #fff;
+      border: 2px solid #c5daf4;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 15.5px;
+      font-weight: 700;
+      font-family: inherit;
+      color: var(--text);
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-align: left;
+    }
+
+    .opt-btn:hover { border-color: var(--primary); background: #f2f8ff; }
+    .opt-btn.correct { background: var(--mint-soft); border-color: var(--mint); color: #0a684e; }
+    .opt-btn.wrong { background: var(--danger-soft); border-color: var(--danger); color: #b91c1c; }
+
+    .feedback-box { margin-top: 10px; padding: 10px 13px; border-radius: 12px; font-size: 15px; font-weight: 700; display: none; }
+    .feedback-box.show { display: block; }
+    .feedback-box.good { background: var(--mint-soft); color: #0b664d; border: 1.5px solid #95e3cc; }
+    .feedback-box.try { background: var(--accent-soft); color: #9a4a00; border: 1.5px solid #ffd19c; }
+
+    .builder-box {
+      background: linear-gradient(135deg, #f3f9ff, #f6fffb);
+      border: 2px solid #bde0fe;
+      border-radius: 16px;
+      padding: 16px;
+      margin: 10px 0;
+    }
+
+    .sentence-preview {
+      background: #fff;
+      border: 2.5px dashed var(--primary);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 20px;
+      font-weight: 900;
+      text-align: center;
+      margin-bottom: 12px;
+      color: #163a6b;
+    }
+
+    .hl-blue { background: #dbeafe; color: #1d4ed8; padding: 2px 9px; border-radius: 8px; }
+    .hl-green { background: #d1fae5; color: #047857; padding: 2px 9px; border-radius: 8px; }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 12px; }
+
+    .build-chip {
+      cursor: pointer;
+      border-radius: 999px;
+      padding: 8px 13px;
+      font-size: 15px;
+      font-weight: 700;
+      border: 2px solid transparent;
+      font-family: inherit;
+    }
+
+    .build-chip-emo { background: #e6f0ff; color: #1d4ed8; border-color: #bfdbfe; }
+    .build-chip-emo.active { background: #2563eb; color: #fff; }
+    .build-chip-reason { background: #e6faf3; color: #047857; border-color: #a7f3d0; }
+    .build-chip-reason.active { background: #059669; color: #fff; }
+
+    .table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 12px; }
+
+    .rubric-table { width: 100%; min-width: 560px; border-collapse: collapse; margin-top: 8px; font-size: 15px; }
+    .rubric-table th, .rubric-table td { border: 1.5px solid var(--border); padding: 9px 10px; text-align: left; vertical-align: middle; }
+    .rubric-table th { background: #eaf3ff; color: #173f73; font-weight: 800; text-align: center; }
+    .rubric-table td.center { text-align: center; }
+
+    .volume-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 12px 0; }
+    @media (max-width: 680px) { .volume-grid { grid-template-columns: 1fr; } }
+
+    .vol-card {
+      cursor: pointer;
+      border-radius: 14px;
+      padding: 14px;
+      border: 2px solid var(--border);
+      background: #fff;
+      text-align: center;
+      transition: all 0.16s ease;
+    }
+
+    .vol-card.best { border-color: var(--mint); background: var(--mint-soft); }
+    .vol-card.active-vol { box-shadow: 0 0 0 4px rgba(43, 125, 233, 0.25); transform: scale(1.01); }
+
+    .mic-meter-wrap {
+      margin-top: 10px;
+      background: #eef5fd;
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mic-bar-bg { flex: 1; min-width: 150px; height: 18px; background: #d7e4f2; border-radius: 999px; overflow: hidden; }
+    .mic-bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #60a5fa 0%, #10b981 55%, #f59e0b 80%, #ef4444 100%); transition: width 0.08s linear; }
+
+    .card-maker { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 760px) { .card-maker { grid-template-columns: 1fr; } }
+
+    .input-field {
+      width: 100%;
+      padding: 10px 13px;
+      border-radius: 12px;
+      border: 2px solid #c5daf4;
+      font-size: 16px;
+      font-family: inherit;
+      margin-top: 6px;
+      margin-bottom: 10px;
+    }
+
+    .input-field:focus { outline: none; border-color: var(--primary); }
+
+    .preview-card {
+      border-radius: 22px;
+      padding: 22px;
+      min-height: 240px;
+      border: 4px solid #ffd6e7;
+      background: linear-gradient(135deg, #fff5f8, #fffbe6);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 10px 24px rgba(232, 93, 138, 0.12);
+    }
+
+    .preview-card.theme-blue { border-color: #a5d8ff; background: linear-gradient(135deg, #e7f5ff, #f3f0ff); }
+    .preview-card.theme-mint { border-color: #96f2d7; background: linear-gradient(135deg, #e6fcf5, #fff9db); }
+
+    .magic-transform { display: grid; gap: 10px; }
+
+    .magic-row {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .chat-bubble {
+      background: #eef6ff;
+      border: 2px solid #bfdafa;
+      border-radius: 16px 16px 16px 4px;
+      padding: 12px 15px;
+      font-weight: 700;
+      color: #173f73;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .roulette-box {
+      background: linear-gradient(135deg, #fff4e6, #f3efff);
+      border: 2.5px solid #d8b4fe;
+      border-radius: 18px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .roulette-result {
+      font-size: 21px;
+      font-weight: 900;
+      color: #4c1d95;
+      margin: 14px 0;
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .certificate {
+      background: linear-gradient(135deg, #fffdf0 0%, #fff4db 100%);
+      border: 5px double #f59e0b;
+      border-radius: 22px;
+      padding: 22px;
+      text-align: center;
+      margin-top: 16px;
+    }
+
+    .score-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #eef7ff;
+      border: 2px solid #b8d8fc;
+      border-radius: 14px;
+      padding: 11px 14px;
+      margin-top: 12px;
+      font-weight: 800;
+      font-size: 15px;
+      color: #163a6b;
+    }
+
+    .export-preview-box {
+      display: none;
+      margin-top: 16px;
+      background: #fff;
+      border: 2px solid #93c5fd;
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .export-preview-box img {
+      max-width: 100%;
+      height: auto;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(14px);
+      background: #163a6b;
+      color: #fff;
+      padding: 11px 18px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 14.5px;
+      box-shadow: 0 10px 26px rgba(0,0,0,0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 999;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media print {
+      .topbar, .audio-help-bar, .nav-wrap, .no-print { display: none !important; }
+      .lesson-panel { display: block !important; page-break-after: always; }
+      body { background: #fff; font-size: 14px; }
+      .card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <noscript>
+    <div style="background:#fee2e2;color:#991b1b;border:2px solid #ef4444;padding:14px;margin:12px;border-radius:12px;font-weight:bold;font-size:16px;">
+      偵測到目前處於預覽模式（蘋果檔案 App 或雲端預覽封鎖了互動程式），因此圖示與語音無法載入。請使用 https:// 網址以 Safari 或 Chrome 開啟！
+    </div>
+  </noscript>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge" data-ico="rainbow" data-size="28"></div>
+        <div>
+          <h1>溝通表達與情緒小達人</h1>
+          <div class="sub">國小三年級・115-1 期末 4 堂課互動學習網頁（無個資安全版）</div>
+        </div>
+      </div>
+      <div class="top-controls">
+        <span class="pill pill-star"><span class="ico" data-ico="star"></span> 星星：<span id="starCount">0</span></span>
+        <button class="btn-control" id="audioTestBtn" onclick="testAudioSystem()"><span class="ico" data-ico="speaker"></span> 測試聲音</button>
+        <button class="btn-control" id="speedBtn" onclick="toggleSpeed()"><span class="ico" data-ico="speed"></span> 標準語速</button>
+        <button class="btn-control active" id="teacherToggle" onclick="toggleTeacherMode()"><span class="ico" data-ico="teacher"></span> 教師檢核：開</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tablet Audio Helper Banner -->
+  <div class="audio-help-bar no-print">
+    <div class="audio-help-inner">
+      <span><strong>手機／平板小提醒：</strong>請以 Safari／Chrome 開啟並關閉側邊靜音開關；點一下「測試聲音」啟動中文朗讀，作答紀錄會自動儲存在本機並可一鍵下載！</span>
+      <span id="voiceStatusTag" class="badge badge-orange">語音待啟動</span>
+    </div>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <nav class="nav-wrap">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tab1', this)">
+        <span class="t-num">第 1 堂｜12/15</span>
+        <span class="t-title"><span class="ico" data-ico="toy"></span> 我的玩具不見了</span>
+        <span class="t-goal">主攻 1-3 ＋ 清點 1-1</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('tab2', this)">
+        <span class="t-num">第 2 堂｜12/22</span>
+        <span class="t-title"><span class="ico" data-ico="heart"></span> 讚美別人少批評</span>
+        <span class="t-goal">主攻 2-2 ＋ 音量 1-2</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('tab3', this)">
+        <span class="t-num">第 3 堂｜12/29</span>
+        <span class="t-title"><span class="ico" data-ico="helper"></span> 我是家事小幫手</span>
+        <span class="t-goal">主攻 2-3 雙向幫忙</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('tab4', this)">
+        <span class="t-num">第 4 堂｜1/05</span>
+        <span class="t-title"><span class="ico" data-ico="trophy"></span> 溝通小達人闖關</span>
+        <span class="t-goal">主攻 2-1 ＋ 6目標覆核</span>
+      </button>
+      <button class="tab-btn" onclick="switchTab('tabSummary', this)">
+        <span class="t-num">教師總表＆下載</span>
+        <span class="t-title"><span class="ico" data-ico="chart"></span> 期末彙整與存檔</span>
+        <span class="t-goal">下載圖片／文字檔</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="container">
+
+    <!-- ===================== 第 1 堂 ===================== -->
+    <section id="tab1" class="lesson-panel active">
+      <div class="card card-hero">
+        <div class="section-head">
+          <h2><span class="ico ico-lg" data-ico="toy"></span> 第 1 堂：我的玩具不見了・心情因果偵探</h2>
+          <div>
+            <span class="badge badge-blue">主攻目標 1-3（B 問答 / I）</span>
+            <span class="badge badge-mint">順帶清點 1-1（B 問答 / I）</span>
+          </div>
+        </div>
+        <p style="margin:0 0 10px;">搭配《第一學期 學生手冊》P.5 情緒臉譜與 P.17 主題陸。先完成 8 張情緒圖卡獨立清點（含「生氣」），再用魔法句型 <strong>「我很（情緒），因為……」</strong> 清楚說出心情與原因！</p>
+        <div class="fm-bar">
+          <label class="check-chip"><input type="checkbox" data-save="fm1_1" onchange="syncChip(this)" /> <span class="ico" data-ico="ear"></span> 戴好助聽器</label>
+          <label class="check-chip"><input type="checkbox" data-save="fm1_2" onchange="syncChip(this)" /> <span class="ico" data-ico="mic"></span> 配戴 FM 麥克風</label>
+          <label class="check-chip"><input type="checkbox" data-save="fm1_3" onchange="syncChip(this)" /> <span class="ico" data-ico="speaker"></span> 聲音聽得清楚</label>
+          <label class="check-chip"><input type="checkbox" data-save="fm1_4" onchange="syncChip(this)" /> <span class="ico" data-ico="bag"></span> 下課收好麥克風</label>
+        </div>
+      </div>
+
+      <!-- 構音暖身 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="speaker"></span> 捲舌小引擎暖身（點卡片聽示範，再大聲跟唸 2 次！）</h2>
+          <span class="badge badge-orange">構音重點：ㄕ 翹舌・ㄒ 氣流</span>
+        </div>
+        <div class="word-grid">
+          <div class="word-card" onclick="speak('生氣', true)"><div class="w-main"><span class="w-hl">生</span>氣</div><div class="w-bopomo">ㄕㄥ ㄑㄧˋ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 點聽示範</div></div>
+          <div class="word-card" onclick="speak('高興', true)"><div class="w-main">高<span class="w-hl">興</span></div><div class="w-bopomo">ㄍㄠ ㄒㄧㄥˋ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 點聽示範</div></div>
+          <div class="word-card" onclick="speak('事情', true)"><div class="w-main"><span class="w-hl">事</span>情</div><div class="w-bopomo">ㄕˋ ㄑㄧㄥˊ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 點聽示範</div></div>
+          <div class="word-card" onclick="speak('說出來', true)"><div class="w-main"><span class="w-hl">說</span>出來</div><div class="w-bopomo">ㄕㄨㄛ ㄔㄨ ㄌㄞˊ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 點聽示範</div></div>
+          <div class="word-card" onclick="speak('老師', true)"><div class="w-main">老<span class="w-hl">師</span></div><div class="w-bopomo">ㄌㄠˇ ㄕ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 點聽示範</div></div>
+          <div class="word-card" onclick="speak('收好', true)"><div class="w-main"><span class="w-hl">收</span>好</div><div class="w-bopomo">ㄕㄡ ㄏㄠˇ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 點聽示範</div></div>
+        </div>
+        <div style="margin-top:12px; display:flex; flex-wrap:wrap; align-items:center; gap:10px; background:#fff7ed; padding:11px 14px; border-radius:12px;">
+          <span><strong>暖身一句話：</strong>老<strong>師</strong>，我把玩具<strong>收</strong>好了，我今天很<strong>高興</strong>！</span>
+          <button class="btn btn-orange btn-sm" onclick="speak('老師，我把玩具收好了，我今天很高興！', true)"><span class="ico" data-ico="speaker"></span> 聽整句</button>
+        </div>
+      </div>
+
+      <!-- 活動一：目標 1-1 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="smile"></span> 活動一：情緒臉譜大點名（清點 IEP 目標 1-1）</h2>
+          <button class="btn btn-soft btn-sm" onclick="startEmotionQuiz()"><span class="ico" data-ico="target"></span> 玩「聽情境找表情」</button>
+        </div>
+        <div id="emoQuizBanner" style="display:none; background:#eef6ff; border:2px solid #93c5fd; border-radius:14px; padding:12px 14px; margin-bottom:12px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <strong id="emoQuizPrompt" style="font-size:17px; color:#1d4ed8;"></strong>
+            <button class="btn btn-primary btn-sm" onclick="speak(currentEmoPrompt)"><span class="ico" data-ico="speaker"></span> 再聽一次</button>
+          </div>
+          <div id="emoQuizFeedback" style="margin-top:6px; font-weight:700;"></div>
+        </div>
+        <p style="margin:0 0 8px; color:var(--muted); font-size:15px;">點臉譜聽發音示範；在遊戲模式下點選對應臉譜答題！教師可在卡片下方點選獨立（I）指認與清晰發音表現。</p>
+        <div class="emotion-grid" id="emotionGrid"></div>
+        <div class="score-banner teacher-only">
+          <span>目標 1-1 獨立清點（指認＋發音皆通過）：<strong id="score1_1_text">0 / 8 題（0%）</strong></span>
+          <span>建議 115 IEP 分數：<strong id="iep1_1_badge" class="badge badge-blue">尚待評量</strong></span>
+        </div>
+      </div>
+
+      <!-- 活動二：故事小偵探 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="search"></span> 活動二：《我的玩具不見了》故事小偵探（手冊 P.17）</h2>
+          <button class="btn btn-soft btn-sm" onclick="speak('元元最喜歡的玩具不見了，原來是好朋友小布沒有先問同意，就偷偷拿去借看一下，結果元元急得罵小布是小偷！')"><span class="ico" data-ico="speaker"></span> 聽故事</button>
+        </div>
+        <div class="quiz-item">
+          <div class="quiz-q">
+            <span>1. 想借別人的東西（玩具、鉛筆、橡皮擦）時，應該怎麼做才對？</span>
+            <button class="btn btn-soft btn-sm" onclick="speak('想借別人的東西時，應該怎麼做才對？')"><span class="ico" data-ico="speaker"></span></button>
+          </div>
+          <div class="opt-row">
+            <button class="opt-btn" onclick="checkQuiz(this, false, 'fb1_q1', '偷偷拿走會讓朋友找不到而很著急喔！借東西要先問過主人才有禮貌！')">偷偷拿走，等一下再放回去就好</button>
+            <button class="opt-btn" onclick="checkQuiz(this, true, 'fb1_q1', '答對了！先問「我可以借看一下嗎？」等對方同意再拿，才是尊重物權的好朋友！')">先有禮貌問：「我可以借看一下嗎？」等對方同意再拿</button>
+          </div>
+          <div id="fb1_q1" class="feedback-box"></div>
+        </div>
+
+        <div class="quiz-item">
+          <div class="quiz-q">
+            <span>2. 小布不小心沒問就拿了玩具，可以轉動「行動輪盤」選哪一個做法來請求原諒？</span>
+            <button class="btn btn-soft btn-sm" onclick="speak('小布不小心沒問就拿了玩具，可以轉動行動輪盤選哪一個做法來請求原諒？')"><span class="ico" data-ico="speaker"></span></button>
+          </div>
+          <div class="opt-row">
+            <button class="opt-btn" onclick="checkQuiz(this, true, 'fb1_q2', '太棒了！誠實「道歉」並約定下次會先問，就能修補友誼喔！')"><span class="ico" data-ico="heart"></span> 道歉（對不起，我下次會先問你！）</button>
+            <button class="opt-btn" onclick="checkQuiz(this, false, 'fb1_q2', '逃跑不理對方，誤會會越來越深喔！再想想行動輪盤哪一格更好？')">逃跑不理他</button>
+          </div>
+          <div id="fb1_q2" class="feedback-box"></div>
+        </div>
+      </div>
+
+      <!-- 活動三：魔法因果句 ＋ 目標 1-3 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="puzzle"></span> 活動三：魔法句子工廠—「我很（情緒），因為……」（主攻 1-3）</h2>
+          <span class="badge badge-purple">藍情緒 ＋ 綠原因</span>
+        </div>
+
+        <div class="builder-box">
+          <div class="sentence-preview" id="causalPreview">
+            我 很 <span class="hl-blue">生氣</span>，因為 <span class="hl-green">小布沒有問我就拿走我的玩具</span>。
+          </div>
+          <div style="text-align:center; margin-bottom:12px;">
+            <button class="btn btn-primary" onclick="speakCausal()"><span class="ico" data-ico="speaker"></span> 唸出我組好的魔法句！</button>
+          </div>
+
+          <strong>① 點選一個「藍色情緒積木」：</strong>
+          <div class="chip-group" id="emoChips"></div>
+
+          <strong>② 點選一個「綠色原因積木」（或自己用麥克風說／打字）：</strong>
+          <div class="chip-group" id="reasonChips"></div>
+
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input type="text" id="customReasonInput" class="input-field" style="flex:1; margin:0;" placeholder="也可以自己輸入原因喔！（例如：我的哆啦A夢吊飾不見了）" oninput="updateCausalCustom()" />
+            <button class="btn btn-mint btn-sm" onclick="startDictation('customReasonInput', updateCausalCustom)"><span class="ico" data-ico="mic"></span> 語音輸入</button>
+          </div>
+        </div>
+
+        <div class="teacher-only" style="margin-top:16px;">
+          <h3 style="margin:0 0 6px; color:#163a6b;">目標 1-3 口語問答實測（撤除詞庫・無提示 I 獨立）</h3>
+          <p style="margin:0 0 8px; font-size:14px; color:var(--muted);">請教師口頭提問以下 5 題，學生獨立說出「我很（情緒），因為……」完整句型、原因合理且發音清楚即點選「獨立達成」。</p>
+          <div class="table-wrap">
+            <table class="rubric-table">
+              <thead>
+                <tr>
+                  <th style="width:52px;">題號</th>
+                  <th>生活情境提問（點喇叭可播題目）</th>
+                  <th style="width:205px;">學生表現評定</th>
+                </tr>
+              </thead>
+              <tbody id="rubric1_3"></tbody>
+            </table>
+          </div>
+          <div class="score-banner">
+            <span>目標 1-3 獨立達標統計：<strong id="score1_3_text">0 / 5 題（0%）</strong></span>
+            <span>建議 115 IEP 分數：<strong id="iep1_3_badge" class="badge badge-blue">尚待評量</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 第 2 堂 ===================== -->
+    <section id="tab2" class="lesson-panel">
+      <div class="card card-hero">
+        <div class="section-head">
+          <h2><span class="ico ico-lg" data-ico="heart"></span> 第 2 堂：我會讚美別人少批評・暖心魔法話</h2>
+          <div>
+            <span class="badge badge-pink">主攻目標 2-2（E 實作 / I）</span>
+            <span class="badge badge-mint">補檢目標 1-2 音量（B 問答 / I）</span>
+          </div>
+        </div>
+        <p style="margin:0 0 10px;">搭配《第一學期 學生手冊》P.15–16 主題伍。先用「音量溫度計」練出剛剛好的說話音量，再把刺刺話變成暖心話，親手做一張暖心魔法卡，並看著對方眼睛主動說出讚美與感謝！</p>
+        <div class="fm-bar">
+          <label class="check-chip"><input type="checkbox" data-save="fm2_1" onchange="syncChip(this)" /> <span class="ico" data-ico="ear"></span> 戴好助聽器</label>
+          <label class="check-chip"><input type="checkbox" data-save="fm2_2" onchange="syncChip(this)" /> <span class="ico" data-ico="mic"></span> 配戴 FM 麥克風</label>
+          <label class="check-chip"><input type="checkbox" data-save="fm2_3" onchange="syncChip(this)" /> <span class="ico" data-ico="speaker"></span> 聲音聽得清楚</label>
+          <label class="check-chip"><input type="checkbox" data-save="fm2_4" onchange="syncChip(this)" /> <span class="ico" data-ico="bag"></span> 下課收好麥克風</label>
+        </div>
+      </div>
+
+      <!-- 暖身構音 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="speaker"></span> 好話捲舌暖身（ㄕ、ㄒ）</h2>
+          <span class="badge badge-orange">點卡片聽示範跟唸</span>
+        </div>
+        <div class="word-grid">
+          <div class="word-card" onclick="speak('欣賞', true)"><div class="w-main">欣<span class="w-hl">賞</span></div><div class="w-bopomo">ㄒㄧㄣ ㄕㄤˇ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 聽示範</div></div>
+          <div class="word-card" onclick="speak('老師', true)"><div class="w-main">老<span class="w-hl">師</span></div><div class="w-bopomo">ㄌㄠˇ ㄕ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 聽示範</div></div>
+          <div class="word-card" onclick="speak('說好話', true)"><div class="w-main"><span class="w-hl">說</span>好話</div><div class="w-bopomo">ㄕㄨㄛ ㄏㄠˇ ㄏㄨㄚˋ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 聽示範</div></div>
+          <div class="word-card" onclick="speak('是的', true)"><div class="w-main"><span class="w-hl">是</span>的</div><div class="w-bopomo">ㄕˋ ㄉㄜ˙</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 聽示範</div></div>
+          <div class="word-card" onclick="speak('謝謝', true)"><div class="w-main"><span class="w-hl">謝</span>謝</div><div class="w-bopomo">ㄒㄧㄝˋ ㄒㄧㄝ˙</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 聽示範</div></div>
+          <div class="word-card" onclick="speak('喜歡', true)"><div class="w-main"><span class="w-hl">喜</span>歡</div><div class="w-bopomo">ㄒㄧˇ ㄏㄨㄢ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 聽示範</div></div>
+        </div>
+      </div>
+
+      <!-- 活動一：音量溫度計 ＋ 補檢 1-2 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="sun"></span> 活動一：音量溫度計＆刺刺話 vs. 暖心話（補檢目標 1-2）</h2>
+          <span class="badge badge-mint">最佳音量：2～3 級小太陽</span>
+        </div>
+        <div class="volume-grid">
+          <div class="vol-card" onclick="selectVol(1, this)">
+            <div class="ico ico-xl" data-ico="volLow" style="margin:0 auto 4px;"></div>
+            <strong>1 級・小螞蟻悄悄話</strong>
+            <div style="font-size:14px; color:var(--muted);">太小聲，對方聽不清楚喔</div>
+          </div>
+          <div class="vol-card best active-vol" onclick="selectVol(2, this)">
+            <div class="ico ico-xl" data-ico="volBest" style="margin:0 auto 4px;"></div>
+            <strong>2～3 級・剛剛好小太陽</strong>
+            <div style="font-size:14px; color:#0f765a; font-weight:700;">聲音清楚又溫柔，最棒！</div>
+          </div>
+          <div class="vol-card" onclick="selectVol(4, this)">
+            <div class="ico ico-xl" data-ico="volHigh" style="margin:0 auto 4px;"></div>
+            <strong>4 級・大喇叭超大聲</strong>
+            <div style="font-size:14px; color:var(--muted);">太大聲，會嚇到同學喔</div>
+          </div>
+        </div>
+
+        <div class="mic-meter-wrap no-print">
+          <button class="btn btn-soft btn-sm" id="micBtn" onclick="toggleMicMeter()"><span class="ico" data-ico="mic"></span> 開啟即時音量表測試</button>
+          <div class="mic-bar-bg"><div class="mic-bar-fill" id="micBarFill"></div></div>
+          <span id="micStatus" style="font-size:14px; font-weight:700; color:var(--muted);">未開啟</span>
+        </div>
+
+        <div style="margin-top:14px;">
+          <div class="quiz-item">
+            <div class="quiz-q">
+              <span>1. 同學畫的雲朵是紫色的，有人笑他：「你畫得好醜，哪有紫色的雲！」</span>
+              <button class="btn btn-soft btn-sm" onclick="speak('同學畫的雲朵是紫色的，有人笑他說：你畫得好醜，哪有紫色的雲！')"><span class="ico" data-ico="speaker"></span></button>
+            </div>
+            <div class="opt-row">
+              <button class="opt-btn" onclick="checkQuiz(this, true, 'fb2_q1', '沒錯，這是讓人難過的「刺刺話」！請用 2–3 級剛剛好音量說說看：如果是我聽到，我會覺得……')"><span class="ico" data-ico="cactus"></span> 刺刺話（批評）</button>
+              <button class="opt-btn" onclick="checkQuiz(this, false, 'fb2_q1', '再聽一次喔，笑別人畫得醜會讓對方心裡刺刺痛痛的！')"><span class="ico" data-ico="sun"></span> 暖心話（讚美）</button>
+            </div>
+            <div id="fb2_q1" class="feedback-box"></div>
+          </div>
+
+          <div class="quiz-item">
+            <div class="quiz-q">
+              <span>2. 同學看到你做手工藝很認真，對你說：「你做手工藝好厲害，顏色配得好漂亮！」</span>
+              <button class="btn btn-soft btn-sm" onclick="speak('同學看到你做手工藝很認真，對你說：你做手工藝好厲害，顏色配得好漂亮！')"><span class="ico" data-ico="speaker"></span></button>
+            </div>
+            <div class="opt-row">
+              <button class="opt-btn" onclick="checkQuiz(this, false, 'fb2_q2', '稱讚別人的優點，讓人心裡暖暖的喔！')"><span class="ico" data-ico="cactus"></span> 刺刺話（批評）</button>
+              <button class="opt-btn" onclick="checkQuiz(this, true, 'fb2_q2', '答對了！這是讓人開心的「暖心話」！請用 2–3 級剛剛好音量說出你的感覺！')"><span class="ico" data-ico="sun"></span> 暖心話（讚美）</button>
+            </div>
+            <div id="fb2_q2" class="feedback-box"></div>
+          </div>
+        </div>
+
+        <div class="score-banner teacher-only">
+          <span>目標 1-2 適當音量與覺察覆核（情緒討論）：</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="mini-check" id="g12_5" onclick="setDirectGoal('1-2', 5)">5分（獨立＋音量穩定）</button>
+            <button class="mini-check" id="g12_4" onclick="setDirectGoal('1-2', 4)">4分（獨立＋大致達標）</button>
+            <button class="mini-check" id="g12_3" onclick="setDirectGoal('1-2', 3)">3分（偶需提示音量）</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 活動二：魔法變身機 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="wand"></span> 活動二：魔法變身機（把刺刺話變成暖心話！）</h2>
+          <span class="badge badge-purple">點按鈕施展魔法</span>
+        </div>
+        <div class="magic-transform" id="magicTransformList"></div>
+      </div>
+
+      <!-- 活動三：暖心魔法卡 DIY ＋ 目標 2-2 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="card"></span> 活動三：暖心魔法卡 DIY ＆ 眼神主動讚美實作（主攻 2-2）</h2>
+          <span class="badge badge-pink">三步驟：看眼睛 → 微笑 → 主動說</span>
+        </div>
+        <div class="card-maker">
+          <div>
+            <label><strong>1. 我想送給誰？</strong></label>
+            <input type="text" id="cardTo" class="input-field" placeholder="例如：老師、好朋友、哥哥、媽媽" value="老師" oninput="renderWarmCard()" />
+
+            <label><strong>2. 選一個可愛貼紙與底色：</strong></label>
+            <div class="chip-group" style="margin-bottom:10px;">
+              <button class="opt-btn" onclick="setCardSticker('bell')"><span class="ico" data-ico="bell"></span> 鈴鐺</button>
+              <button class="opt-btn" onclick="setCardSticker('heart')"><span class="ico" data-ico="heart"></span> 愛心</button>
+              <button class="opt-btn" onclick="setCardSticker('rainbow')"><span class="ico" data-ico="rainbow"></span> 彩虹</button>
+              <button class="opt-btn" onclick="setCardSticker('star')"><span class="ico" data-ico="star"></span> 星星</button>
+              <button class="opt-btn" onclick="setCardSticker('flower')"><span class="ico" data-ico="flower"></span> 花朵</button>
+            </div>
+            <div class="chip-group" style="margin-bottom:12px;">
+              <button class="btn btn-soft btn-sm" onclick="setCardTheme('')">粉嫩暖心</button>
+              <button class="btn btn-soft btn-sm" onclick="setCardTheme('theme-blue')">哆啦天藍</button>
+              <button class="btn btn-soft btn-sm" onclick="setCardTheme('theme-mint')">薄荷清新</button>
+            </div>
+
+            <label><strong>3. 我想說的讚美或感謝話：</strong></label>
+            <textarea id="cardMsg" class="input-field" rows="3" placeholder="例如：謝謝你常常陪我練習說話，我覺得你很溫柔！" oninput="renderWarmCard()">謝謝你常常教我說話和玩遊戲，我很喜歡你！</textarea>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-mint btn-sm" onclick="startDictation('cardMsg', renderWarmCard)"><span class="ico" data-ico="mic"></span> 用說的寫卡片</button>
+              <button class="btn btn-primary btn-sm" onclick="speakWarmCard()"><span class="ico" data-ico="speaker"></span> 聽我的卡片</button>
+            </div>
+          </div>
+
+          <div class="preview-card" id="warmCardPreview">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span class="badge badge-pink"><span class="ico" data-ico="heart"></span> 暖心魔法卡</span>
+              <span id="cardStickerShow" class="ico ico-xl"></span>
+            </div>
+            <div style="margin:14px 0;">
+              <div style="font-size:18px; font-weight:800; color:#be185d;">親愛的 <span id="cardToShow">老師</span>：</div>
+              <div id="cardMsgShow" style="font-size:20px; font-weight:800; margin-top:10px; color:#1f2d3d;">謝謝你常常教我說話和玩遊戲，我很喜歡你！</div>
+            </div>
+            <div style="text-align:right; font-weight:800; color:var(--muted);"><span id="cardFromShow">小達人</span> 敬上</div>
+          </div>
+        </div>
+
+        <div class="teacher-only" style="margin-top:18px;">
+          <h3 style="margin:0 0 8px; color:#163a6b;">目標 2-2 眼神＋主動讚美／感謝實作檢核（E 實作 / I 獨立）</h3>
+          <div class="table-wrap">
+            <table class="rubric-table">
+              <thead>
+                <tr>
+                  <th style="width:52px;">題號</th>
+                  <th>實作演練情境（教師扮演同學或家人）</th>
+                  <th style="width:125px;">主動看眼睛</th>
+                  <th style="width:185px;">主動讚美／感謝（I）</th>
+                </tr>
+              </thead>
+              <tbody id="rubric2_2"></tbody>
+            </table>
+          </div>
+          <div class="score-banner">
+            <span>目標 2-2 雙項皆達成：<strong id="score2_2_text">0 / 5 題（0%）</strong></span>
+            <span>建議 115 IEP 分數：<strong id="iep2_2_badge" class="badge badge-pink">尚待評量</strong></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 第 3 堂 ===================== -->
+    <section id="tab3" class="lesson-panel">
+      <div class="card card-hero">
+        <div class="section-head">
+          <h2><span class="ico ico-lg" data-ico="helper"></span> 第 3 堂：我是家事小幫手・主動幫忙小超人</h2>
+          <div>
+            <span class="badge badge-mint">主攻目標 2-3（E 實作 / I）</span>
+            <span class="badge badge-orange">強化家事 ㄕ 捲舌音</span>
+          </div>
+        </div>
+        <p style="margin:0 0 10px;">搭配《第一學期 學生手冊》P.18–19 主題柒。學會用眼睛觀察家人和同學的需要，勇敢主動說出 <strong>「我可以幫你嗎？」</strong>，自己遇到困難時也會有禮貌說 <strong>「請幫忙！」</strong>。</p>
+        <div class="fm-bar">
+          <label class="check-chip"><input type="checkbox" data-save="fm3_1" onchange="syncChip(this)" /> <span class="ico" data-ico="ear"></span> 戴好助聽器</label>
+          <label class="check-chip"><input type="checkbox" data-save="fm3_2" onchange="syncChip(this)" /> <span class="ico" data-ico="mic"></span> 配戴 FM 麥克風</label>
+          <label class="check-chip"><input type="checkbox" data-save="fm3_3" onchange="syncChip(this)" /> <span class="ico" data-ico="speaker"></span> 聲音聽得清楚</label>
+          <label class="check-chip"><input type="checkbox" data-save="fm3_4" onchange="syncChip(this)" /> <span class="ico" data-ico="bag"></span> 下課收好麥克風</label>
+        </div>
+      </div>
+
+      <!-- 構音暖身 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="speaker"></span> 家事小超人捲舌暖身（全部都是 ㄕ 翹舌音！）</h2>
+          <button class="btn btn-orange btn-sm" onclick="speak('我會幫忙收拾玩具和做家事，老師請讓我試試看！', true)"><span class="ico" data-ico="speaker"></span> 聽暖身句</button>
+        </div>
+        <div class="word-grid">
+          <div class="word-card" onclick="speak('家事', true)"><div class="w-main">家<span class="w-hl">事</span></div><div class="w-bopomo">ㄐㄧㄚ ㄕˋ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 聽示範</div></div>
+          <div class="word-card" onclick="speak('收拾', true)"><div class="w-main">收<span class="w-hl">拾</span></div><div class="w-bopomo">ㄕㄡ ㄕˊ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 聽示範</div></div>
+          <div class="word-card" onclick="speak('試試看', true)"><div class="w-main"><span class="w-hl">試試</span>看</div><div class="w-bopomo">ㄕˋ ㄕˋ ㄎㄢˋ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 聽示範</div></div>
+          <div class="word-card" onclick="speak('擦拭', true)"><div class="w-main">擦<span class="w-hl">拭</span></div><div class="w-bopomo">ㄘㄚ ㄕˋ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 聽示範</div></div>
+          <div class="word-card" onclick="speak('洗手', true)"><div class="w-main">洗<span class="w-hl">手</span></div><div class="w-bopomo">ㄒㄧˇ ㄕㄡˇ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 聽示範</div></div>
+          <div class="word-card" onclick="speak('時間', true)"><div class="w-main"><span class="w-hl">時</span>間</div><div class="w-bopomo">ㄕˊ ㄐㄧㄢ</div><div class="w-hint"><span class="ico" data-ico="speaker"></span> 聽示範</div></div>
+        </div>
+      </div>
+
+      <!-- 活動一：雙向魔法句 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="helper"></span> 活動一：雙向魔法句大考驗（「請幫忙」vs.「我可以幫你嗎？」）</h2>
+          <span class="badge badge-blue">點對答案聽示範句</span>
+        </div>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:10px; margin-bottom:14px;">
+          <div style="background:#eef6ff; border:2px solid #93c5fd; border-radius:14px; padding:12px 14px;">
+            <strong style="color:#1d4ed8;"><span class="ico" data-ico="hand"></span> 魔法句 A（自己需要幫忙）</strong>
+            <div style="font-size:15.5px; margin-top:4px;">「＿＿，<strong>請幫忙</strong>我……，謝謝！」</div>
+          </div>
+          <div style="background:#e6f9f3; border:2px solid #6ee7b7; border-radius:14px; padding:12px 14px;">
+            <strong style="color:#047857;"><span class="ico" data-ico="helper"></span> 魔法句 B（看見別人需要幫忙）</strong>
+            <div style="font-size:15.5px; margin-top:4px;">「＿＿，<strong>我可以幫你嗎</strong>？」</div>
+          </div>
+        </div>
+        <div id="helperQuizList"></div>
+      </div>
+
+      <!-- 活動二：目標 2-3 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="target"></span> 活動二：家事與校園小超人實境闖關（主攻 2-3）</h2>
+          <span class="badge badge-mint">含現場演出＋聽能求助</span>
+        </div>
+        <div class="teacher-only">
+          <p style="margin:0 0 8px; font-size:14px; color:var(--muted);">第 1、3 題建議教師直接用教具／書本現場演出，觀察學生能否<strong>主動覺察需求</strong>並無提示（I）說出「我可以幫你嗎」或「請幫忙」。</p>
+          <div class="table-wrap">
+            <table class="rubric-table">
+              <thead>
+                <tr>
+                  <th style="width:52px;">題號</th>
+                  <th>實作演練情境</th>
+                  <th style="width:130px;">主動覺察／開口</th>
+                  <th style="width:195px;">禮貌說出目標語句（I）</th>
+                </tr>
+              </thead>
+              <tbody id="rubric2_3"></tbody>
+            </table>
+          </div>
+          <div class="score-banner">
+            <span>目標 2-3 雙項皆達成：<strong id="score2_3_text">0 / 5 題（0%）</strong></span>
+            <span>建議 115 IEP 分數：<strong id="iep2_3_badge" class="badge badge-mint">尚待評量</strong></span>
+          </div>
+        </div>
+
+        <div style="margin-top:16px; background:#fffbeb; border:2px solid #fde68a; border-radius:14px; padding:14px;">
+          <strong><span class="ico" data-ico="home"></span> 我的本週家事小超人約定（選 2 件回家主動幫忙，先說「我可以幫你嗎？」）：</strong>
+          <div class="fm-bar">
+            <label class="check-chip"><input type="checkbox" data-save="chore1" onchange="syncChip(this)" /> 幫忙擺碗筷</label>
+            <label class="check-chip"><input type="checkbox" data-save="chore2" onchange="syncChip(this)" /> 幫忙擦桌子</label>
+            <label class="check-chip"><input type="checkbox" data-save="chore3" onchange="syncChip(this)" /> 收拾玩具和書包</label>
+            <label class="check-chip"><input type="checkbox" data-save="chore4" onchange="syncChip(this)" /> 幫忙丟垃圾</label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 第 4 堂 ===================== -->
+    <section id="tab4" class="lesson-panel">
+      <div class="card card-hero">
+        <div class="section-head">
+          <h2><span class="ico ico-lg" data-ico="trophy"></span> 第 4 堂：溝通小達人期末闖關・6 目標總檢核</h2>
+          <div>
+            <span class="badge badge-blue">正式實測目標 2-1（D 觀察 / I）</span>
+            <span class="badge badge-purple">全學期 6 目標總覆核</span>
+          </div>
+        </div>
+        <p style="margin:0 0 10px;">完成「新朋友見面會（注視口型＋打招呼回應）」、「情緒因果抽抽樂」與「暖心小超人快閃任務」三大關卡，就能解鎖溝通小達人獎狀並下載成果圖！</p>
+        <div class="fm-bar">
+          <label class="check-chip"><input type="checkbox" data-save="fm4_1" onchange="syncChip(this)" /> <span class="ico" data-ico="ear"></span> 戴好助聽器</label>
+          <label class="check-chip"><input type="checkbox" data-save="fm4_2" onchange="syncChip(this)" /> <span class="ico" data-ico="mic"></span> 配戴 FM 麥克風</label>
+          <label class="check-chip"><input type="checkbox" data-save="fm4_3" onchange="syncChip(this)" /> <span class="ico" data-ico="speaker"></span> 聲音聽得清楚</label>
+          <label class="check-chip"><input type="checkbox" data-save="fm4_4" onchange="syncChip(this)" /> <span class="ico" data-ico="bag"></span> 下課收好麥克風</label>
+        </div>
+      </div>
+
+      <!-- 第一關：目標 2-1 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="friend"></span> 第一關：新朋友見面會（正式評量目標 2-1）</h2>
+          <span class="badge badge-blue">看臉部口型 → 3 秒內清晰回應</span>
+        </div>
+        <p style="margin:0 0 12px; color:var(--muted); font-size:15px;">點喇叭聽新同學「小晴」說話，也可以由老師面對面演出，讓學生看著老師臉部口型自然打招呼與聊天！</p>
+        <div id="friendDialogueList"></div>
+        <div class="score-banner teacher-only">
+          <span>目標 2-1（注視臉部口型＋適時清晰回應皆通過）：<strong id="score2_1_text">0 / 5 回合（0%）</strong></span>
+          <span>建議 115 IEP 分數：<strong id="iep2_1_badge" class="badge badge-blue">尚待評量</strong></span>
+        </div>
+      </div>
+
+      <!-- 第二關：抽抽樂 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="dice"></span> 第二關：情緒因果抽抽樂（覆核目標 1-1、1-2、1-3）</h2>
+          <span class="badge badge-purple">隨機抽選＋大聲說出來</span>
+        </div>
+        <div class="roulette-box">
+          <p style="margin:0; font-weight:700; color:#5b21b6;">按一下按鈕，隨機抽一個情緒和情境，用 2–3 級音量唸出「我很（情緒），因為……」！</p>
+          <div class="roulette-result" id="rouletteDisplay">按下方按鈕開始抽題！</div>
+          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary" onclick="spinRoulette()"><span class="ico" data-ico="dice"></span> 抽情緒與情境！</button>
+            <button class="btn btn-mint" onclick="addStar(1); playChime('success'); showToast('回答得好清楚！獲得 1 顆星星！')"><span class="ico" data-ico="star"></span> 過關領星星</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 第三關：獎狀 -->
+      <div class="card">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="star"></span> 第三關：暖心讚美＆小幫手快閃實戰（覆核 2-2、2-3）</h2>
+          <span class="badge badge-mint">最後一關！</span>
+        </div>
+        <div class="fm-bar">
+          <label class="check-chip"><input type="checkbox" data-save="fin_1" onchange="syncChip(this)" /> 看著老師眼睛說出一句讚美或感謝</label>
+          <label class="check-chip"><input type="checkbox" data-save="fin_2" onchange="syncChip(this)" /> 看見東西掉滿地主動說「我可以幫你嗎？」</label>
+          <label class="check-chip"><input type="checkbox" data-save="fin_3" onchange="syncChip(this)" /> 遇困難有禮貌說「請幫忙」</label>
+          <label class="check-chip"><input type="checkbox" data-save="fin_4" onchange="syncChip(this)" /> 「生氣、高興、老師、家事」發音清楚</label>
+        </div>
+
+        <div class="certificate">
+          <div class="ico ico-xl" data-ico="trophy" style="margin:0 auto 6px;"></div>
+          <h2 style="margin:6px 0; color:#b45309; font-size:24px;">115 學年度第一學期・溝通表達小達人獎狀</h2>
+          <p style="font-size:19px; margin:8px 0;"><strong>國小三年級 <span id="certNameShow">溝通小達人</span></strong></p>
+          <p style="margin:6px 0; color:#5b4636;">這學期上課準時、專心認真、勇於表達情緒感受，而且會用溫柔有禮貌的話讚美別人與主動幫忙，真是超級棒的溝通小達人！</p>
+          <div style="margin-top:12px; font-weight:800; color:#b45309;">目前總計收集 <span id="certStars">0</span> 顆溝通星星</div>
+          <div style="margin-top:14px;" class="no-print">
+            <button class="btn btn-orange" onclick="switchTab('tabSummary', document.querySelectorAll('.tab-btn')[4]); generateReportPNG();"><span class="ico" data-ico="download"></span> 產生並下載評量成果圖</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 教師總表與下載頁籤 ===================== -->
+    <section id="tabSummary" class="lesson-panel">
+      <div class="card card-teacher">
+        <div class="section-head">
+          <h2><span class="ico" data-ico="chart"></span> 115-1 期末 6 項 IEP 目標總結與下載存檔</h2>
+        </div>
+
+        <div style="background:#fff; border:1.5px solid #e5d283; border-radius:12px; padding:12px 14px; margin-bottom:14px;">
+          <label style="font-weight:800; font-size:15px;">學生代號／暱稱（僅存於本機與下載檔，不會上傳網路，可留空）：</label>
+          <input type="text" id="studentAlias" class="input-field" style="max-width:300px; margin-bottom:0;" placeholder="例如：三王、小星星（選填）" oninput="updateAlias(this.value)" />
+        </div>
+
+        <!-- 手機／平板一鍵保存按鈕群 -->
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;" class="no-print">
+          <button class="btn btn-primary" onclick="generateReportPNG()"><span class="ico" data-ico="download"></span> 下載成果圖（PNG・可存相簿）</button>
+          <button class="btn btn-mint" onclick="downloadSummaryTXT()"><span class="ico" data-ico="download"></span> 下載評量紀錄（TXT 檔）</button>
+          <button class="btn btn-purple" onclick="shareSummaryNative()"><span class="ico" data-ico="share"></span> 手機／平板分享存檔</button>
+          <button class="btn btn-soft" onclick="copySummaryReport()">複製文字摘要</button>
+          <button class="btn btn-soft" onclick="window.print()">列印</button>
+          <button class="btn" style="background:#fee2e2; color:#b91c1c;" onclick="resetAllData()">清除紀錄</button>
+        </div>
+
+        <p style="margin:0 0 10px; font-size:14.5px; color:#7c5a00;">下表自動同步第 1～4 堂課所有檢核數據，並依 115 新版 IEP 標準（標準 4：81–90%／支持 I 獨立）自動換算 1–5 分；可直接選擇教學決定（○ / # / △）再下載保存至手機或平板。</p>
+
+        <div class="table-wrap">
+          <table class="rubric-table">
+            <thead>
+              <tr>
+                <th style="width:65px;">編號</th>
+                <th>115 上學期 IEP 目標摘要（標準 4 / 支持 I）</th>
+                <th style="width:130px;">實測進度</th>
+                <th style="width:95px;">換算分數</th>
+                <th style="width:130px;">教學決定</th>
+                <th style="width:170px;">△ 調整備註（限15字）</th>
+              </tr>
+            </thead>
+            <tbody id="summaryBody"></tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:16px; display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:12px;">
+          <div style="background:#fff; border:1.5px solid #e5d283; border-radius:12px; padding:12px;">
+            <strong>構音類化備忘（自主對話 ㄕ、ㄒ）：</strong>
+            <textarea id="noteArtic" class="input-field" rows="2" placeholder="例如：生氣、家事、老師之ㄕ翹舌穩定度..." oninput="saveText('noteArtic', this.value)"></textarea>
+          </div>
+          <div style="background:#fff; border:1.5px solid #e5d283; border-radius:12px; padding:12px;">
+            <strong>聽覺輔具（助聽器／FM）常規備忘：</strong>
+            <textarea id="noteFM" class="input-field" rows="2" placeholder="例如：四堂課皆主動攜帶並配戴FM，下課能自行收袋..." oninput="saveText('noteFM', this.value)"></textarea>
+          </div>
+        </div>
+
+        <!-- PNG 預覽區（iPhone / iPad 可直接長按存相簿！） -->
+        <div class="export-preview-box no-print" id="pngPreviewBox">
+          <p style="margin:0 0 10px; font-weight:800; color:#1d4ed8;">評量成果圖已產生！在 iPhone / iPad 上除了自動下載，也可以「長按下方圖片 → 儲存到照片」：</p>
+          <img id="pngPreviewImg" alt="評量成果單預覽圖" />
+          <div style="margin-top:10px;">
+            <a id="pngDownloadLink" class="btn btn-primary btn-sm" download="115上溝通表達評量成果.png">點此再次下載 PNG 圖片</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ======= Inline SVG Icon Library (Zero Emoji Dependency) =======
+    const SVG_ICONS = {
+      rainbow: `<svg viewBox="0 0 36 36"><path d="M5 26 A13 13 0 0 1 31 26" fill="none" stroke="#ff6b6b" stroke-width="3.5" stroke-linecap="round"/><path d="M9 26 A9 9 0 0 1 27 26" fill="none" stroke="#ffd43b" stroke-width="3.5" stroke-linecap="round"/><path d="M13 26 A5 5 0 0 1 23 26" fill="none" stroke="#38d9a9" stroke-width="3.5" stroke-linecap="round"/><circle cx="7" cy="27" r="3" fill="#fff"/><circle cx="29" cy="27" r="3" fill="#fff"/></svg>`,
+      star: `<svg viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.1 6.7.9-4.9 4.7 1.2 6.6L12 17.3 6.1 20.5l1.2-6.6-4.9-4.7 6.7-.9z" fill="#f59e0b" stroke="#d97706" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+      speaker: `<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#2b7de9"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="#2b7de9" stroke-width="2" stroke-linecap="round"/></svg>`,
+      speed: `<svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8" fill="#e0f2fe" stroke="#0284c7" stroke-width="2"/><path d="M12 13l4-3.5M9 3h6" stroke="#0284c7" stroke-width="2" stroke-linecap="round"/></svg>`,
+      teacher: `<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="#fbbf24"/><path d="M5 20c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5" fill="#60a5fa"/><path d="M7 5l5-2.5L17 5" fill="none" stroke="#1e3a8a" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+      toy: `<svg viewBox="0 0 24 24"><circle cx="7" cy="6.5" r="2.6" fill="#c08457"/><circle cx="17" cy="6.5" r="2.6" fill="#c08457"/><circle cx="12" cy="12" r="6.5" fill="#d99b66"/><circle cx="9.8" cy="11" r="1" fill="#3b2314"/><circle cx="14.2" cy="11" r="1" fill="#3b2314"/><ellipse cx="12" cy="14" rx="2.4" ry="1.8" fill="#fce4c6"/><circle cx="12" cy="13.4" r="0.9" fill="#3b2314"/></svg>`,
+      heart: `<svg viewBox="0 0 24 24"><path d="M12 21s-7.5-4.7-9.5-9.2C1.1 8.5 3.2 5 6.8 5c2.1 0 3.7 1.1 5.2 2.8C13.5 6.1 15.1 5 17.2 5c3.6 0 5.7 3.5 4.3 6.8C19.5 16.3 12 21 12 21z" fill="#ec4899"/></svg>`,
+      helper: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#16a37f"/><path d="M7.5 12.5l3 3 6-6.5" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      trophy: `<svg viewBox="0 0 24 24"><path d="M6 4h12v5a6 6 0 0 1-12 0V4z" fill="#fbbf24" stroke="#d97706" stroke-width="1.4"/><path d="M6 6H3.5a2 2 0 0 0 0 4H6M18 6h2.5a2 2 0 0 1 0 4H18" fill="none" stroke="#d97706" stroke-width="1.6"/><path d="M12 15v4M8 20h8" stroke="#d97706" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+      chart: `<svg viewBox="0 0 24 24"><rect x="3" y="12" width="4" height="8" rx="1" fill="#3b82f6"/><rect x="10" y="7" width="4" height="13" rx="1" fill="#10b981"/><rect x="17" y="4" width="4" height="16" rx="1" fill="#f59e0b"/></svg>`,
+      ear: `<svg viewBox="0 0 24 24"><path d="M7 10a5 5 0 0 1 10 0c0 3.2-2.5 4.3-3 6.5-.3 1.4-1.3 2.5-2.8 2.5-1.4 0-2.4-.9-2.7-2" fill="none" stroke="#e85d8a" stroke-width="2.2" stroke-linecap="round"/><path d="M10.5 10a2 2 0 0 1 3.8.8c0 1.2-1 1.7-1.4 2.7" fill="none" stroke="#e85d8a" stroke-width="1.8" stroke-linecap="round"/><circle cx="18.5" cy="7" r="2.2" fill="#2b7de9"/></svg>`,
+      mic: `<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="#16a37f"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6" fill="none" stroke="#16a37f" stroke-width="2" stroke-linecap="round"/></svg>`,
+      bag: `<svg viewBox="0 0 24 24"><rect x="4" y="8" width="16" height="12" rx="3" fill="#ff9f43"/><path d="M9 8V6a3 3 0 0 1 6 0v2" fill="none" stroke="#c2410c" stroke-width="2"/><rect x="8" y="12" width="8" height="4" rx="1.2" fill="#fff4e6"/></svg>`,
+      smile: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5" fill="#fde047" stroke="#eab308" stroke-width="1.4"/><circle cx="9" cy="10" r="1.2" fill="#1f2d3d"/><circle cx="15" cy="10" r="1.2" fill="#1f2d3d"/><path d="M8.5 14.5c1 1.8 6 1.8 7 0" fill="none" stroke="#1f2d3d" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+      target: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#fee2e2" stroke="#ef4444" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="#fff" stroke="#ef4444" stroke-width="2"/><circle cx="12" cy="12" r="2" fill="#ef4444"/></svg>`,
+      search: `<svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/><path d="M15.5 15.5L20.5 20.5" stroke="#2563eb" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      puzzle: `<svg viewBox="0 0 24 24"><rect x="4" y="4" width="7.5" height="7.5" rx="2" fill="#3b82f6"/><rect x="12.5" y="4" width="7.5" height="7.5" rx="2" fill="#10b981"/><rect x="4" y="12.5" width="7.5" height="7.5" rx="2" fill="#f59e0b"/><rect x="12.5" y="12.5" width="7.5" height="7.5" rx="2" fill="#8b5cf6"/></svg>`,
+      sun: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#fbbf24"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/></svg>`,
+      cactus: `<svg viewBox="0 0 24 24"><path d="M12 4v16M12 13H8.5a1.5 1.5 0 0 1-1.5-1.5V9M12 11h3.5a1.5 1.5 0 0 0 1.5-1.5V7.5" fill="none" stroke="#16a34a" stroke-width="3" stroke-linecap="round"/><path d="M7 20h10" stroke="#92400e" stroke-width="2" stroke-linecap="round"/></svg>`,
+      wand: `<svg viewBox="0 0 24 24"><path d="M4 20L15 9" stroke="#7c3aed" stroke-width="3" stroke-linecap="round"/><path d="M16 4l.8 2.2L19 7l-2.2.8L16 10l-.8-2.2L13 7l2.2-.8z" fill="#f59e0b"/></svg>`,
+      card: `<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5" fill="#fce7f3" stroke="#ec4899" stroke-width="1.8"/><path d="M3.5 6.5L12 13l8.5-6.5" fill="none" stroke="#ec4899" stroke-width="1.8" stroke-linejoin="round"/></svg>`,
+      bell: `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="#facc15" stroke="#ca8a04" stroke-width="1.6"/><path d="M4.5 11.5h15" stroke="#ca8a04" stroke-width="1.8"/><circle cx="12" cy="15" r="1.8" fill="#ca8a04"/><path d="M12 16.8v3" stroke="#ca8a04" stroke-width="1.6"/></svg>`,
+      flower: `<svg viewBox="0 0 24 24"><circle cx="12" cy="6.5" r="3.2" fill="#f472b6"/><circle cx="17.2" cy="10.2" r="3.2" fill="#f472b6"/><circle cx="15.2" cy="16.2" r="3.2" fill="#f472b6"/><circle cx="8.8" cy="16.2" r="3.2" fill="#f472b6"/><circle cx="6.8" cy="10.2" r="3.2" fill="#f472b6"/><circle cx="12" cy="12" r="3.2" fill="#fde047"/></svg>`,
+      hand: `<svg viewBox="0 0 24 24"><path d="M8 13V6.5a1.5 1.5 0 0 1 3 0V11m0-5.5a1.5 1.5 0 0 1 3 0V11m0-4a1.5 1.5 0 0 1 3 0v6.5a5.5 5.5 0 0 1-11 0V10a1.5 1.5 0 0 1 2-1.4" fill="#fed7aa" stroke="#ea580c" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+      home: `<svg viewBox="0 0 24 24"><path d="M3 11.5L12 4l9 7.5" fill="none" stroke="#d97706" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 10.5V20h12v-9.5" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/><rect x="10" y="14" width="4" height="6" fill="#f59e0b"/></svg>`,
+      friend: `<svg viewBox="0 0 24 24"><circle cx="8.5" cy="8.5" r="3.5" fill="#60a5fa"/><circle cx="15.5" cy="8.5" r="3.5" fill="#f472b6"/><path d="M3.5 19c0-3 2.2-5 5-5s5 2 5 5M10.5 19c0-3 2.2-5 5-5s5 2 5 5" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/></svg>`,
+      dice: `<svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="3.5" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.5" fill="#7c3aed"/><circle cx="15.5" cy="8.5" r="1.5" fill="#7c3aed"/><circle cx="12" cy="12" r="1.5" fill="#7c3aed"/><circle cx="8.5" cy="15.5" r="1.5" fill="#7c3aed"/><circle cx="15.5" cy="15.5" r="1.5" fill="#7c3aed"/></svg>`,
+      download: `<svg viewBox="0 0 24 24"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      share: `<svg viewBox="0 0 24 24"><path d="M12 15V4m0 0L8 8m4-4l4 4M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      volLow: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#e0f2fe"/><path d="M14 19v10h6l8 6V13l-8 6h-6z" fill="#60a5fa"/><path d="M32 21a4 4 0 0 1 0 6" fill="none" stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      volBest: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#d1fae5"/><circle cx="24" cy="24" r="9.5" fill="#fbbf24"/><path d="M24 7v4M24 37v4M7 24h4M37 24h4M12 12l3 3M33 33l3 3M36 12l-3 3M15 33l-3 3" stroke="#10b981" stroke-width="3" stroke-linecap="round"/></svg>`,
+      volHigh: `<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="21" fill="#fee2e2"/><path d="M11 19v10h6l8 6V13l-8 6h-6z" fill="#ef4444"/><path d="M29 18a7 7 0 0 1 0 12M33 14a12 12 0 0 1 0 20" fill="none" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/></svg>`
+    };
+
+    const EMOTION_SVGS = {
+      surprise: `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="#fde68a" stroke="#f59e0b" stroke-width="3"/><path d="M23 25 Q29 19 35 24" fill="none" stroke="#78350f" stroke-width="3" stroke-linecap="round"/><path d="M45 24 Q51 19 57 25" fill="none" stroke="#78350f" stroke-width="3" stroke-linecap="round"/><circle cx="29" cy="35" r="5" fill="#fff" stroke="#1f2d3d" stroke-width="2.2"/><circle cx="29" cy="35" r="2.2" fill="#1f2d3d"/><circle cx="51" cy="35" r="5" fill="#fff" stroke="#1f2d3d" stroke-width="2.2"/><circle cx="51" cy="35" r="2.2" fill="#1f2d3d"/><ellipse cx="40" cy="54" rx="7.5" ry="9.5" fill="#ef4444" stroke="#7f1d1d" stroke-width="2.2"/></svg>`,
+      happy: `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="#fef08a" stroke="#eab308" stroke-width="3"/><path d="M22 34 Q29 26 35 34" fill="none" stroke="#1f2d3d" stroke-width="3.2" stroke-linecap="round"/><path d="M45 34 Q51 26 58 34" fill="none" stroke="#1f2d3d" stroke-width="3.2" stroke-linecap="round"/><circle cx="20" cy="44" r="5.5" fill="#fda4af" opacity="0.75"/><circle cx="60" cy="44" r="5.5" fill="#fda4af" opacity="0.75"/><path d="M25 46 Q40 64 55 46 Z" fill="#f43f5e" stroke="#9f1239" stroke-width="2.2" stroke-linejoin="round"/></svg>`,
+      angry: `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="#fecaca" stroke="#ef4444" stroke-width="3"/><path d="M21 27 L35 34" stroke="#7f1d1d" stroke-width="3.6" stroke-linecap="round"/><path d="M59 27 L45 34" stroke="#7f1d1d" stroke-width="3.6" stroke-linecap="round"/><circle cx="29" cy="38" r="3.6" fill="#1f2d3d"/><circle cx="51" cy="38" r="3.6" fill="#1f2d3d"/><path d="M28 57 Q40 47 52 57" fill="none" stroke="#7f1d1d" stroke-width="3.6" stroke-linecap="round"/><path d="M59 14l4 4m0-4l-4 4" stroke="#dc2626" stroke-width="2.5" stroke-linecap="round"/></svg>`,
+      scared: `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="#dbeafe" stroke="#3b82f6" stroke-width="3"/><path d="M22 27 Q28 22 35 28" fill="none" stroke="#1e3a8a" stroke-width="2.8" stroke-linecap="round"/><path d="M45 28 Q52 22 58 27" fill="none" stroke="#1e3a8a" stroke-width="2.8" stroke-linecap="round"/><circle cx="29" cy="37" r="5.2" fill="#fff" stroke="#1e3a8a" stroke-width="2.2"/><circle cx="29" cy="38" r="2" fill="#1e3a8a"/><circle cx="51" cy="37" r="5.2" fill="#fff" stroke="#1e3a8a" stroke-width="2.2"/><circle cx="51" cy="38" r="2" fill="#1e3a8a"/><path d="M27 55 Q31 50 35 55 T43 55 T51 55" fill="none" stroke="#1e3a8a" stroke-width="3" stroke-linecap="round"/></svg>`,
+      sad: `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="#e0e7ff" stroke="#6366f1" stroke-width="3"/><path d="M21 31 Q28 27 34 25" fill="none" stroke="#312e81" stroke-width="2.8" stroke-linecap="round"/><path d="M46 25 Q52 27 59 31" fill="none" stroke="#312e81" stroke-width="2.8" stroke-linecap="round"/><circle cx="29" cy="37" r="3.4" fill="#1f2d3d"/><circle cx="51" cy="37" r="3.4" fill="#1f2d3d"/><path d="M25 44 C22 50 28 53 28 48 Z" fill="#38bdf8"/><path d="M55 44 C58 50 52 53 52 48 Z" fill="#38bdf8"/><path d="M29 58 Q40 49 51 58" fill="none" stroke="#312e81" stroke-width="3.2" stroke-linecap="round"/></svg>`,
+      nervous: `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="#fed7aa" stroke="#f97316" stroke-width="3"/><circle cx="29" cy="36" r="4" fill="#fff" stroke="#1f2d3d" stroke-width="2.2"/><circle cx="30" cy="36" r="1.8" fill="#1f2d3d"/><circle cx="51" cy="36" r="4" fill="#fff" stroke="#1f2d3d" stroke-width="2.2"/><circle cx="50" cy="36" r="1.8" fill="#1f2d3d"/><path d="M58 20 C62 28 54 31 54 25 Z" fill="#38bdf8"/><rect x="28" y="50" width="24" height="8" rx="4" fill="#fff" stroke="#7c2d12" stroke-width="2.2"/><path d="M34 50v8M40 50v8M46 50v8" stroke="#7c2d12" stroke-width="1.6"/></svg>`,
+      relaxed: `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="#d1fae5" stroke="#10b981" stroke-width="3"/><path d="M22 36 Q29 42 35 36" fill="none" stroke="#065f46" stroke-width="3.2" stroke-linecap="round"/><path d="M45 36 Q51 42 58 36" fill="none" stroke="#065f46" stroke-width="3.2" stroke-linecap="round"/><circle cx="21" cy="45" r="5" fill="#fda4af" opacity="0.6"/><circle cx="59" cy="45" r="5" fill="#fda4af" opacity="0.6"/><path d="M30 51 Q40 59 50 51" fill="none" stroke="#065f46" stroke-width="3.2" stroke-linecap="round"/></svg>`,
+      embarrass: `<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="#fce7f3" stroke="#ec4899" stroke-width="3"/><circle cx="29" cy="35" r="3.4" fill="#1f2d3d"/><circle cx="51" cy="35" r="3.4" fill="#1f2d3d"/><ellipse cx="22" cy="45" rx="7.5" ry="4.5" fill="#fb7185" opacity="0.75"/><ellipse cx="58" cy="45" rx="7.5" ry="4.5" fill="#fb7185" opacity="0.75"/><path d="M57 18 C61 25 53 27 53 22 Z" fill="#38bdf8"/><path d="M33 53 Q40 50 47 53" fill="none" stroke="#9d174d" stroke-width="3" stroke-linecap="round"/></svg>`
+    };
+
+    function svgIcon(name) { return SVG_ICONS[name] || ''; }
+
+    function hydrateStaticIcons() {
+      document.querySelectorAll('[data-ico]').forEach(el => {
+        const name = el.getAttribute('data-ico');
+        el.innerHTML = svgIcon(name);
+        const sz = el.getAttribute('data-size');
+        if (sz && el.firstElementChild) {
+          el.firstElementChild.style.width = sz + 'px';
+          el.firstElementChild.style.height = sz + 'px';
+        }
+      });
+    }
+
+    // ======= Tablet-Safe Audio Engine =======
+    let audioCtx = null;
+    let cachedZhVoice = null;
+    let speechRate = 0.9;
+    window._utterances = [];
+
+    function ensureAudioContext() {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+
+    function playChime(type) {
+      try {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const freqs = type === 'success' ? [523.25, 659.25, 783.99] : type === 'try' ? [330, 293.66] : [587.33];
+        freqs.forEach((f, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f, now + idx * 0.09);
+          gain.gain.setValueAtTime(0.001, now + idx * 0.09);
+          gain.gain.exponentialRampToValueAtTime(0.16, now + idx * 0.09 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.24);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + idx * 0.09);
+          osc.stop(now + idx * 0.09 + 0.26);
+        });
+      } catch (e) {}
+    }
+
+    function pickBestChineseVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+      const norm = v => (v.lang || '').toLowerCase().replace('_', '-');
+      const isZhTw = v => norm(v) === 'zh-tw' || norm(v).startsWith('zh-tw');
+      const found =
+        voices.find(v => isZhTw(v) && v.localService && /meijia|yating|hanhan|google|xiaoxiao|sin-ji/i.test(v.name)) ||
+        voices.find(v => isZhTw(v) && v.localService) ||
+        voices.find(v => isZhTw(v)) ||
+        voices.find(v => norm(v) === 'zh-hk' && v.localService) ||
+        voices.find(v => norm(v).startsWith('zh') && v.localService) ||
+        voices.find(v => norm(v).startsWith('zh')) ||
+        voices.find(v => /chinese|mandarin|taiwan|國語|中文/i.test(v.name));
+      cachedZhVoice = found || null;
+      updateVoiceBadge(voices.length);
+      return cachedZhVoice;
+    }
+
+    function updateVoiceBadge(totalVoices) {
+      const tag = document.getElementById('voiceStatusTag');
+      if (!tag) return;
+      if (!('speechSynthesis' in window)) {
+        tag.textContent = '此預覽器不支援朗讀（請用 Safari / Chrome）';
+        tag.className = 'badge badge-pink';
+      } else if (cachedZhVoice) {
+        tag.textContent = '中文語音就緒：' + cachedZhVoice.name.slice(0, 14);
+        tag.className = 'badge badge-mint';
+      } else if (totalVoices > 0) {
+        tag.textContent = '使用系統預設語音';
+        tag.className = 'badge badge-orange';
+      } else {
+        tag.textContent = '請點「測試聲音」解鎖語音';
+        tag.className = 'badge badge-orange';
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      pickBestChineseVoice();
+      if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+        window.speechSynthesis.onvoiceschanged = () => pickBestChineseVoice();
+      }
+    }
+
+    function speak(text, slowHint) {
+      ensureAudioContext();
+      if (!('speechSynthesis' in window)) {
+        playChime('tap');
+        showToast('此預覽器不支援語音，請改用 Safari 或 Chrome 開啟網址');
+        return;
+      }
+      const synth = window.speechSynthesis;
+      const doSpeak = () => {
+        try {
+          if (synth.paused) synth.resume();
+          const u = new SpeechSynthesisUtterance(text);
+          u.lang = 'zh-TW';
+          u.volume = 1.0;
+          u.pitch = 1.0;
+          u.rate = slowHint ? Math.max(0.68, speechRate - 0.1) : speechRate;
+          const v = cachedZhVoice || pickBestChineseVoice();
+          if (v) u.voice = v;
+          window._utterances.push(u);
+          u.onend = () => { window._utterances = window._utterances.filter(x => x !== u); };
+          u.onerror = () => { window._utterances = window._utterances.filter(x => x !== u); };
+          synth.speak(u);
+        } catch (e) {
+          showToast('語音播放失敗，請確認平板未開啟靜音模式');
+        }
+      };
+
+      if (synth.speaking || synth.pending) {
+        synth.cancel();
+        setTimeout(doSpeak, 90);
+      } else {
+        doSpeak();
+      }
+    }
+
+    function testAudioSystem() {
+      ensureAudioContext();
+      playChime('success');
+      pickBestChineseVoice();
+      speak('你好，溝通小達人！聲音測試正常，我們開始上課吧！', false);
+      const vMsg = cachedZhVoice
+        ? `已啟動語音（${cachedZhVoice.name}）`
+        : '已送出語音測試，若仍無聲請確認未切靜音並用 Safari／Chrome 開啟';
+      showToast(vMsg);
+    }
+
+    function toggleSpeed() {
+      const btn = document.getElementById('speedBtn');
+      if (speechRate === 0.9) {
+        speechRate = 0.72;
+        btn.innerHTML = `<span class="ico">${svgIcon('speed')}</span> 慢速 (0.7x)`;
+        btn.classList.add('active');
+      } else {
+        speechRate = 0.9;
+        btn.innerHTML = `<span class="ico">${svgIcon('speed')}</span> 標準語速`;
+        btn.classList.remove('active');
+      }
+      playChime('tap');
+      showToast(speechRate < 0.8 ? '已切換為慢速清晰語音' : '已切換為標準語速');
+    }
+
+    function startDictation(inputId, callback) {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) {
+        showToast('此瀏覽器不支援語音輸入，請直接用鍵盤或手機鍵盤麥克風！');
+        return;
+      }
+      const rec = new SR();
+      rec.lang = 'zh-TW';
+      rec.interimResults = false;
+      showToast('請開始說話……');
+      rec.onresult = (e) => {
+        const txt = e.results[0][0].transcript;
+        const el = document.getElementById(inputId);
+        el.value = txt;
+        if (callback) callback();
+        playChime('success');
+        showToast('已辨識語音：' + txt);
+      };
+      rec.onerror = () => showToast('未收到聲音或權限未開啟，請改用鍵盤或再試一次');
+      rec.start();
+    }
+
+    // ======= Data Definitions (De-identified) =======
+    const STORAGE_KEY = 'sel_g3_iep_4lessons_v2';
+    let state = loadState();
+    let emoQuizActive = false;
+    let currentEmoTarget = null;
+    let currentEmoPrompt = '';
+
+    const EMOTIONS = [
+      { id: 'surprise', name: '驚訝', note: 'ㄐㄧㄥ ㄧㄚˋ', prompt: '原本以為考不好，結果考了一百分，這是什麼心情？' },
+      { id: 'happy',    name: '高興', note: '留意「興 ㄒ」', prompt: '明天全家要去旅行，這是什麼心情？' },
+      { id: 'angry',    name: '生氣', note: '必測！「生 ㄕ」翹舌', prompt: '弟弟沒問就把我的蛋糕吃掉了，這是什麼心情？' },
+      { id: 'scared',   name: '害怕', note: 'ㄏㄞˋ ㄆㄚˋ', prompt: '一個人在家突然有人用力按電鈴，這是什麼心情？' },
+      { id: 'sad',      name: '難過', note: 'ㄋㄢˊ ㄍㄨㄛˋ', prompt: '最心愛的小狗或玩具不見了，這是什麼心情？' },
+      { id: 'nervous',  name: '緊張', note: '留意「張 ㄓ」', prompt: '老師要檢查功課了我還沒寫好，這是什麼心情？' },
+      { id: 'relaxed',  name: '輕鬆', note: '留意「鬆 ㄙ」', prompt: '功課全部寫完了不用煩惱，這是什麼心情？' },
+      { id: 'embarrass',name: '丟臉', note: 'ㄉㄧㄡ ㄌㄧㄢˇ', prompt: '哎呀不好意思我又遲到了，這是什麼心情？' }
+    ];
+
+    const BUILDER_EMOS = ['生氣', '難過', '緊張', '害怕', '高興', '驚訝', '輕鬆'];
+    const BUILDER_REASONS = [
+      '小布沒有問我就拿走我的玩具',
+      '我的哆啦A夢吊飾不見了',
+      '我的手工藝作品被老師稱讚',
+      '明天要上台自我介紹',
+      '好朋友主動邀請我一起去玩攀爬'
+    ];
+
+    const RUBRIC_1_3 = [
+      '你最心愛的哆啦A夢吊飾（或玩具）突然不見了，你現在覺得怎麼樣？',
+      '下課時，同學沒有經過你同意就拿走你的鉛筆去寫字，你覺得怎麼樣？',
+      '你用心做了很久的手工藝作品，被老師稱讚做得很棒，你覺得怎麼樣？',
+      '明天要上台自我介紹（或要考試），你現在覺得怎麼樣？',
+      '上課前突然找不到 FM 麥克風（或好朋友主動找你玩攀爬），你現在覺得怎麼樣？'
+    ];
+
+    const MAGIC_PAIRS = [
+      { bad: '「你剪紙剪得歪七扭八，好難看！」', good: '「你剪紙剪得很認真，配色好有創意喔！」' },
+      { bad: '「你跑這麼慢，害我們這隊輸了啦！」', good: '「沒關係，你剛剛很努力跑完，下次我們一起加油！」' },
+      { bad: '「哼，你都不借我彩色筆，真小氣！」', good: '「等你畫完可以借我一下嗎？謝謝你！」' }
+    ];
+
+    const RUBRIC_2_2 = [
+      '（扮演同學）剛畫完一張漂亮的哆啦A夢畫作拿給你看',
+      '（扮演同學）下課借你一塊橡皮擦（或幫你撿起掉在地上的鉛筆）',
+      '（扮演同學）在操場攀爬架爬到最上面，開心地向你揮手',
+      '（扮演家人）幫你在教室找到遺失的物品並交給你',
+      '（真實互動）現在看著老師的眼睛，主動說一句讚美或感謝老師的話'
+    ];
+
+    const HELPER_QUIZZES = [
+      {
+        q: '1. 媽媽提著兩大袋重重的菜走進家門，騰不出手開門。',
+        ans: 'B',
+        goodMsg: '太貼心了！看見媽媽提重物，主動說：「媽媽，我可以幫你開門嗎？」',
+        tryMsg: '仔細看喔，是媽媽手很忙需要幫忙，不是自己求助喔！',
+        demo: '媽媽，我可以幫你開門嗎？'
+      },
+      {
+        q: '2. 美勞課剪完紙，白膠瓶蓋轉得太緊，你怎麼轉都打不開。',
+        ans: 'A',
+        goodMsg: '答對了！自己打不開時，有禮貌說：「老師，請幫忙我打開白膠，謝謝！」',
+        tryMsg: '現在是自己遇到困難需要別人協助喔，該用哪一句呢？',
+        demo: '老師，請幫忙我打開白膠，謝謝！'
+      },
+      {
+        q: '3. 同學抱著一疊作業本，走到走廊時突然掉了好幾本在地上。',
+        ans: 'B',
+        goodMsg: '讚！看見同學作業掉了，主動過去說：「我可以幫你撿起來嗎？」',
+        tryMsg: '這是看見同學遇到困難，我們可以主動去幫他喔！',
+        demo: '我可以幫你撿起來嗎？'
+      },
+      {
+        q: '4. 教室裡有點吵，你沒有聽清楚老師剛才交代的聯絡簿頁數。',
+        ans: 'A',
+        goodMsg: '超棒的自我倡導！可以有禮貌地說：「老師，請幫忙再說一次聯絡簿頁數，謝謝！」',
+        tryMsg: '沒聽清楚時勇敢向老師求助，要說「請幫忙」喔！',
+        demo: '老師，請幫忙再說一次聯絡簿頁數，謝謝！'
+      }
+    ];
+
+    const RUBRIC_2_3 = [
+      '【現場演出】老師雙手抱著很多教具和書本，看起來快掉了（主動說「我可以幫你嗎」）',
+      '【家事情境】看到媽媽正在忙著端湯和擺碗筷，桌上還沒放筷子（主動說「我可以幫你嗎」）',
+      '【現場演出】老師（扮演同學）不小心把鉛筆和尺掉滿地（主動說「我可以幫你嗎」）',
+      '【校園求助】水壺瓶蓋轉不開（或檔案夾扣不起來），需要協助（主動說「請幫忙」）',
+      '【聽能求助】老師遮住嘴型小聲說一句話，主動請求協助（主動說「請幫忙再說一次」）'
+    ];
+
+    const FRIEND_DIALOGUES = [
+      '嗨！你好，我是剛轉來的新同學小晴，請問你叫什麼名字？',
+      '早安！你今天精神好好喔，你最喜歡看什麼卡通？',
+      '哇，我也喜歡！那你平常下課最喜歡做什麼活動？',
+      '等一下下課，我們可以一起去操場玩，或是一起畫畫嗎？',
+      '謝謝你跟我聊天！你人好好喔，明天見，掰掰！'
+    ];
+
+    const GOALS_META = [
+      { code: '1-1', desc: '看情緒圖卡，指認並清楚說出含「生氣」等至少 8 個情緒名詞（B 問答 / I）' },
+      { code: '1-2', desc: '在「快樂上學／都是你害的」等討論中覺察情緒並以適當音量清楚說出感覺（B 問答 / I）' },
+      { code: '1-3', desc: '面對「我的玩具不見了」等情境，運用「我很（情緒），因為…」清楚說出原因與感覺（B 問答 / I）' },
+      { code: '2-1', desc: '在「結交新朋友」模擬情境中，注視說話者臉部口型並於打招呼後適時清晰口語回應（D 觀察 / I）' },
+      { code: '2-2', desc: '在「我會讚美別人少批評」單元中，使用禮貌用語與眼神主動說出讚美或感謝（E 實作 / I）' },
+      { code: '2-3', desc: '在「我是家事小幫手」與生活中，覺察他人需要並主動說「請幫忙」或「我可以幫你嗎」（E 實作 / I）' }
+    ];
+
+    // ======= State Persistence =======
+    function defaultState() {
+      return {
+        stars: 0,
+        alias: '',
+        checks: {},
+        emo11: {},
+        r13: {},
+        g12Score: null,
+        r22: {},
+        r23: {},
+        r21: {},
+        decisions: {},
+        remarks: {},
+        texts: {}
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return Object.assign(defaultState(), JSON.parse(raw));
+      } catch (e) {
+        return defaultState();
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      updateAllScores();
+    }
+
+    function updateAlias(val) {
+      state.alias = val.trim();
+      const label = state.alias || '溝通小達人';
+      document.getElementById('certNameShow').textContent = label;
+      document.getElementById('cardFromShow').textContent = state.alias || '小達人';
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    // ======= UI Helpers =======
+    function switchTab(id, btn) {
+      document.querySelectorAll('.lesson-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      if (btn) btn.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (id === 'tabSummary') renderSummaryTable();
+    }
+
+    function toggleTeacherMode() {
+      const hidden = document.body.classList.toggle('hide-teacher');
+      const btn = document.getElementById('teacherToggle');
+      btn.innerHTML = `<span class="ico">${svgIcon('teacher')}</span> ${hidden ? '教師檢核：關' : '教師檢核：開'}`;
+      btn.classList.toggle('active', !hidden);
+    }
+
+    function addStar(n) {
+      state.stars = (state.stars || 0) + n;
+      document.getElementById('starCount').textContent = state.stars;
+      document.getElementById('certStars').textContent = state.stars;
+      saveState();
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    function syncChip(input) {
+      const key = input.dataset.save;
+      state.checks[key] = input.checked;
+      input.parentElement.classList.toggle('checked', input.checked);
+      if (input.checked) {
+        playChime('success');
+        addStar(1);
+      } else {
+        saveState();
+      }
+    }
+
+    function checkQuiz(btn, isCorrect, fbId, msg) {
+      const row = btn.parentElement;
+      row.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('correct', 'wrong'));
+      btn.classList.add(isCorrect ? 'correct' : 'wrong');
+      const fb = document.getElementById(fbId);
+      fb.textContent = (isCorrect ? '【答對了】' : '【再試試】') + msg;
+      fb.className = 'feedback-box show ' + (isCorrect ? 'good' : 'try');
+      playChime(isCorrect ? 'success' : 'try');
+      if (isCorrect) addStar(1);
+    }
+
+    // ======= Lesson 1 =======
+    function renderEmotionGrid() {
+      const grid = document.getElementById('emotionGrid');
+      grid.innerHTML = EMOTIONS.map(e => {
+        const rec = state.emo11[e.id] || { idOk: false, pronOk: false };
+        return `
+          <div class="emo-card" id="emoCard_${e.id}">
+            <button type="button" class="emo-face-btn emo-svg" onclick="handleEmoClick('${e.id}')" aria-label="${e.name}">
+              ${EMOTION_SVGS[e.id]}
+            </button>
+            <div class="emo-name">${e.name}</div>
+            <div class="emo-note">${e.note}</div>
+            <div class="eval-toggle-row teacher-only">
+              <button class="mini-check ${rec.idOk ? 'ok' : ''}" onclick="toggleEmoEval('${e.id}','idOk')">指認✓</button>
+              <button class="mini-check ${rec.pronOk ? 'ok' : ''}" onclick="toggleEmoEval('${e.id}','pronOk')">發音✓</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleEmoClick(id) {
+      const emo = EMOTIONS.find(e => e.id === id);
+      if (!emo) return;
+      if (emoQuizActive && currentEmoTarget) {
+        const fb = document.getElementById('emoQuizFeedback');
+        if (id === currentEmoTarget.id) {
+          fb.style.color = '#0f765a';
+          fb.textContent = `答對了！就是「${emo.name}」！請大聲唸一次：「${emo.name}」！`;
+          playChime('success');
+          speak('答對了，就是' + emo.name);
+          addStar(1);
+          setTimeout(() => nextEmoQuestion(), 2000);
+        } else {
+          fb.style.color = '#c2410c';
+          fb.textContent = `那是「${emo.name}」喔，再聽一次情境找找看！`;
+          playChime('try');
+          speak('那是' + emo.name + '，再找找看');
+        }
+      } else {
+        speak(emo.name, true);
+      }
+    }
+
+    function startEmotionQuiz() {
+      emoQuizActive = !emoQuizActive;
+      const banner = document.getElementById('emoQuizBanner');
+      if (emoQuizActive) { banner.style.display = 'block'; nextEmoQuestion(); }
+      else banner.style.display = 'none';
+    }
+
+    function nextEmoQuestion() {
+      const pick = EMOTIONS[Math.floor(Math.random() * EMOTIONS.length)];
+      currentEmoTarget = pick;
+      currentEmoPrompt = pick.prompt;
+      document.getElementById('emoQuizPrompt').textContent = '題目：' + pick.prompt;
+      document.getElementById('emoQuizFeedback').textContent = '請點選下方對應的表情臉譜！';
+      document.getElementById('emoQuizFeedback').style.color = '#5b6b7f';
+      speak(pick.prompt);
+    }
+
+    function toggleEmoEval(id, field) {
+      if (!state.emo11[id]) state.emo11[id] = { idOk: false, pronOk: false };
+      state.emo11[id][field] = !state.emo11[id][field];
+      renderEmotionGrid();
+      saveState();
+    }
+
+    let selEmo = BUILDER_EMOS[0];
+    let selReason = BUILDER_REASONS[0];
+
+    function renderBuilder() {
+      document.getElementById('emoChips').innerHTML = BUILDER_EMOS.map(em =>
+        `<button class="build-chip build-chip-emo ${selEmo === em ? 'active' : ''}" onclick="pickEmo('${em}')">${em}</button>`
+      ).join('');
+      document.getElementById('reasonChips').innerHTML = BUILDER_REASONS.map(rs =>
+        `<button class="build-chip build-chip-reason ${selReason === rs ? 'active' : ''}" onclick="pickReason('${rs}')">${rs}</button>`
+      ).join('');
+      document.getElementById('causalPreview').innerHTML =
+        `我 很 <span class="hl-blue">${selEmo}</span>，因為 <span class="hl-green">${selReason}</span>。`;
+    }
+
+    function pickEmo(em) { selEmo = em; renderBuilder(); speak('我很' + em); }
+    function pickReason(rs) { selReason = rs; document.getElementById('customReasonInput').value = ''; renderBuilder(); playChime('tap'); }
+    function updateCausalCustom() { const v = document.getElementById('customReasonInput').value.trim(); selReason = v || BUILDER_REASONS[0]; renderBuilder(); }
+    function speakCausal() { speak(`我很${selEmo}，因為${selReason}。`, true); addStar(1); }
+
+    function renderRubric1_3() {
+      const tb = document.getElementById('rubric1_3');
+      tb.innerHTML = RUBRIC_1_3.map((q, i) => {
+        const val = state.r13[i] || '';
+        return `
+          <tr>
+            <td class="center"><strong>${i + 1}</strong></td>
+            <td>${q} <button class="btn btn-soft btn-sm" style="margin-left:6px;" onclick="speak('${q}')"><span class="ico">${svgIcon('speaker')}</span></button></td>
+            <td class="center">
+              <button class="mini-check ${val === 'ok' ? 'ok' : ''}" onclick="setR13(${i}, 'ok')">獨立達成</button>
+              <button class="mini-check ${val === 'hint' ? 'warn' : ''}" onclick="setR13(${i}, 'hint')">需提示</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setR13(i, val) { state.r13[i] = state.r13[i] === val ? '' : val; renderRubric1_3(); saveState(); }
+
+    // ======= Lesson 2 =======
+    function selectVol(lv, el) {
+      document.querySelectorAll('.vol-card').forEach(c => c.classList.remove('active-vol'));
+      el.classList.add('active-vol');
+      const msgs = {
+        1: '1 級太小聲囉，試著把聲音放到 2 到 3 級！',
+        2: '2 到 3 級剛剛好！聽起來清楚又舒服！',
+        4: '4 級太大聲囉，輕輕放柔一點到 2 到 3 級！'
+      };
+      speak(msgs[lv]);
+    }
+
+    let micStream = null, micAnim = null;
+    async function toggleMicMeter() {
+      const btn = document.getElementById('micBtn');
+      const status = document.getElementById('micStatus');
+      const fill = document.getElementById('micBarFill');
+      if (micStream) {
+        micStream.getTracks().forEach(t => t.stop());
+        micStream = null;
+        cancelAnimationFrame(micAnim);
+        fill.style.width = '0%';
+        btn.innerHTML = `<span class="ico">${svgIcon('mic')}</span> 開啟即時音量表測試`;
+        status.textContent = '已關閉';
+        return;
+      }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        showToast('此瀏覽器不支援即時麥克風量表，可改用手動點選音量卡片');
+        return;
+      }
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const ctx = ensureAudioContext();
+        const src = ctx.createMediaStreamSource(micStream);
+        const analyser = ctx.createAnalyser();
+        analyser.fftSize = 256;
+        src.connect(analyser);
+        const data = new Uint8Array(analyser.frequencyBinCount);
+        btn.textContent = '關閉即時音量表';
+        function tick() {
+          if (!micStream) return;
+          analyser.getByteFrequencyData(data);
+          let sum = 0;
+          for (let i = 0; i < data.length; i++) sum += data[i];
+          const avg = sum / data.length;
+          const pct = Math.min(100, Math.round(avg * 1.8));
+          fill.style.width = pct + '%';
+          if (pct < 12) status.textContent = '1 級（小聲／安靜）';
+          else if (pct <= 68) status.textContent = '2～3 級（剛剛好！很棒！）';
+          else status.textContent = '4 級（太大聲囉，放輕一點）';
+          micAnim = requestAnimationFrame(tick);
+        }
+        tick();
+      } catch (e) {
+        showToast('無法開啟麥克風權限，改用手動點選音量卡即可！');
+      }
+    }
+
+    function setDirectGoal(code, score) {
+      if (code === '1-2') {
+        state.g12Score = score;
+        [3,4,5].forEach(n => {
+          const el = document.getElementById('g12_' + n);
+          if (el) el.className = 'mini-check ' + (score === n ? (n >= 4 ? 'ok' : 'warn') : '');
+        });
+        saveState();
+      }
+    }
+
+    function renderMagicTransforms() {
+      const wrap = document.getElementById('magicTransformList');
+      wrap.innerHTML = MAGIC_PAIRS.map((p, idx) => `
+        <div class="magic-row">
+          <div>
+            <div style="color:#b91c1c; font-weight:700;">刺刺話：${p.bad}</div>
+            <div id="magicGood_${idx}" style="display:none; color:#0f765a; font-weight:900; margin-top:6px; font-size:18px;">暖心魔法話：${p.good}</div>
+          </div>
+          <button class="btn btn-orange btn-sm" onclick="revealMagic(${idx})"><span class="ico">${svgIcon('wand')}</span> 施展魔法！</button>
+        </div>
+      `).join('');
+    }
+
+    function revealMagic(idx) {
+      document.getElementById('magicGood_' + idx).style.display = 'block';
+      playChime('success');
+      speak(MAGIC_PAIRS[idx].good, true);
+      addStar(1);
+    }
+
+    function setCardSticker(iconName) { document.getElementById('cardStickerShow').innerHTML = svgIcon(iconName); playChime('tap'); }
+    function setCardTheme(cls) { document.getElementById('warmCardPreview').className = 'preview-card ' + cls; playChime('tap'); }
+    function renderWarmCard() {
+      document.getElementById('cardToShow').textContent = document.getElementById('cardTo').value || '好朋友';
+      document.getElementById('cardMsgShow').textContent = document.getElementById('cardMsg').value || '你真棒，謝謝你！';
+    }
+    function speakWarmCard() {
+      const to = document.getElementById('cardToShow').textContent;
+      const msg = document.getElementById('cardMsgShow').textContent;
+      speak(`親愛的${to}，${msg}`, true);
+      addStar(1);
+    }
+
+    function renderRubric2_2() {
+      const tb = document.getElementById('rubric2_2');
+      tb.innerHTML = RUBRIC_2_2.map((q, i) => {
+        const rec = state.r22[i] || { eye: false, say: false };
+        return `
+          <tr>
+            <td class="center"><strong>${i + 1}</strong></td>
+            <td>${q}</td>
+            <td class="center"><button class="mini-check ${rec.eye ? 'ok' : ''}" onclick="togglePair('r22', ${i}, 'eye')">有看眼睛✓</button></td>
+            <td class="center"><button class="mini-check ${rec.say ? 'ok' : ''}" onclick="togglePair('r22', ${i}, 'say')">獨立讚美/感謝✓</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ======= Lesson 3 =======
+    function renderHelperQuizzes() {
+      const wrap = document.getElementById('helperQuizList');
+      wrap.innerHTML = HELPER_QUIZZES.map((item, i) => `
+        <div class="quiz-item">
+          <div class="quiz-q">
+            <span>${item.q}</span>
+            <button class="btn btn-soft btn-sm" onclick="speak('${item.q}')"><span class="ico">${svgIcon('speaker')}</span></button>
+          </div>
+          <div class="opt-row">
+            <button class="opt-btn" onclick="checkHelper(${i}, 'A', this)"><span class="ico">${svgIcon('hand')}</span> 魔法句 A（請幫忙）</button>
+            <button class="opt-btn" onclick="checkHelper(${i}, 'B', this)"><span class="ico">${svgIcon('helper')}</span> 魔法句 B（我可以幫你嗎？）</button>
+          </div>
+          <div id="fb3_q${i}" class="feedback-box"></div>
+        </div>
+      `).join('');
+    }
+
+    function checkHelper(i, pick, btn) {
+      const item = HELPER_QUIZZES[i];
+      const ok = pick === item.ans;
+      checkQuiz(btn, ok, 'fb3_q' + i, ok ? item.goodMsg : item.tryMsg);
+      if (ok) speak(item.demo, true);
+    }
+
+    function renderRubric2_3() {
+      const tb = document.getElementById('rubric2_3');
+      tb.innerHTML = RUBRIC_2_3.map((q, i) => {
+        const rec = state.r23[i] || { notice: false, say: false };
+        return `
+          <tr>
+            <td class="center"><strong>${i + 1}</strong></td>
+            <td>${q}</td>
+            <td class="center"><button class="mini-check ${rec.notice ? 'ok' : ''}" onclick="togglePair('r23', ${i}, 'notice')">主動覺察✓</button></td>
+            <td class="center"><button class="mini-check ${rec.say ? 'ok' : ''}" onclick="togglePair('r23', ${i}, 'say')">獨立說出目標句✓</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // ======= Lesson 4 =======
+    function renderFriendDialogues() {
+      const wrap = document.getElementById('friendDialogueList');
+      wrap.innerHTML = FRIEND_DIALOGUES.map((line, i) => {
+        const rec = state.r21[i] || { mouth: false, reply: false };
+        return `
+          <div class="quiz-item">
+            <div class="chat-bubble">
+              <span class="ico">${svgIcon('friend')}</span>
+              <span>新同學小晴（第 ${i + 1} 回合）：「${line}」</span>
+            </div>
+            <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px;">
+              <button class="btn btn-soft btn-sm" onclick="speak('${line}')"><span class="ico">${svgIcon('speaker')}</span> 聽新朋友說話</button>
+              <div class="teacher-only" style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="mini-check ${rec.mouth ? 'ok' : ''}" onclick="togglePair('r21', ${i}, 'mouth')">注視臉部口型✓</button>
+                <button class="mini-check ${rec.reply ? 'ok' : ''}" onclick="togglePair('r21', ${i}, 'reply')">3秒內清晰回應✓</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    const ROULETTE_ITEMS = [
+      { id: 'angry', text: '【生氣】同學沒問就拿走你的橡皮擦 → 我很生氣，因為……' },
+      { id: 'happy', text: '【高興】手工藝作品得到老師稱讚 → 我很高興，因為……' },
+      { id: 'sad', text: '【難過】心愛的哆啦A夢玩具不見了 → 我很難過，因為……' },
+      { id: 'nervous', text: '【緊張】明天要上台自我介紹 → 我很緊張，因為……' },
+      { id: 'surprise', text: '【驚訝】打開書包發現媽媽放了小點心 → 我很驚訝，因為……' },
+      { id: 'relaxed', text: '【輕鬆】今天的作業全部都寫完了 → 我很輕鬆，因為……' }
+    ];
+
+    function spinRoulette() {
+      const pick = ROULETTE_ITEMS[Math.floor(Math.random() * ROULETTE_ITEMS.length)];
+      document.getElementById('rouletteDisplay').innerHTML =
+        `<span class="emo-svg" style="display:inline-block; width:56px;">${EMOTION_SVGS[pick.id]}</span><span>${pick.text}</span>`;
+      speak(pick.text.replace(/[【】→]/g, ' '));
+    }
+
+    // ======= Scoring & Summary =======
+    function togglePair(group, idx, field) {
+      if (!state[group][idx]) state[group][idx] = {};
+      state[group][idx][field] = !state[group][idx][field];
+      if (group === 'r22') renderRubric2_2();
+      if (group === 'r23') renderRubric2_3();
+      if (group === 'r21') renderFriendDialogues();
+      saveState();
+    }
+
+    function pctToIepScore(pct, doneCount) {
+      if (doneCount === 0) return null;
+      if (pct >= 91) return 5;
+      if (pct >= 80) return 4;
+      if (pct >= 71) return 3;
+      if (pct >= 60) return 2;
+      return 1;
+    }
+
+    function computeGoalStats() {
+      let c11 = 0, touched11 = 0;
+      EMOTIONS.forEach(e => {
+        const r = state.emo11[e.id];
+        if (r && (r.idOk || r.pronOk)) touched11++;
+        if (r && r.idOk && r.pronOk) c11++;
+      });
+      const p11 = Math.round((c11 / 8) * 100);
+      const s11 = touched11 ? (c11 >= 8 ? 5 : c11 >= 7 ? 4 : c11 >= 6 ? 3 : c11 >= 5 ? 2 : 1) : null;
+
+      const s12 = state.g12Score;
+
+      let c13 = 0, touched13 = 0;
+      for (let i = 0; i < 5; i++) { if (state.r13[i]) touched13++; if (state.r13[i] === 'ok') c13++; }
+      const p13 = Math.round((c13 / 5) * 100);
+      const s13 = pctToIepScore(p13, touched13);
+
+      let c21 = 0, touched21 = 0;
+      for (let i = 0; i < 5; i++) { const r = state.r21[i]; if (r && (r.mouth || r.reply)) touched21++; if (r && r.mouth && r.reply) c21++; }
+      const p21 = Math.round((c21 / 5) * 100);
+      const s21 = pctToIepScore(p21, touched21);
+
+      let c22 = 0, touched22 = 0;
+      for (let i = 0; i < 5; i++) { const r = state.r22[i]; if (r && (r.eye || r.say)) touched22++; if (r && r.eye && r.say) c22++; }
+      const p22 = Math.round((c22 / 5) * 100);
+      const s22 = pctToIepScore(p22, touched22);
+
+      let c23 = 0, touched23 = 0;
+      for (let i = 0; i < 5; i++) { const r = state.r23[i]; if (r && (r.notice || r.say)) touched23++; if (r && r.notice && r.say) c23++; }
+      const p23 = Math.round((c23 / 5) * 100);
+      const s23 = pctToIepScore(p23, touched23);
+
+      return {
+        '1-1': { label: `${c11} / 8 題 (${p11}%)`, score: s11 },
+        '1-2': { label: s12 ? `音量覆核 ${s12} 分` : '尚未點選', score: s12 },
+        '1-3': { label: `${c13} / 5 題 (${p13}%)`, score: s13 },
+        '2-1': { label: `${c21} / 5 回合 (${p21}%)`, score: s21 },
+        '2-2': { label: `${c22} / 5 題 (${p22}%)`, score: s22 },
+        '2-3': { label: `${c23} / 5 題 (${p23}%)`, score: s23 }
+      };
+    }
+
+    function scoreLabel(s) {
+      if (!s) return '尚待評量';
+      return s >= 4 ? `${s} 分（達標 ○）` : `${s} 分（待補強）`;
+    }
+
+    function updateAllScores() {
+      const st = computeGoalStats();
+      document.getElementById('score1_1_text').textContent = st['1-1'].label;
+      document.getElementById('iep1_1_badge').textContent = scoreLabel(st['1-1'].score);
+      document.getElementById('score1_3_text').textContent = st['1-3'].label;
+      document.getElementById('iep1_3_badge').textContent = scoreLabel(st['1-3'].score);
+      document.getElementById('score2_2_text').textContent = st['2-2'].label;
+      document.getElementById('iep2_2_badge').textContent = scoreLabel(st['2-2'].score);
+      document.getElementById('score2_3_text').textContent = st['2-3'].label;
+      document.getElementById('iep2_3_badge').textContent = scoreLabel(st['2-3'].score);
+      document.getElementById('score2_1_text').textContent = st['2-1'].label;
+      document.getElementById('iep2_1_badge').textContent = scoreLabel(st['2-1'].score);
+      renderSummaryTable();
+    }
+
+    function renderSummaryTable() {
+      const st = computeGoalStats();
+      const tb = document.getElementById('summaryBody');
+      tb.innerHTML = GOALS_META.map(g => {
+        const cur = st[g.code];
+        const autoDec = cur.score ? (cur.score >= 4 ? '○' : '#') : '';
+        const dec = state.decisions[g.code] || autoDec;
+        const rem = state.remarks[g.code] || '';
+        return `
+          <tr>
+            <td class="center"><strong>${g.code}</strong></td>
+            <td>${g.desc}</td>
+            <td class="center">${cur.label}</td>
+            <td class="center"><strong>${cur.score ? cur.score + ' 分' : '—'}</strong></td>
+            <td class="center">
+              <button class="mini-check ${dec === '○' ? 'ok' : ''}" onclick="setDecision('${g.code}','○')">○</button>
+              <button class="mini-check ${dec === '#' ? 'warn' : ''}" onclick="setDecision('${g.code}','#')">#</button>
+              <button class="mini-check ${dec === '△' ? 'warn' : ''}" onclick="setDecision('${g.code}','△')">△</button>
+            </td>
+            <td>
+              <input type="text" maxlength="15" value="${rem}" placeholder="僅 △ 填寫（限15字）"
+                style="width:100%; padding:6px 8px; border:1.5px solid var(--border); border-radius:8px; font-family:inherit;"
+                oninput="setRemark('${g.code}', this.value)" />
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function setDecision(code, val) { state.decisions[code] = val; saveState(); }
+    function setRemark(code, val) { state.remarks[code] = val; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+    function saveText(key, val) { state.texts[key] = val; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {} }
+
+    function buildSummaryText() {
+      const st = computeGoalStats();
+      const alias = state.alias ? `（代號：${state.alias}）` : '';
+      const today = new Date().toLocaleDateString('zh-TW');
+      let lines = [
+        `【國小三年級溝通訓練｜115-1 期末 6 項 IEP 目標評量摘要】${alias}`,
+        `日期：${today}｜收集星星：${state.stars} 顆`,
+        '========================================'
+      ];
+      GOALS_META.forEach(g => {
+        const cur = st[g.code];
+        const autoDec = cur.score ? (cur.score >= 4 ? '○' : '#') : '未評';
+        const dec = state.decisions[g.code] || autoDec;
+        const rem = dec === '△' && state.remarks[g.code] ? `｜調整備註：${state.remarks[g.code]}` : '';
+        lines.push(`目標 ${g.code}：${cur.label}｜分數：${cur.score || '未評'} 分｜決定：${dec}${rem}`);
+      });
+      if (state.texts.noteArtic) lines.push(`構音備忘（ㄕ/ㄒ）：${state.texts.noteArtic}`);
+      if (state.texts.noteFM) lines.push(`輔具備忘（助聽器/FM）：${state.texts.noteFM}`);
+      return lines.join('\n');
+    }
+
+    function copySummaryReport() {
+      const text = buildSummaryText();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast('已複製期末評量摘要！可直接貼回文件')).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast('已複製期末評量摘要！'); } catch (e) { alert(text); }
+      document.body.removeChild(ta);
+    }
+
+    function downloadSummaryTXT() {
+      const text = buildSummaryText();
+      const d = new Date().toISOString().slice(0, 10);
+      const tag = state.alias ? `_${state.alias}` : '';
+      const filename = `115上溝通表達評量紀錄${tag}_${d}.txt`;
+      const blob = new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      showToast('已下載評量文字檔：' + filename);
+    }
+
+    async function shareSummaryNative() {
+      const text = buildSummaryText();
+      if (navigator.share) {
+        try {
+          await navigator.share({
+            title: '115-1 溝通表達 IEP 評量摘要',
+            text: text
+          });
+          showToast('已完成分享／存檔');
+        } catch (e) {}
+      } else {
+        downloadSummaryTXT();
+      }
+    }
+
+    function generateReportPNG() {
+      const st = computeGoalStats();
+      const canvas = document.createElement('canvas');
+      canvas.width = 1000;
+      canvas.height = 1120;
+      const ctx = canvas.getContext('2d');
+
+      // Background
+      ctx.fillStyle = '#f5faff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Header Banner
+      const grad = ctx.createLinearGradient(0, 0, 1000, 150);
+      grad.addColorStop(0, '#2b7de9');
+      grad.addColorStop(1, '#6c63ff');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1000, 155);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 36px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillText('115-1 溝通表達與情緒小達人・評量成果單', 48, 72);
+
+      const aliasText = state.alias ? `學生代號：${state.alias}　｜　` : '';
+      const today = new Date().toLocaleDateString('zh-TW');
+      ctx.font = '24px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillStyle = '#e6f0ff';
+      ctx.fillText(`${aliasText}日期：${today}　｜　收集星星：${state.stars} 顆`, 48, 122);
+
+      // Table Card
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#c5ddfa';
+      ctx.lineWidth = 3;
+      ctx.fillRect(40, 185, 920, 620);
+      ctx.strokeRect(40, 185, 920, 620);
+
+      // Table Header
+      ctx.fillStyle = '#eaf3ff';
+      ctx.fillRect(40, 185, 920, 56);
+      ctx.fillStyle = '#163a6b';
+      ctx.font = 'bold 22px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillText('目標', 60, 222);
+      ctx.fillText('115 上學期目標重點', 150, 222);
+      ctx.fillText('實測進度', 610, 222);
+      ctx.fillText('分數', 775, 222);
+      ctx.fillText('決定', 865, 222);
+
+      const shortLabels = {
+        '1-1': '8 個情緒圖卡指認＋清楚發音（含生氣）',
+        '1-2': '情境討論覺察情緒＋適當音量說感覺',
+        '1-3': '「玩具不見了」運用「我很…因為…」',
+        '2-1': '「結交新朋友」注視口型＋清晰回應',
+        '2-2': '「讚美少批評」眼神＋主動讚美／感謝',
+        '2-3': '「家事小幫手」覺察需要＋請幫忙／幫你'
+      };
+
+      GOALS_META.forEach((g, idx) => {
+        const y = 241 + idx * 92;
+        if (idx % 2 === 1) {
+          ctx.fillStyle = '#f9fcff';
+          ctx.fillRect(42, y, 916, 92);
+        }
+        ctx.strokeStyle = '#e2edf9';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(40, y);
+        ctx.lineTo(960, y);
+        ctx.stroke();
+
+        const cur = st[g.code];
+        const autoDec = cur.score ? (cur.score >= 4 ? '○' : '#') : '—';
+        const dec = state.decisions[g.code] || autoDec;
+
+        ctx.fillStyle = '#1d4ed8';
+        ctx.font = 'bold 24px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+        ctx.fillText(g.code, 62, y + 54);
+
+        ctx.fillStyle = '#1f2d3d';
+        ctx.font = '21px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+        ctx.fillText(shortLabels[g.code], 150, y + 54);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '20px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+        ctx.fillText(cur.label, 600, y + 54);
+
+        ctx.fillStyle = cur.score >= 4 ? '#0f765a' : '#b45309';
+        ctx.font = 'bold 23px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+        ctx.fillText(cur.score ? `${cur.score} 分` : '—', 775, y + 54);
+        ctx.fillText(dec, 875, y + 54);
+      });
+
+      // Notes Box
+      ctx.fillStyle = '#fffdf5';
+      ctx.strokeStyle = '#f0c24b';
+      ctx.lineWidth = 2.5;
+      ctx.fillRect(40, 830, 920, 230);
+      ctx.strokeRect(40, 830, 920, 230);
+
+      ctx.fillStyle = '#92400e';
+      ctx.font = 'bold 23px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillText('構音（ㄕ／ㄒ）與聽覺輔具（助聽器／FM）備忘', 64, 876);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '21px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      const n1 = state.texts.noteArtic || '（尚無構音備忘）';
+      const n2 = state.texts.noteFM || '（尚無輔具備忘）';
+      ctx.fillText('・構音觀察：' + n1.slice(0, 38), 64, 932);
+      ctx.fillText('・輔具常規：' + n2.slice(0, 38), 64, 982);
+      ctx.fillStyle = '#64748b';
+      ctx.font = '18px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+      ctx.fillText('標準對照：5 (91-100%)、4 (81-90%)、3 (71-80%)｜決定：○ 通過 / # 繼續 / △ 調整', 64, 1036);
+
+      const dataUrl = canvas.toDataURL('image/png');
+      const box = document.getElementById('pngPreviewBox');
+      const img = document.getElementById('pngPreviewImg');
+      const link = document.getElementById('pngDownloadLink');
+      const d = new Date().toISOString().slice(0, 10);
+      const tag = state.alias ? `_${state.alias}` : '';
+      const fname = `115上溝通表達評量成果${tag}_${d}.png`;
+
+      img.src = dataUrl;
+      link.href = dataUrl;
+      link.download = fname;
+      box.style.display = 'block';
+      box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+      // Trigger download
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      playChime('success');
+      showToast('已產生評量成果圖！手機／平板也可長按圖片存進相簿');
+    }
+
+    function resetAllData() {
+      if (!confirm('確定要清除所有已勾選的互動紀錄與教師評量分數嗎？')) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = defaultState();
+      document.getElementById('pngPreviewBox').style.display = 'none';
+      init();
+      showToast('已重設全部紀錄');
+    }
+
+    // ======= Init =======
+    function init() {
+      hydrateStaticIcons();
+      document.getElementById('cardStickerShow').innerHTML = svgIcon('heart');
+      document.getElementById('starCount').textContent = state.stars || 0;
+      document.getElementById('certStars').textContent = state.stars || 0;
+      document.getElementById('studentAlias').value = state.alias || '';
+      updateAlias(state.alias || '');
+      document.querySelectorAll('input[data-save]').forEach(inp => {
+        const checked = !!state.checks[inp.dataset.save];
+        inp.checked = checked;
+        inp.parentElement.classList.toggle('checked', checked);
+      });
+      if (state.g12Score) setDirectGoal('1-2', state.g12Score);
+      document.getElementById('noteArtic').value = state.texts.noteArtic || '';
+      document.getElementById('noteFM').value = state.texts.noteFM || '';
+
+      renderEmotionGrid();
+      renderBuilder();
+      renderRubric1_3();
+      renderMagicTransforms();
+      renderWarmCard();
+      renderRubric2_2();
+      renderHelperQuizzes();
+      renderRubric2_3();
+      renderFriendDialogues();
+      updateAllScores();
+      pickBestChineseVoice();
+    }
+
+    init();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<script id="tts-audio-shim" data-autoclick="1">
+/* 音效與中文唸讀穩定化：首次點擊才解鎖、Web Audio 合成音效、zh-TW 語音、唸新句前先 cancel() */
+(function () {
+  if (window.__ttsAudioShim) return;
+  window.__ttsAudioShim = true;
+  var autoClick = (document.currentScript && document.currentScript.getAttribute('data-autoclick')) === '1';
+  var unlocked = false, warmed = false, ctxs = [], pending = null, zhVoice = null;
+  var synth = window.speechSynthesis;
+  var AC0 = window.AudioContext || window.webkitAudioContext;
+
+  /* 追蹤所有 AudioContext，方便首次點擊時一併喚醒 */
+  if (AC0) {
+    var Wrapped = function (a, b) {
+      var c = new AC0(a, b);
+      ctxs.push(c);
+      if (unlocked) { try { c.resume(); } catch (e) {} }
+      return c;
+    };
+    Wrapped.prototype = AC0.prototype;
+    window.AudioContext = Wrapped;
+    window.webkitAudioContext = Wrapped;
+  }
+
+  function normLang(l) { return String(l || '').replace('_', '-').toLowerCase(); }
+  function pickVoice() {
+    if (!synth) return null;
+    var vs = synth.getVoices() || [];
+    zhVoice =
+      vs.find(function (v) { return normLang(v.lang) === 'zh-tw'; }) ||
+      vs.find(function (v) { return /zh-(hant|hk)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0 && !/zh-(cn|hans)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0; }) ||
+      null;
+    return zhVoice;
+  }
+
+  if (synth) {
+    pickVoice();
+    try { synth.addEventListener('voiceschanged', pickVoice); } catch (e) {}
+    var origSpeak = synth.speak.bind(synth);
+    var origCancel = synth.cancel.bind(synth);
+    synth.cancel = function () { clearTimeout(pending); pending = null; origCancel(); };
+    synth.speak = function (u) {
+      var hasText = u && String(u.text || '').trim();
+      if (!unlocked && hasText) return;              /* 尚未點擊：不自動發聲 */
+      clearTimeout(pending);
+      origCancel();                                   /* 每次唸新語詞前先中斷上一句 */
+      if (u) {
+        var l = normLang(u.lang);
+        if (!l || l.indexOf('zh') === 0) {
+          u.lang = 'zh-TW';
+          if (!zhVoice) pickVoice();
+          if (zhVoice) u.voice = zhVoice;
+        }
+      }
+      pending = setTimeout(function () { pending = null; try { origSpeak(u); } catch (e) {} }, 60);
+    };
+  }
+
+  /* Web Audio 即時合成音效 */
+  var sfxCtx = null;
+  function getCtx() {
+    if (!AC0) return null;
+    if (!sfxCtx) { try { sfxCtx = new window.AudioContext(); } catch (e) { return null; } }
+    if (sfxCtx.state === 'suspended') { try { sfxCtx.resume(); } catch (e) {} }
+    return sfxCtx;
+  }
+  function tone(freq, start, dur, type, vol) {
+    var c = getCtx(); if (!c || !unlocked) return;
+    var t = c.currentTime + start, o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  window.SFX = {
+    correct: function () { tone(659.25, 0, 0.12, 'triangle'); tone(987.77, 0.11, 0.26, 'triangle'); },
+    wrong: function () { tone(220, 0, 0.16, 'sawtooth', 0.07); tone(164.81, 0.14, 0.24, 'sawtooth', 0.07); },
+    click: function () { tone(740, 0, 0.05, 'sine', 0.06); }
+  };
+
+  /* 首次點擊：喚醒 AudioContext + 預熱語音引擎 */
+  function onGesture(e) {
+    unlocked = true;
+    ctxs.forEach(function (c) { if (c.state !== 'running') { try { c.resume(); } catch (x) {} } });
+    var c = getCtx();
+    if (c && !warmed && e.type !== 'pointerdown') {
+      try {
+        var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+        s.buffer = b; s.connect(c.destination); s.start(0);
+      } catch (x) {}
+    }
+    if (synth && !warmed && e.type !== 'pointerdown') {
+      warmed = true;
+      try {
+        var w = new SpeechSynthesisUtterance(' ');
+        w.volume = 0; w.lang = 'zh-TW';
+        if (!zhVoice) pickVoice();
+        if (zhVoice) w.voice = zhVoice;
+        origSpeak(w);
+      } catch (x) {}
+    }
+    if (warmed) {
+      ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) { window.removeEventListener(n, onGesture, true); });
+    }
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) {
+    window.addEventListener(n, onGesture, { capture: true, passive: true });
+  });
+
+  if (autoClick) {
+    window.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest && e.target.closest('button,[role="button"],.btn,[onclick]');
+      if (t && !t.disabled) window.SFX.click();
+    }, true);
+  }
+})();
+</script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>九歐｜115上 IEP 三週六堂互動學習單（語音輸入版）</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --border: #dbe3ee;
+      --primary: #2563eb;
+      --primary-soft: #eff6ff;
+      --teal: #0d9488;
+      --teal-soft: #f0fdfa;
+      --amber: #d97706;
+      --amber-soft: #fffbeb;
+      --rose: #e11d48;
+      --rose-soft: #fff1f2;
+      --purple: #7c3aed;
+      --purple-soft: #f5f3ff;
+      --green: #16a34a;
+      --green-soft: #f0fdf4;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.75;
+    }
+
+    /* Top Header */
+    .topbar {
+      background: linear-gradient(135deg, #1e3a8a 0%, #0f766e 100%);
+      color: #fff;
+      padding: 20px 24px 16px;
+      box-shadow: 0 4px 18px rgba(15, 23, 42, 0.16);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+    .header-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      letter-spacing: 0.02em;
+    }
+    .brand p {
+      margin: 4px 0 0;
+      font-size: 0.88rem;
+      opacity: 0.9;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .pill-status {
+      font-size: 0.82rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.18);
+      backdrop-filter: blur(4px);
+    }
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.12s ease, background 0.15s ease, box-shadow 0.15s ease;
+      font-family: inherit;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-light { background: rgba(255,255,255,0.94); color: #1e3a8a; }
+    .btn-light:hover { background: #fff; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-teal { background: var(--teal); color: #fff; }
+    .btn-teal:hover { background: #0f766e; }
+    .btn-outline {
+      background: #fff;
+      color: var(--ink);
+      border: 1.5px solid var(--border);
+    }
+    .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-sm { padding: 5px 10px; font-size: 0.82rem; border-radius: 8px; }
+
+    /* Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      margin-top: 14px;
+      padding-bottom: 4px;
+      scrollbar-width: thin;
+    }
+    .tab-btn {
+      background: rgba(255,255,255,0.14);
+      color: #e2e8f0;
+      border: 1px solid rgba(255,255,255,0.22);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      font-family: inherit;
+    }
+    .tab-btn:hover { background: rgba(255,255,255,0.25); color: #fff; }
+    .tab-btn.active {
+      background: #fff;
+      color: #1e3a8a;
+      border-color: #fff;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 22px auto 64px;
+      padding: 0 18px;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; animation: fadeIn 0.2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      margin-bottom: 18px;
+      box-shadow: var(--shadow);
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .card h3 {
+      margin: 18px 0 8px;
+      font-size: 1.05rem;
+      color: #1e3a8a;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .b-blue { background: var(--primary-soft); color: var(--primary); }
+    .b-teal { background: var(--teal-soft); color: var(--teal); }
+    .b-amber { background: var(--amber-soft); color: var(--amber); }
+    .b-rose { background: var(--rose-soft); color: var(--rose); }
+    .b-purple { background: var(--purple-soft); color: var(--purple); }
+    .b-green { background: var(--green-soft); color: var(--green); }
+
+    .alert-box {
+      border-radius: 12px;
+      padding: 13px 16px;
+      margin: 12px 0;
+      font-size: 0.92rem;
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+    }
+    .alert-box.warn { border-left-color: var(--amber); background: var(--amber-soft); }
+    .alert-box.teal { border-left-color: var(--teal); background: var(--teal-soft); }
+
+    /* Reading Passage */
+    .passage-box {
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin: 12px 0 16px;
+      font-size: 1.05rem;
+      line-height: 2.05;
+    }
+    .passage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px dashed #cbd5e1;
+    }
+    .passage-title {
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: #0f172a;
+    }
+
+    /* Visual Hints Toggleable Highlights */
+    .hint-emo, .hint-pos, .hint-neg, .hint-six {
+      transition: background 0.2s, padding 0.2s;
+      border-radius: 4px;
+    }
+    .show-hints .hint-emo { background: #fde68a; padding: 1px 4px; font-weight: 700; }
+    .show-hints .hint-pos { background: #bbf7d0; padding: 1px 4px; }
+    .show-hints .hint-neg { background: #fecdd3; padding: 1px 4px; }
+    .show-hints .hint-six { background: #ddd6fe; padding: 1px 4px; }
+
+    /* Question & Voice Input Field */
+    .q-block {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+      margin-bottom: 14px;
+      background: #fcfdff;
+    }
+    .q-label {
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .q-hint {
+      font-size: 0.86rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .voice-field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .voice-input-row {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+    .voice-input-row input[type="text"],
+    .voice-input-row textarea {
+      flex: 1;
+      width: 100%;
+      padding: 11px 13px;
+      font-size: 1rem;
+      font-family: inherit;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--ink);
+      line-height: 1.6;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .voice-input-row input[type="text"]:focus,
+    .voice-input-row textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+    .voice-input-row textarea { min-height: 82px; resize: vertical; }
+    .voice-input-row textarea.tall { min-height: 125px; }
+
+    .mic-btn {
+      background: var(--primary-soft);
+      color: var(--primary);
+      border: 1.5px solid #bfdbfe;
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-weight: 700;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      min-width: 118px;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+    .mic-btn:hover { background: #dbeafe; }
+    .mic-btn.recording {
+      background: var(--rose);
+      color: #fff;
+      border-color: var(--rose);
+      animation: pulseMic 1.2s infinite;
+    }
+    @keyframes pulseMic {
+      0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.55); }
+      70% { box-shadow: 0 0 0 10px rgba(225, 29, 72, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+    }
+
+    .punct-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .punct-btn {
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: #334155;
+      font-family: inherit;
+    }
+    .punct-btn:hover { background: #e2e8f0; }
+
+    /* Live interim floating bar */
+    #speechToast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 20px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      box-shadow: 0 10px 28px rgba(15,23,42,0.32);
+      display: none;
+      align-items: center;
+      gap: 10px;
+      z-index: 999;
+      max-width: 92vw;
+    }
+    #speechToast.show { display: flex; }
+    .dot-rec {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: #fb7185;
+      animation: blink 1s infinite;
+      flex-shrink: 0;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+
+    /* Grids */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+    }
+
+    /* Word Bank Chips */
+    .chip-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 12px;
+    }
+    .chip {
+      background: #fff;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .chip:hover { border-color: var(--primary); background: var(--primary-soft); }
+    .chip.selected {
+      background: var(--teal);
+      color: #fff;
+      border-color: var(--teal);
+      font-weight: 700;
+    }
+
+    /* SVO Color Blocks */
+    .svo-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 6px 0 10px;
+    }
+    .svo-s { background: #dbeafe; color: #1d4ed8; padding: 4px 10px; border-radius: 8px; font-weight: 700; }
+    .svo-v { background: #dcfce7; color: #15803d; padding: 4px 10px; border-radius: 8px; font-weight: 700; }
+    .svo-o { background: #ffedd5; color: #c2410c; padding: 4px 10px; border-radius: 8px; font-weight: 700; }
+
+    /* Teacher Scoring Card */
+    .teacher-box {
+      background: #f8fafc;
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-top: 18px;
+    }
+    .teacher-box h3 {
+      margin: 0 0 10px;
+      color: #334155;
+      font-size: 1rem;
+    }
+    .score-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+      padding: 10px 12px;
+      background: #fff;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .score-row label { font-weight: 700; font-size: 0.92rem; }
+    .score-row select, .score-row input[type="date"], .score-row input[type="number"] {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
+    .score-badge {
+      margin-left: auto;
+      font-weight: 800;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+    }
+
+    /* Tables */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0;
+      font-size: 0.92rem;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th {
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 700;
+    }
+
+    /* Print */
+    @media print {
+      .topbar, .mic-btn, .punct-bar, .no-print, #speechToast { display: none !important; }
+      body { background: #fff; }
+      .panel { display: block !important; page-break-after: always; }
+      .card { box-shadow: none; border: 1px solid #999; }
+      input, textarea { border: 1px solid #888 !important; }
+    }
+  </style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="header-row">
+      <div class="brand">
+        <h1>🎯 九歐｜115上 IEP 三週六堂互動學習單（語音輸入版）</h1>
+        <p>特殊需求領域－溝通訓練｜支援 🎤 中文語音輸入答案・🔊 題目朗讀・💾 自動存檔・📊 IEP 評量計分匯出</p>
+      </div>
+      <div class="header-actions">
+        <span id="micSupportBadge" class="pill-status">🎤 偵測語音引擎中...</span>
+        <button class="btn btn-light btn-sm" onclick="copyFullReport()">📋 複製全部作答與計分</button>
+        <button class="btn btn-light btn-sm" onclick="window.print()">🖨️ 列印紀錄</button>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" id="tabBar">
+      <button class="tab-btn active" data-tab="overview">📊 總覽與7目標進度</button>
+      <button class="tab-btn" data-tab="l1">W1-第1堂｜敘事偵探 (3-1/1-1)</button>
+      <button class="tab-btn" data-tab="l2">W1-第2堂｜北海道實戰 (3-1/1-1)</button>
+      <button class="tab-btn" data-tab="l3">W2-第3堂｜語法修車廠 (2-1/2-2)</button>
+      <button class="tab-btn" data-tab="l4">W2-第4堂｜感官記憶 (3-2)</button>
+      <button class="tab-btn" data-tab="l5">W3-第5堂｜手機議題 (1-2/3-3)</button>
+      <button class="tab-btn" data-tab="l6">W3-第6堂｜AI議題結案 (1-2/3-3)</button>
+    </nav>
+  </div>
+</header>
+
+<div id="speechToast">
+  <span class="dot-rec"></span>
+  <span id="speechInterim">正在聆聽，請直接說話...</span>
+</div>
+
+<main class="container">
+
+  <!-- ==================== OVERVIEW ==================== -->
+  <section id="panel-overview" class="panel active">
+    <div class="card">
+      <h2>📌 使用說明與語音輸入操作指南</h2>
+      <div class="alert-box warn" id="browserTip">
+        <strong>重要提醒：</strong>請先將此 HTML 檔下載到電腦／平板後，使用 <strong>Google Chrome</strong> 或 <strong>Microsoft Edge</strong> 開啟（Google 雲端預覽模式無法啟用麥克風）。按下任意題目旁的 <strong>🎤 語音輸入</strong> 即可直接說出答案並轉成繁體中文，說完再點「停止收音」或直接鍵盤微調標點與錯字。所有作答會<strong>自動儲存在瀏覽器</strong>中。
+      </div>
+      <div class="grid-3">
+        <div class="q-block">
+          <div class="q-label">📅 第 1 週（第 1–2 堂）</div>
+          <div class="q-hint">鎖定 <span class="badge b-rose">3-1 敘事六要素</span> ＋ <span class="badge b-amber">1-1 情緒詞彙</span></div>
+          <div>透過「電池危機」與「北海道雪地」兩篇高共鳴範文，完成形成性＋總結性紙筆標註與文意說明。</div>
+        </div>
+        <div class="q-block">
+          <div class="q-label">📅 第 2 週（第 3–4 堂）</div>
+          <div class="q-hint">鎖定 <span class="badge b-blue">2-1 主謂賓造句</span> <span class="badge b-blue">2-2 三短句合併</span> ＋ <span class="badge b-teal">3-2 感官敘事</span></div>
+          <div>第 3 堂完成語法雙目標檢測；第 4 堂延續耳蝸調機／北海道素材寫出含 2 項感官描寫之「難忘的事」。</div>
+        </div>
+        <div class="q-block">
+          <div class="q-label">📅 第 3 週（第 5–6 堂）</div>
+          <div class="q-hint">鎖定 <span class="badge b-purple">1-2 公共議題正反摘要</span> ＋ <span class="badge b-purple">3-3 我認為…因為…</span></div>
+          <div>結合白話文定位比對技巧，討論「校園手機」與「AI 寫作」，自然銜接下學期 `4-2` 數位工具潤飾目標。</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📊 115 上學期 7 項 IEP 目標即時達成總表</h2>
+      <p style="color:var(--muted); margin-top:0;">評量標準皆為 <strong>4（81–90%）</strong>。老師於各堂課底部勾選計分後，此表會自動更新達成狀態。</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:70px;">編號</th>
+            <th>學期目標簡述（評量方式／支持策略）</th>
+            <th style="width:120px;">對應堂次</th>
+            <th style="width:140px;">形成性評量</th>
+            <th style="width:140px;">總結性評量</th>
+            <th style="width:110px;">判定狀態</th>
+          </tr>
+        </thead>
+        <tbody id="summaryTableBody"></tbody>
+      </table>
+      <div style="display:flex; flex-wrap:wrap; gap:10px; margin-top:14px;" class="no-print">
+        <button class="btn btn-primary" onclick="copyFullReport()">📋 複製完整作答與評量報告（可貼回 IEP / 教學紀錄）</button>
+        <button class="btn btn-teal" onclick="exportJSON()">💾 下載作答備份 (.json)</button>
+        <label class="btn btn-outline" style="cursor:pointer;">
+          📂 匯入舊備份 (.json)
+          <input type="file" accept=".json" style="display:none" onchange="importJSON(event)" />
+        </label>
+        <button class="btn btn-outline" style="color:#dc2626;" onclick="clearAllData()">🗑️ 清除全部重填</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== LESSON 1 ==================== -->
+  <section id="panel-l1" class="panel">
+    <div class="card">
+      <h2>
+        第 1 週・第 1 堂｜敘事六要素與情緒偵探
+        <span class="badge b-rose">目標 3-1（形成性）</span>
+        <span class="badge b-amber">目標 1-1（形成性）</span>
+        <span class="badge b-blue">支持策略：V 視覺 / O 口頭</span>
+      </h2>
+      <div class="alert-box teal">
+        <strong>本堂任務：</strong>閱讀短文《考前最後五分鐘的電池危機》，先用「六要素偵探格」找出文章架構（3-1），再擷取 3 個情緒詞彙並說出它在文中的意思（1-1）。
+      </div>
+
+      <div class="passage-box" id="passage-l1">
+        <div class="passage-toolbar">
+          <span class="passage-title">📖 範文一：《考前最後五分鐘的電池危機》</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="toggleHints('passage-l1', this)">🔍 開啟視覺線索提示 (V)</button>
+            <button class="btn btn-outline btn-sm" onclick="speakText('passage-l1-text', 0.9)">🔊 朗讀文章 (0.9x)</button>
+            <button class="btn btn-outline btn-sm" onclick="stopSpeak()">⏹ 停止朗讀</button>
+          </div>
+        </div>
+        <div id="passage-l1-text">
+          <p><span class="hint-six">星期四早上的第一節國文段考前五分鐘</span>，<span class="hint-six">我坐在教室座位上</span>，突然聽見右耳傳來一陣微弱的「嗶嗶」提醒聲——我的電子耳電池快沒電了！一瞬間，我感到<span class="hint-emo">心急如焚</span>，手忙腳亂地翻找書包夾層，卻發現備用電池居然忘在客廳桌上，整個人頓時<span class="hint-emo">手足無措</span>。</p>
+          <p>就在監考鐘快要響起時，<span class="hint-six">坐在隔壁的同學阿明</span>發現我臉色發白，立刻問我發生了什麼事。我急忙向他說明情況，阿明二話不說，馬上陪我一起跑去資源班教室向<span class="hint-six">特教老師</span>借了備用電池並協助換上。當清晰的聲音再次傳進耳朵裡，我終於<span class="hint-emo">如釋重負</span>，心裡對阿明與老師感到<span class="hint-emo">萬分感激</span>，最後也順利完成了這場段考。</p>
+        </div>
+      </div>
+
+      <h3>任務一：敘事六要素標註（目標 3-1，共 6 格）</h3>
+      <div class="grid-2">
+        <div class="q-block"><div class="q-label">1. 時間（什麼時候？）</div><div class="voice-field" data-id="l1_six_time" data-type="input" data-placeholder="例：星期四早上的第一節國文段考前五分鐘"></div></div>
+        <div class="q-block"><div class="q-label">2. 地點（在哪裡發生？）</div><div class="voice-field" data-id="l1_six_place" data-type="input" data-placeholder="例：教室座位上、資源班教室"></div></div>
+        <div class="q-block"><div class="q-label">3. 人物（有哪些人？）</div><div class="voice-field" data-id="l1_six_who" data-type="input" data-placeholder="例：我、同學阿明、特教老師"></div></div>
+        <div class="q-block"><div class="q-label">4. 起因（事情為什麼發生？）</div><div class="voice-field" data-id="l1_six_cause" data-type="input" data-placeholder="例：電子耳快沒電，又忘記帶備用電池"></div></div>
+        <div class="q-block"><div class="q-label">5. 經過（中間怎麼處理？）</div><div class="voice-field" data-id="l1_six_process" data-type="textarea" data-placeholder="例：同學阿明發現我臉色發白，陪我去資源班向特教老師借電池換上"></div></div>
+        <div class="q-block"><div class="q-label">6. 結果（最後怎麼樣了？）</div><div class="voice-field" data-id="l1_six_result" data-type="textarea" data-placeholder="例：聲音恢復清晰，我感到放鬆並順利完成段考"></div></div>
+      </div>
+
+      <h3>任務二：情緒詞彙擷取與說明文意（目標 1-1，請從文章找出至少 3 個）</h3>
+      <div class="grid-3">
+        <div class="q-block">
+          <div class="q-label">情緒詞彙 ①</div>
+          <div class="voice-field" data-id="l1_emo1_word" data-type="input" data-placeholder="寫出／說出詞彙"></div>
+          <div class="q-hint" style="margin-top:8px;">用這個詞彙說明文章裡的意思：</div>
+          <div class="voice-field" data-id="l1_emo1_desc" data-type="textarea" data-placeholder="例：主角發現考前沒電時，心裡非常著急。"></div>
+        </div>
+        <div class="q-block">
+          <div class="q-label">情緒詞彙 ②</div>
+          <div class="voice-field" data-id="l1_emo2_word" data-type="input" data-placeholder="寫出／說出詞彙"></div>
+          <div class="q-hint" style="margin-top:8px;">用這個詞彙說明文章裡的意思：</div>
+          <div class="voice-field" data-id="l1_emo2_desc" data-type="textarea" data-placeholder="例：找不到備用電池，不知道該怎麼辦。"></div>
+        </div>
+        <div class="q-block">
+          <div class="q-label">情緒詞彙 ③</div>
+          <div class="voice-field" data-id="l1_emo3_word" data-type="input" data-placeholder="寫出／說出詞彙"></div>
+          <div class="q-hint" style="margin-top:8px;">用這個詞彙說明文章裡的意思：</div>
+          <div class="voice-field" data-id="l1_emo3_desc" data-type="textarea" data-placeholder="例：換好電池後，心裡的大石頭終於放下。"></div>
+        </div>
+      </div>
+
+      <div class="teacher-box" data-lesson="l1">
+        <h3>👩‍🏫 教師形成性評量紀錄（第 1 堂）</h3>
+        <div class="score-row">
+          <label>日期：</label><input type="date" data-score="l1_date" />
+          <label>目標 3-1 正確率(%)：</label><input type="number" min="0" max="100" step="1" placeholder="0-100" data-score="g31_form_pct" style="width:90px;" />
+          <label>目標 1-1 正確率(%)：</label><input type="number" min="0" max="100" step="1" placeholder="0-100" data-score="g11_form_pct" style="width:90px;" />
+        </div>
+        <div class="voice-field" data-id="l1_teacher_note" data-type="input" data-placeholder="教師課堂觀察備註（可語音輸入）"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== LESSON 2 ==================== -->
+  <section id="panel-l2" class="panel">
+    <div class="card">
+      <h2>
+        第 1 週・第 2 堂｜範文實戰挑戰：北海道旅途的小插曲
+        <span class="badge b-rose">目標 3-1（總結性）</span>
+        <span class="badge b-amber">目標 1-1（總結性）</span>
+        <span class="badge b-blue">支持策略：V 視覺 / O 口頭</span>
+      </h2>
+      <div class="alert-box">
+        <strong>本堂總結性檢核：</strong>請歐生先不開提示，自行閱讀短文並完成「敘事六要素（6 格）」與「擷取 3 個情緒詞彙＋說明文意」。達 <strong>81% 以上（約 6 格對 5 格以上）</strong>即完成 `3-1` 與 `1-1` 兩項目標！
+      </div>
+
+      <div class="passage-box" id="passage-l2">
+        <div class="passage-toolbar">
+          <span class="passage-title">📖 範文二：《北海道雪地裡的驚喜》</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="toggleHints('passage-l2', this)">🔍 開啟視覺線索提示 (V)</button>
+            <button class="btn btn-outline btn-sm" onclick="speakText('passage-l2-text', 0.9)">🔊 朗讀文章 (0.9x)</button>
+            <button class="btn btn-outline btn-sm" onclick="stopSpeak()">⏹ 停止朗讀</button>
+          </div>
+        </div>
+        <div id="passage-l2-text">
+          <p><span class="hint-six">去年寒假的一個傍晚</span>，<span class="hint-six">我和爸爸媽媽在日本北海道的小樽運河邊</span>散步拍照。一開始看到滿天飛舞的白雪，我感到<span class="hint-emo">興奮不已</span>，一路拿著手機拍個不停。沒想到轉個彎後，天色突然暗了下來，風雪越來越大，我回頭一看竟然沒看到爸媽的身影，心裡頓時<span class="hint-emo">忐忑不安</span>，站在路燈下顯得十分<span class="hint-emo">焦急萬分</span>。</p>
+          <p>我深呼吸讓自己冷靜下來，想起出發前約定好的集合地點，於是鼓起勇氣走進旁邊的咖啡店門口避風，並用手機定位傳訊息給爸爸。過了不到五分鐘，爸媽氣喘吁吁地跑了過來，一見面就緊緊抱住我。看著他們關心的眼神，我既慚愧又覺得<span class="hint-emo">倍感溫暖</span>；最後我們一起喝了熱可可，也把這次化險為夷的旅程拍成影片，留下最珍貴的回憶。</p>
+        </div>
+      </div>
+
+      <h3>任務一：敘事六要素總結性評量（目標 3-1，共 6 格）</h3>
+      <div class="grid-2">
+        <div class="q-block"><div class="q-label">1. 時間</div><div class="voice-field" data-id="l2_six_time" data-type="input" data-placeholder="請說出或輸入時間"></div></div>
+        <div class="q-block"><div class="q-label">2. 地點</div><div class="voice-field" data-id="l2_six_place" data-type="input" data-placeholder="請說出或輸入地點"></div></div>
+        <div class="q-block"><div class="q-label">3. 人物</div><div class="voice-field" data-id="l2_six_who" data-type="input" data-placeholder="請說出或輸入人物"></div></div>
+        <div class="q-block"><div class="q-label">4. 起因</div><div class="voice-field" data-id="l2_six_cause" data-type="input" data-placeholder="請說出或輸入起因"></div></div>
+        <div class="q-block"><div class="q-label">5. 經過</div><div class="voice-field" data-id="l2_six_process" data-type="textarea" data-placeholder="請說出或輸入經過"></div></div>
+        <div class="q-block"><div class="q-label">6. 結果</div><div class="voice-field" data-id="l2_six_result" data-type="textarea" data-placeholder="請說出或輸入結果"></div></div>
+      </div>
+
+      <h3>任務二：情緒詞彙總結性評量（目標 1-1，擷取至少 3 個並說明文意）</h3>
+      <div class="grid-3">
+        <div class="q-block">
+          <div class="q-label">情緒詞彙 ①</div>
+          <div class="voice-field" data-id="l2_emo1_word" data-type="input" data-placeholder="詞彙 1"></div>
+          <div class="q-hint" style="margin-top:8px;">說明文意：</div>
+          <div class="voice-field" data-id="l2_emo1_desc" data-type="textarea" data-placeholder="說明在文中的意思"></div>
+        </div>
+        <div class="q-block">
+          <div class="q-label">情緒詞彙 ②</div>
+          <div class="voice-field" data-id="l2_emo2_word" data-type="input" data-placeholder="詞彙 2"></div>
+          <div class="q-hint" style="margin-top:8px;">說明文意：</div>
+          <div class="voice-field" data-id="l2_emo2_desc" data-type="textarea" data-placeholder="說明在文中的意思"></div>
+        </div>
+        <div class="q-block">
+          <div class="q-label">情緒詞彙 ③</div>
+          <div class="voice-field" data-id="l2_emo3_word" data-type="input" data-placeholder="詞彙 3"></div>
+          <div class="q-hint" style="margin-top:8px;">說明文意：</div>
+          <div class="voice-field" data-id="l2_emo3_desc" data-type="textarea" data-placeholder="說明在文中的意思"></div>
+        </div>
+      </div>
+
+      <div class="teacher-box" data-lesson="l2">
+        <h3>👩‍🏫 教師總結性評量紀錄（第 2 堂：收尾 3-1、1-1）</h3>
+        <div class="score-row">
+          <label>日期：</label><input type="date" data-score="l2_date" />
+          <label>目標 3-1 總結性(%)：</label><input type="number" min="0" max="100" step="1" placeholder="0-100" data-score="g31_sum_pct" style="width:90px;" />
+          <label>目標 1-1 總結性(%)：</label><input type="number" min="0" max="100" step="1" placeholder="0-100" data-score="g11_sum_pct" style="width:90px;" />
+        </div>
+        <div class="voice-field" data-id="l2_teacher_note" data-type="input" data-placeholder="教師課堂觀察備註"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== LESSON 3 ==================== -->
+  <section id="panel-l3" class="panel">
+    <div class="card">
+      <h2>
+        第 2 週・第 3 堂｜語法修車廠：主動賓造句 ＆ 三短句合成長句
+        <span class="badge b-blue">目標 2-1（形成性＋總結性）</span>
+        <span class="badge b-blue">目標 2-2（形成性＋總結性）</span>
+        <span class="badge b-teal">支持策略：O 口頭提示</span>
+      </h2>
+      <div class="alert-box teal">
+        <strong>語法防呆口訣：</strong>造句時記得順序 <strong>「誰（主語）＋ 做什麼（謂語）＋ 對象（賓語）」</strong>，不要把東西放到動作前面（避免倒裝），介詞（在、把、對、向）也別漏掉！
+      </div>
+
+      <h3>模組 A：主語＋謂語＋賓語完整造句（目標 2-1，共 5 題）</h3>
+      <p style="color:var(--muted); margin-top:0;">請根據情境與三色主幹詞彙，用語音或打字造出完整、通順的句子（可加入時間或地點更豐富）。</p>
+
+      <div class="q-block">
+        <div class="q-label">第 1 題（練習）｜情境：假日在房間裡整理旅遊照片</div>
+        <div class="svo-tags"><span class="svo-s">主語：我</span><span class="svo-v">謂語：剪輯</span><span class="svo-o">賓語：北海道旅遊影片</span></div>
+        <div class="voice-field" data-id="l3_svo_1" data-type="input" data-placeholder="例：假日的時候，我用電腦剪輯北海道旅遊影片。"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-label">第 2 題（練習）｜情境：段考後拿著歷史考卷訂正</div>
+        <div class="svo-tags"><span class="svo-s">主語：我</span><span class="svo-v">謂語：查詢</span><span class="svo-o">賓語：歷史考卷的錯誤</span></div>
+        <div class="voice-field" data-id="l3_svo_2" data-type="input" data-placeholder="請依主＋謂＋賓造句"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-label">第 3 題（評量）｜情境：上課前確認聽力輔具</div>
+        <div class="svo-tags"><span class="svo-s">主語：老師</span><span class="svo-v">謂語：配戴</span><span class="svo-o">賓語：FM 無線發射器</span></div>
+        <div class="voice-field" data-id="l3_svo_3" data-type="input" data-placeholder="請依主＋謂＋賓造句"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-label">第 4 題（評量）｜情境：閱讀文章看不懂時主動求助</div>
+        <div class="svo-tags"><span class="svo-s">主語：學生</span><span class="svo-v">謂語：請教</span><span class="svo-o">賓語：題幹裡的難字</span></div>
+        <div class="voice-field" data-id="l3_svo_4" data-type="input" data-placeholder="請依主＋謂＋賓造句"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-label">第 5 題（評量）｜情境：長照機構裡的照顧畫面</div>
+        <div class="svo-tags"><span class="svo-s">主語：照服員</span><span class="svo-v">謂語：照顧</span><span class="svo-o">賓語：行動不便的長輩</span></div>
+        <div class="voice-field" data-id="l3_svo_5" data-type="input" data-placeholder="請依主＋謂＋賓造句"></div>
+      </div>
+
+      <h3>模組 B：3 個破碎短句 → 合併成 1 個通順長句（目標 2-2，共 5 題）</h3>
+      <p style="color:var(--muted); margin-top:0;">請運用指定的<strong>因果（因為…所以…）</strong>或<strong>轉折（雖然…但是…）</strong>連接詞，將三個短句組合成一句流暢長句。</p>
+
+      <div class="q-block">
+        <div class="q-label">第 1 題（因果：因為……所以……）</div>
+        <div class="q-hint">破碎短句：① 外面下大雨。 ② 操場積滿了水。 ③ 體育課改到室內上課。</div>
+        <div class="voice-field" data-id="l3_comb_1" data-type="textarea" data-placeholder="請合併成 1 個通順長句"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-label">第 2 題（轉折：雖然……但是……）</div>
+        <div class="q-hint">破碎短句：① 電腦查資料很方便。 ② 看太久螢幕會傷眼睛。 ③ 我每三十分鐘就會起身休息。</div>
+        <div class="voice-field" data-id="l3_comb_2" data-type="textarea" data-placeholder="請合併成 1 個通順長句"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-label">第 3 題（因果：因為……所以……）</div>
+        <div class="q-hint">破碎短句：① 教室環境很吵雜。 ② 我開啟了 FM 系統連線。 ③ 我還是能清楚聽見老師講課。</div>
+        <div class="voice-field" data-id="l3_comb_3" data-type="textarea" data-placeholder="請合併成 1 個通順長句"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-label">第 4 題（轉折：雖然……但是……）</div>
+        <div class="q-hint">破碎短句：① 這次段考的文言文很難。 ② 我沒有直接放棄猜答案。 ③ 我把不懂的字圈起來請教老師。</div>
+        <div class="voice-field" data-id="l3_comb_4" data-type="textarea" data-placeholder="請合併成 1 個通順長句"></div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-label">第 5 題（自由選用因果或轉折）</div>
+        <div class="q-hint">破碎短句：① 新的電子耳剛調機時聲音很陌生。 ② 我每天都認真練習聽辨。 ③ 現在我越來越適應這個新夥伴了。</div>
+        <div class="voice-field" data-id="l3_comb_5" data-type="textarea" data-placeholder="請合併成 1 個通順長句"></div>
+      </div>
+
+      <div class="teacher-box" data-lesson="l3">
+        <h3>👩‍🏫 教師評量紀錄（第 3 堂：收尾 2-1、2-2）</h3>
+        <div class="score-row">
+          <label>日期：</label><input type="date" data-score="l3_date" />
+          <label>2-1 形成性(%)：</label><input type="number" min="0" max="100" data-score="g21_form_pct" style="width:82px;" />
+          <label>2-1 總結性(%)：</label><input type="number" min="0" max="100" data-score="g21_sum_pct" style="width:82px;" />
+          <label>2-2 形成性(%)：</label><input type="number" min="0" max="100" data-score="g22_form_pct" style="width:82px;" />
+          <label>2-2 總結性(%)：</label><input type="number" min="0" max="100" data-score="g22_sum_pct" style="width:82px;" />
+        </div>
+        <div class="voice-field" data-id="l3_teacher_note" data-type="input" data-placeholder="教師課堂觀察備註（建議：1-2題計形成性，3-5題計總結性）"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== LESSON 4 ==================== -->
+  <section id="panel-l4" class="panel">
+    <div class="card">
+      <h2>
+        第 2 週・第 4 堂｜難忘的事：我的感官記憶拼圖
+        <span class="badge b-teal">目標 3-2（形成性＋總結性）</span>
+        <span class="badge b-blue">支持策略：O 口頭提示</span>
+      </h2>
+      <div class="alert-box teal">
+        <strong>本堂任務（目標 3-2）：</strong>以「<strong>難忘的事</strong>」為主題，點選並運用<strong>至少 2 項感官描寫詞彙</strong>，口述或書寫一段包含<strong>起因與經過</strong>的完整情節（建議先語音說出，再潤飾成通順段落）。
+      </div>
+
+      <h3>步驟一：選擇你的「難忘的事」主題</h3>
+      <div class="chip-group" id="topicChips" data-single="l4_topic">
+        <span class="chip" data-val="新人工耳蝸調機適應／告別舊輔具的那一天">🎧 主題 A：新人工耳蝸調機適應／告別舊輔具</span>
+        <span class="chip" data-val="和家人去北海道旅遊最難忘的一刻">❄️ 主題 B：和家人去北海道旅遊最難忘的一刻</span>
+        <span class="chip" data-val="其他自訂難忘的事">✏️ 主題 C：自訂其他難忘經驗</span>
+      </div>
+      <div class="voice-field" data-id="l4_topic_custom" data-type="input" data-placeholder="寫出你的題目或事件名稱"></div>
+
+      <h3>步驟二：從「感官詞彙寶庫」至少挑選 2～3 個詞彙（點擊可自動加入下方欄位）</h3>
+      <div class="q-hint">💡 建議挑不同感官（例如：聽覺＋觸覺，或視覺＋聽覺），文章會更有畫面感！</div>
+      <div class="chip-group" id="sensoryChips">
+        <span class="chip" data-sense="聽覺：清脆的聲響">👂 聽覺：清脆的聲響</span>
+        <span class="chip" data-sense="聽覺：細微的電流聲／風聲">👂 聽覺：細微的電流聲／風聲</span>
+        <span class="chip" data-sense="聽覺：熟悉又溫暖的呼喚聲">👂 聽覺：熟悉又溫暖的呼喚聲</span>
+        <span class="chip" data-sense="觸覺：冰涼刺骨的寒風">✋ 觸覺：冰涼刺骨的寒風</span>
+        <span class="chip" data-sense="觸覺：貼在耳後微溫的機身">✋ 觸覺：貼在耳後微溫的機身</span>
+        <span class="chip" data-sense="觸覺：緊張到微微發汗的手心">✋ 觸覺：緊張到微微發汗的手心</span>
+        <span class="chip" data-sense="視覺：耀眼潔白的雪景">👀 視覺：耀眼潔白的雪景</span>
+        <span class="chip" data-sense="視覺：泛黃磨損的舊外殼">👀 視覺：泛黃磨損的舊外殼</span>
+        <span class="chip" data-sense="視覺：家人／老師溫柔期待的眼神">👀 視覺：家人／老師溫柔期待的眼神</span>
+        <span class="chip" data-sense="嗅覺：空氣中淡淡的熱可可香氣">👃 嗅覺：空氣中淡淡的熱可可香氣</span>
+      </div>
+      <div class="voice-field" data-id="l4_chosen_senses" data-type="input" data-placeholder="已選用的感官描寫詞彙（至少 2 項）"></div>
+
+      <h3>步驟三：分格鷹架口述（形成性練習）</h3>
+      <div class="grid-2">
+        <div class="q-block">
+          <div class="q-label">① 起因（這件事是怎麼開始的？）</div>
+          <div class="voice-field" data-id="l4_cause" data-type="textarea" data-placeholder="時間、地點、為什麼發生這件事？"></div>
+        </div>
+        <div class="q-block">
+          <div class="q-label">② 經過（加入感官描寫詞彙 ① 與 ②，寫出當下畫面與感受）</div>
+          <div class="voice-field" data-id="l4_process" data-type="textarea" data-placeholder="當下聽到什麼、看到什麼、摸到什麼？心裡有什麼轉折？"></div>
+        </div>
+      </div>
+
+      <h3>步驟四：整合成一段完整情節（總結性成品，100～180 字）</h3>
+      <div style="margin-bottom:8px;" class="no-print">
+        <button class="btn btn-teal btn-sm" onclick="mergeLesson4()">✨ 自動把步驟三合併到下方進行修順</button>
+      </div>
+      <div class="q-block">
+        <div class="q-label">我的《難忘的事》完整段落（含起因、經過＋至少 2 項感官描寫）</div>
+        <div class="voice-field" data-id="l4_final_para" data-type="textarea" data-tall="1" data-placeholder="點選上方合併按鈕，或直接按麥克風完整說出一段流暢情節..."></div>
+      </div>
+
+      <div class="teacher-box" data-lesson="l4">
+        <h3>👩‍🏫 教師評量紀錄（第 4 堂：收尾 3-2）</h3>
+        <div class="score-row">
+          <label>日期：</label><input type="date" data-score="l4_date" />
+          <label>3-2 形成性(%)：</label><input type="number" min="0" max="100" data-score="g32_form_pct" style="width:90px;" />
+          <label>3-2 總結性(%)：</label><input type="number" min="0" max="100" data-score="g32_sum_pct" style="width:90px;" />
+        </div>
+        <div class="voice-field" data-id="l4_teacher_note" data-type="input" data-placeholder="確認：□ 符合難忘的事主題 □ 至少 2 項感官描寫 □ 含起因與經過"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== LESSON 5 ==================== -->
+  <section id="panel-l5" class="panel">
+    <div class="card">
+      <h2>
+        第 3 週・第 5 堂｜公共議題擂台 1：國中生該不該帶手機到學校？
+        <span class="badge b-purple">目標 1-2（形成性）</span>
+        <span class="badge b-purple">目標 3-3（形成性）</span>
+        <span class="badge b-blue">支持策略：O 口頭 / V 視覺</span>
+      </h2>
+      <div class="alert-box">
+        <strong>閱讀策略串接（延續 12/10 定位比對）：</strong>先讀短文，找出文中「支持（綠）」與「反對（紅）」各 2 個理由做摘要（<strong>1-2</strong>）；再用視覺句型卡<strong>「我認為……，因為……」</strong>口頭發表＋語音輸入你的個人立場（<strong>3-3</strong>）。
+      </div>
+
+      <div class="passage-box" id="passage-l5">
+        <div class="passage-toolbar">
+          <span class="passage-title">📰 公共議題短文一：《校園手機該統一保管，還是開放使用？》</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="toggleHints('passage-l5', this)">🔍 開啟正反觀點標色提示</button>
+            <button class="btn btn-outline btn-sm" onclick="speakText('passage-l5-text', 0.9)">🔊 朗讀文章 (0.9x)</button>
+            <button class="btn btn-outline btn-sm" onclick="stopSpeak()">⏹ 停止朗讀</button>
+          </div>
+        </div>
+        <div id="passage-l5-text">
+          <p>近年來，許多國中都在討論「學生到校後，手機究竟該不該統一收起來保管」。</p>
+          <p>支持開放攜帶與彈性使用的家長和學生認為，<span class="hint-pos">第一，手機方便上下學時與家人聯繫，遇到臨時突發狀況能即時求助，讓通勤更安全</span>；<span class="hint-pos">第二，在課堂需要查資料、翻譯生字，或特殊需求學生需要連線輔具與轉錄文字時，手機是非常實用的學習工具</span>。</p>
+          <p>然而，反對在校使用手機的老師與專家指出，<span class="hint-neg">第一，部分學生容易在下課甚至上課時偷滑社群媒體或玩遊戲，導致上課分心、學習成效下降</span>；<span class="hint-neg">第二，過度依賴手機也會減少同學之間面對面聊天互動的機會，甚至增加網路霸凌或遺失失竊的風險</span>。</p>
+        </div>
+      </div>
+
+      <h3>任務一：歸納正反兩種觀點（目標 1-2）</h3>
+      <div class="grid-2">
+        <div class="q-block" style="border-left:4px solid var(--green);">
+          <div class="q-label">✅ 正方觀點摘要（支持開放使用手機的理由）</div>
+          <div class="voice-field" data-id="l5_pro" data-type="textarea" data-placeholder="請用自己的話摘要文中支持方的 2 個重點"></div>
+        </div>
+        <div class="q-block" style="border-left:4px solid var(--rose);">
+          <div class="q-label">❌ 反方觀點摘要（反對在校使用手機的理由）</div>
+          <div class="voice-field" data-id="l5_con" data-type="textarea" data-placeholder="請用自己的話摘要文中反對方的 2 個重點"></div>
+        </div>
+      </div>
+
+      <h3>任務二：套用句型卡發表個人觀點（目標 3-3，視覺提示 V）</h3>
+      <div class="alert-box warn">
+        <strong>視覺句型卡（防偏題檢核）：</strong><br />
+        「<strong>我認為</strong> <u>（清楚說出你支持開放還是統一保管）</u>，<strong>因為</strong> <u>（寫出 1～2 個切題理由，並舉一個跟手機有關的生活例子）</u>。」
+      </div>
+      <div class="q-block">
+        <div class="q-label">🎤 我的立場與理由（請先口頭說一遍，再按語音輸入留下紀錄）</div>
+        <div class="voice-field" data-id="l5_opinion" data-type="textarea" data-tall="1" data-placeholder="我認為……，因為……"></div>
+      </div>
+
+      <div class="teacher-box" data-lesson="l5">
+        <h3>👩‍🏫 教師形成性評量紀錄（第 5 堂）</h3>
+        <div class="score-row">
+          <label>日期：</label><input type="date" data-score="l5_date" />
+          <label>目標 1-2 形成性(%)：</label><input type="number" min="0" max="100" data-score="g12_form_pct" style="width:90px;" />
+          <label>目標 3-3 形成性(%)：</label><input type="number" min="0" max="100" data-score="g33_form_pct" style="width:90px;" />
+        </div>
+        <div class="voice-field" data-id="l5_teacher_note" data-type="input" data-placeholder="教師觀察（檢核：正反歸納完整度、是否用「我認為…因為…」且舉例未偏題）"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== LESSON 6 ==================== -->
+  <section id="panel-l6" class="panel">
+    <div class="card">
+      <h2>
+        第 3 週・第 6 堂｜公共議題擂台 2：學生該不該用 AI 輔助寫作與查資料？
+        <span class="badge b-purple">目標 1-2（總結性）</span>
+        <span class="badge b-purple">目標 3-3（總結性）</span>
+        <span class="badge b-green">銜接下學期 4-2</span>
+      </h2>
+      <div class="alert-box teal">
+        <strong>本堂總結性結案：</strong>請先不開啟顏色提示，自行閱讀文章並完成正反觀點摘要（<strong>1-2</strong>），再用「我認為……因為……」清楚口頭發表個人想法（<strong>3-3</strong>）。完成後可回「📊 總覽與7目標進度」一鍵複製全學期評量報告！
+      </div>
+
+      <div class="passage-box" id="passage-l6">
+        <div class="passage-toolbar">
+          <span class="passage-title">📰 公共議題短文二：《AI 工具進校園：學習好幫手，還是思考小偷？》</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-outline btn-sm" onclick="toggleHints('passage-l6', this)">🔍 開啟正反觀點標色提示</button>
+            <button class="btn btn-outline btn-sm" onclick="speakText('passage-l6-text', 0.9)">🔊 朗讀文章 (0.9x)</button>
+            <button class="btn btn-outline btn-sm" onclick="stopSpeak()">⏹ 停止朗讀</button>
+          </div>
+        </div>
+        <div id="passage-l6-text">
+          <p>隨著生成式 AI 越來越普及，不少國中生寫作業或訂正考卷時，開始使用 AI 來查詢解答與修改作文，引起校園正反兩派熱烈討論。</p>
+          <p>贊成適度使用 AI 的人認為，<span class="hint-pos">一方面，AI 能快速整理重點、幫忙檢查作文裡的錯別字和語句不通順的地方，讓學生即時獲得回饋、提升自學效率</span>；<span class="hint-pos">另一方面，提早學會正確向 AI 提問與運用數位工具，也是未來升學與職場必備的重要能力</span>。</p>
+          <p>但反對或擔憂的人則提醒，<span class="hint-neg">一方面，如果學生直接把題目丟給 AI 代寫並照抄交差，就會失去自己動腦思考與練習表達的機會</span>；<span class="hint-neg">另一方面，AI 有時候會產生錯誤或虛構的資料，若學生沒有查證能力，反而容易記錯觀念</span>。</p>
+        </div>
+      </div>
+
+      <h3>任務一：正反觀點總結性摘要（目標 1-2）</h3>
+      <div class="grid-2">
+        <div class="q-block" style="border-left:4px solid var(--green);">
+          <div class="q-label">✅ 正方觀點摘要（贊成使用 AI 的 2 個重點）</div>
+          <div class="voice-field" data-id="l6_pro" data-type="textarea" data-placeholder="請歸納文中贊成方的觀點"></div>
+        </div>
+        <div class="q-block" style="border-left:4px solid var(--rose);">
+          <div class="q-label">❌ 反方觀點摘要（擔憂／反對使用 AI 的 2 個重點）</div>
+          <div class="voice-field" data-id="l6_con" data-type="textarea" data-placeholder="請歸納文中反對方的觀點"></div>
+        </div>
+      </div>
+
+      <h3>任務二：口頭發表與語音留存總結性評量（目標 3-3，視覺提示 V）</h3>
+      <div class="alert-box warn">
+        <strong>視覺句型卡：</strong>「<strong>我認為</strong> <u>（國中生應該怎麼使用 AI？）</u>，<strong>因為</strong> <u>（說出理由＋結合你自己用電腦／查資料的經驗）</u>。」
+      </div>
+      <div class="q-block">
+        <div class="q-label">🎤 我的立場與理由（口頭發表＋語音輸入成稿）</div>
+        <div class="voice-field" data-id="l6_opinion" data-type="textarea" data-tall="1" data-placeholder="我認為……，因為……"></div>
+      </div>
+
+      <div class="teacher-box" data-lesson="l6">
+        <h3>👩‍🏫 教師總結性評量紀錄（第 6 堂：收尾 1-2、3-3）</h3>
+        <div class="score-row">
+          <label>日期：</label><input type="date" data-score="l6_date" />
+          <label>目標 1-2 總結性(%)：</label><input type="number" min="0" max="100" data-score="g12_sum_pct" style="width:90px;" />
+          <label>目標 3-3 總結性(%)：</label><input type="number" min="0" max="100" data-score="g33_sum_pct" style="width:90px;" />
+        </div>
+        <div class="voice-field" data-id="l6_teacher_note" data-type="input" data-placeholder="教師期末結案觀察（確認是否可順利銜接下學期 4-2 數位工具潤飾目標）"></div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+  const STORAGE_KEY = 'ou_lichin_115_1_iep_6lessons_v1';
+
+  const GOALS = [
+    { id: '1-1', name: '閱讀指定短文，指認並擷取至少 3 個情緒詞彙並說明文意（紙筆 A／口頭 O）', lessons: '第1、2堂', formKey: 'g11_form_pct', sumKey: 'g11_sum_pct' },
+    { id: '1-2', name: '閱讀公共議題文本後，歸納並摘要正反兩種觀點（紙筆 A／口頭 O）', lessons: '第5、6堂', formKey: 'g12_form_pct', sumKey: 'g12_sum_pct' },
+    { id: '2-1', name: '依「主語＋謂語＋賓語」完整句型造出正確句子至少 2 句（紙筆 A／口頭 O）', lessons: '第3堂', formKey: 'g21_form_pct', sumKey: 'g21_sum_pct' },
+    { id: '2-2', name: '運用因果或轉折連接詞，將 3 個破碎短句組合成 1 個通順長句（紙筆 A／口頭 O）', lessons: '第3堂', formKey: 'g22_form_pct', sumKey: 'g22_sum_pct' },
+    { id: '3-1', name: '給定短文範文，正確識別並標註敘事六要素（紙筆 A／視覺 V）', lessons: '第1、2堂', formKey: 'g31_form_pct', sumKey: 'g31_sum_pct' },
+    { id: '3-2', name: '以「難忘的事」為主題，運用至少 2 項感官描寫詞彙敘述含起因與經過之完整情節（紙筆 A／口頭 O）', lessons: '第4堂', formKey: 'g32_form_pct', sumKey: 'g32_sum_pct' },
+    { id: '3-3', name: '針對指定生活議題，運用「我認為……因為……」句式口頭發表觀點與理由（紙筆 A／視覺 V）', lessons: '第5、6堂', formKey: 'g33_form_pct', sumKey: 'g33_sum_pct' }
+  ];
+
+  // Load saved state
+  function loadState() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); }
+    catch { return {}; }
+  }
+  let state = loadState();
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    renderSummaryTable();
+  }
+
+  // Build Voice Input Fields
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let activeRec = null;
+  let activeBtn = null;
+  let activeEl = null;
+
+  function initVoiceFields() {
+    const badge = document.getElementById('micSupportBadge');
+    if (SpeechRec) {
+      badge.textContent = '🎤 中文語音輸入已就緒';
+    } else {
+      badge.textContent = '⚠️ 此瀏覽器不支援語音（請用 Chrome / Edge）';
+      badge.style.background = 'rgba(225, 29, 72, 0.85)';
+    }
+
+    document.querySelectorAll('.voice-field').forEach(container => {
+      const id = container.dataset.id;
+      const type = container.dataset.type || 'input';
+      const placeholder = container.dataset.placeholder || '';
+      const isTall = container.dataset.tall === '1';
+
+      const row = document.createElement('div');
+      row.className = 'voice-input-row';
+
+      const el = document.createElement(type === 'textarea' ? 'textarea' : 'input');
+      if (type === 'input') el.type = 'text';
+      if (isTall) el.classList.add('tall');
+      el.id = 'field_' + id;
+      el.placeholder = placeholder;
+      el.value = state[id] || '';
+      el.addEventListener('input', () => {
+        state[id] = el.value;
+        saveState();
+      });
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mic-btn';
+      btn.innerHTML = '🎤 語音輸入';
+      btn.addEventListener('click', () => toggleDictation(el, btn, id));
+
+      row.appendChild(el);
+      row.appendChild(btn);
+      container.appendChild(row);
+
+      if (type === 'textarea') {
+        const pbar = document.createElement('div');
+        pbar.className = 'punct-bar';
+        pbar.innerHTML = '<span>快速標點：</span>';
+        ['，', '。', '、', '？', '！', '「」'].forEach(p => {
+          const pb = document.createElement('button');
+          pb.type = 'button';
+          pb.className = 'punct-btn';
+          pb.textContent = p;
+          pb.onclick = () => {
+            insertAtCursor(el, p);
+            state[id] = el.value;
+            saveState();
+          };
+          pbar.appendChild(pb);
+        });
+        const clr = document.createElement('button');
+        clr.type = 'button';
+        clr.className = 'punct-btn';
+        clr.style.marginLeft = 'auto';
+        clr.textContent = '清除';
+        clr.onclick = () => {
+          if (!el.value || confirm('確定要清除這一格的內容嗎？')) {
+            el.value = '';
+            state[id] = '';
+            saveState();
+          }
+        };
+        pbar.appendChild(clr);
+        container.appendChild(pbar);
+      }
+    });
+  }
+
+  function insertAtCursor(el, text) {
+    const start = el.selectionStart || el.value.length;
+    const end = el.selectionEnd || el.value.length;
+    el.value = el.value.slice(0, start) + text + el.value.slice(end);
+    el.focus();
+    const pos = start + (text === '「」' ? 1 : text.length);
+    el.setSelectionRange(pos, pos);
+  }
+
+  function stopDictation() {
+    if (activeRec) {
+      try { activeRec.stop(); } catch {}
+    }
+    if (activeBtn) {
+      activeBtn.classList.remove('recording');
+      activeBtn.innerHTML = '🎤 語音輸入';
+    }
+    document.getElementById('speechToast').classList.remove('show');
+    activeRec = null;
+    activeBtn = null;
+    activeEl = null;
+  }
+
+  function toggleDictation(el, btn, id) {
+    if (!SpeechRec) {
+      alert('目前瀏覽器不支援網頁語音辨識。\n\n請將本網頁下載後，使用 Google Chrome 或 Microsoft Edge 開啟即可使用 🎤 中文語音輸入！');
+      return;
+    }
+    if (activeBtn === btn) {
+      stopDictation();
+      return;
+    }
+    stopDictation();
+
+    const rec = new SpeechRec();
+    rec.lang = 'zh-TW';
+    rec.continuous = true;
+    rec.interimResults = true;
+
+    activeRec = rec;
+    activeBtn = btn;
+    activeEl = el;
+
+    btn.classList.add('recording');
+    btn.innerHTML = '⏹ 停止收音';
+    const toast = document.getElementById('speechToast');
+    const interimBox = document.getElementById('speechInterim');
+    interimBox.textContent = '正在聆聽（繁體中文），請直接說出答案...';
+    toast.classList.add('show');
+
+    rec.onresult = (event) => {
+      let interim = '';
+      let finalChunk = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalChunk += transcript;
+        } else {
+          interim += transcript;
+        }
+      }
+      if (finalChunk) {
+        const sep = el.value && !/[，。、？！\s]$/.test(el.value) ? '' : '';
+        el.value = el.value + sep + finalChunk;
+        state[id] = el.value;
+        saveState();
+      }
+      interimBox.textContent = interim ? ('辨識中：' + interim) : '已輸入！可繼續說話，或點「停止收音」結束。';
+    };
+
+    rec.onerror = (e) => {
+      if (e.error === 'not-allowed') {
+        alert('請允許瀏覽器使用麥克風權限，才能進行語音輸入。');
+      }
+      stopDictation();
+    };
+    rec.onend = () => {
+      if (activeBtn === btn) stopDictation();
+    };
+
+    try { rec.start(); } catch { stopDictation(); }
+  }
+
+  // Text-to-Speech (Read Aloud)
+  function speakText(elementId, rate = 0.9) {
+    if (!('speechSynthesis' in window)) {
+      alert('此瀏覽器不支援語音朗讀。');
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const txt = document.getElementById(elementId).innerText;
+    const u = new SpeechSynthesisUtterance(txt);
+    u.lang = 'zh-TW';
+    u.rate = rate;
+    window.speechSynthesis.speak(u);
+  }
+  function stopSpeak() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  }
+
+  // Toggle visual hints
+  function toggleHints(boxId, btn) {
+    const box = document.getElementById(boxId);
+    const on = box.classList.toggle('show-hints');
+    btn.textContent = on ? '🙈 關閉提示' : '🔍 開啟視覺線索提示';
+  }
+
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      stopDictation();
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  });
+
+  // Lesson 4 Chips
+  function initChips() {
+    document.querySelectorAll('#topicChips .chip').forEach(ch => {
+      if (state['l4_topic_custom'] === ch.dataset.val) ch.classList.add('selected');
+      ch.addEventListener('click', () => {
+        document.querySelectorAll('#topicChips .chip').forEach(c => c.classList.remove('selected'));
+        ch.classList.add('selected');
+        const input = document.getElementById('field_l4_topic_custom');
+        if (ch.dataset.val !== '其他自訂難忘的事') {
+          input.value = ch.dataset.val;
+          state['l4_topic_custom'] = input.value;
+          saveState();
+        } else {
+          input.focus();
+        }
+      });
+    });
+
+    document.querySelectorAll('#sensoryChips .chip').forEach(ch => {
+      const current = (state['l4_chosen_senses'] || '').split('、').filter(Boolean);
+      if (current.includes(ch.dataset.sense)) ch.classList.add('selected');
+      ch.addEventListener('click', () => {
+        ch.classList.toggle('selected');
+        const selected = Array.from(document.querySelectorAll('#sensoryChips .chip.selected')).map(c => c.dataset.sense);
+        const input = document.getElementById('field_l4_chosen_senses');
+        input.value = selected.join('、');
+        state['l4_chosen_senses'] = input.value;
+        saveState();
+      });
+    });
+  }
+
+  function mergeLesson4() {
+    const c = (document.getElementById('field_l4_cause').value || '').trim();
+    const p = (document.getElementById('field_l4_process').value || '').trim();
+    const out = document.getElementById('field_l4_final_para');
+    if (!c && !p) {
+      alert('請先在步驟三填寫或語音說出「起因」與「經過」喔！');
+      return;
+    }
+    out.value = [c, p].filter(Boolean).join('\n');
+    state['l4_final_para'] = out.value;
+    saveState();
+  }
+
+  // Teacher Score Inputs
+  function initScoreInputs() {
+    document.querySelectorAll('[data-score]').forEach(el => {
+      const key = el.dataset.score;
+      if (state[key] !== undefined) el.value = state[key];
+      el.addEventListener('input', () => {
+        state[key] = el.value;
+        saveState();
+      });
+    });
+  }
+
+  function pctToLevel(pctStr) {
+    if (pctStr === '' || pctStr === undefined || pctStr === null) return null;
+    const n = Number(pctStr);
+    if (Number.isNaN(n)) return null;
+    if (n >= 91) return 5;
+    if (n >= 81) return 4;
+    if (n >= 71) return 3;
+    if (n >= 60) return 2;
+    return 1;
+  }
+
+  function renderSummaryTable() {
+    const tbody = document.getElementById('summaryTableBody');
+    tbody.innerHTML = '';
+    GOALS.forEach(g => {
+      const fp = state[g.formKey];
+      const sp = state[g.sumKey];
+      const fl = pctToLevel(fp);
+      const sl = pctToLevel(sp);
+
+      let statusHtml = '<span class="badge b-amber">待評量</span>';
+      if (sl !== null) {
+        statusHtml = sl >= 4
+          ? '<span class="badge b-green">○ 已達標</span>'
+          : '<span class="badge b-rose">待補強 (' + sp + '%)</span>';
+      } else if (fl !== null) {
+        statusHtml = '<span class="badge b-blue">形成性完成</span>';
+      }
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><strong>${g.id}</strong></td>
+        <td>${g.name}</td>
+        <td>${g.lessons}</td>
+        <td>${fl !== null ? fp + '%（等級 ' + fl + '）' : '—'}</td>
+        <td>${sl !== null ? sp + '%（等級 ' + sl + '）' : '—'}</td>
+        <td>${statusHtml}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // Export Report for Teacher
+  function copyFullReport() {
+    const lines = [];
+    lines.push('【九歐｜115上 IEP 三週六堂補齊評量紀錄報告】');
+    lines.push('匯出時間：' + new Date().toLocaleString('zh-TW'));
+    lines.push('');
+    lines.push('=== 一、7 項目標評量進度 ===');
+    GOALS.forEach(g => {
+      const fp = state[g.formKey]; const fl = pctToLevel(fp);
+      const sp = state[g.sumKey]; const sl = pctToLevel(sp);
+      const status = sl !== null ? (sl >= 4 ? '○ 通過' : '待補強') : (fl !== null ? '形成性已評' : '未評');
+      lines.push(`- 目標 ${g.id}：形成性=${fl !== null ? fp + '%(等級' + fl + ')' : '無'}｜總結性=${sl !== null ? sp + '%(等級' + sl + ')' : '無'}｜狀態：${status}`);
+    });
+    lines.push('');
+    lines.push('=== 二、各堂學生作答摘要 ===');
+    const sections = [
+      ['第1堂（3-1/1-1 形成性）', ['l1_date', 'l1_six_time', 'l1_six_place', 'l1_six_who', 'l1_six_cause', 'l1_six_process', 'l1_six_result', 'l1_emo1_word', 'l1_emo1_desc', 'l1_emo2_word', 'l1_emo2_desc', 'l1_emo3_word', 'l1_emo3_desc', 'l1_teacher_note']],
+      ['第2堂（3-1/1-1 總結性）', ['l2_date', 'l2_six_time', 'l2_six_place', 'l2_six_who', 'l2_six_cause', 'l2_six_process', 'l2_six_result', 'l2_emo1_word', 'l2_emo1_desc', 'l2_emo2_word', 'l2_emo2_desc', 'l2_emo3_word', 'l2_emo3_desc', 'l2_teacher_note']],
+      ['第3堂（2-1/2-2 語法）', ['l3_date', 'l3_svo_1', 'l3_svo_2', 'l3_svo_3', 'l3_svo_4', 'l3_svo_5', 'l3_comb_1', 'l3_comb_2', 'l3_comb_3', 'l3_comb_4', 'l3_comb_5', 'l3_teacher_note']],
+      ['第4堂（3-2 難忘的事）', ['l4_date', 'l4_topic_custom', 'l4_chosen_senses', 'l4_final_para', 'l4_teacher_note']],
+      ['第5堂（1-2/3-3 手機議題）', ['l5_date', 'l5_pro', 'l5_con', 'l5_opinion', 'l5_teacher_note']],
+      ['第6堂（1-2/3-3 AI議題）', ['l6_date', 'l6_pro', 'l6_con', 'l6_opinion', 'l6_teacher_note']]
+    ];
+    sections.forEach(([title, keys]) => {
+      const filled = keys.filter(k => (state[k] || '').toString().trim() !== '');
+      if (filled.length) {
+        lines.push(`\n[${title}]`);
+        filled.forEach(k => lines.push(`  ${k}: ${state[k]}`));
+      }
+    });
+
+    const text = lines.join('\n');
+    navigator.clipboard.writeText(text).then(() => {
+      alert('已複製完整作答與評量報告！可直接貼上到教學紀錄或 Google 文件。');
+    }).catch(() => {
+      prompt('請手動複製以下內容：', text);
+    });
+  }
+
+  function exportJSON() {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '九歐_115上IEP六堂作答備份.json';
+    a.click();
+  }
+
+  function importJSON(evt) {
+    const file = evt.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        state = JSON.parse(reader.result);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        location.reload();
+      } catch {
+        alert('檔案格式不正確，無法匯入。');
+      }
+    };
+    reader.readAsText(file);
+  }
+
+  function clearAllData() {
+    if (confirm('確定要清除九歐全部的作答與分數紀錄嗎？建議先按「下載作答備份」。')) {
+      localStorage.removeItem(STORAGE_KEY);
+      location.reload();
+    }
+  }
+
+  // Initialize
+  initVoiceFields();
+  initChips();
+  initScoreInputs();
+  renderSummaryTable();
+</script>
+</body>
+</html>

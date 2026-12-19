@@ -1,0 +1,2793 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script id="tts-audio-shim" data-autoclick="1">
+/* 音效與中文唸讀穩定化：首次點擊才解鎖、Web Audio 合成音效、zh-TW 語音、唸新句前先 cancel() */
+(function () {
+  if (window.__ttsAudioShim) return;
+  window.__ttsAudioShim = true;
+  var autoClick = (document.currentScript && document.currentScript.getAttribute('data-autoclick')) === '1';
+  var unlocked = false, warmed = false, ctxs = [], pending = null, zhVoice = null;
+  var synth = window.speechSynthesis;
+  var AC0 = window.AudioContext || window.webkitAudioContext;
+
+  /* 追蹤所有 AudioContext，方便首次點擊時一併喚醒 */
+  if (AC0) {
+    var Wrapped = function (a, b) {
+      var c = new AC0(a, b);
+      ctxs.push(c);
+      if (unlocked) { try { c.resume(); } catch (e) {} }
+      return c;
+    };
+    Wrapped.prototype = AC0.prototype;
+    window.AudioContext = Wrapped;
+    window.webkitAudioContext = Wrapped;
+  }
+
+  function normLang(l) { return String(l || '').replace('_', '-').toLowerCase(); }
+  function pickVoice() {
+    if (!synth) return null;
+    var vs = synth.getVoices() || [];
+    zhVoice =
+      vs.find(function (v) { return normLang(v.lang) === 'zh-tw'; }) ||
+      vs.find(function (v) { return /zh-(hant|hk)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0 && !/zh-(cn|hans)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0; }) ||
+      null;
+    return zhVoice;
+  }
+
+  if (synth) {
+    pickVoice();
+    try { synth.addEventListener('voiceschanged', pickVoice); } catch (e) {}
+    var origSpeak = synth.speak.bind(synth);
+    var origCancel = synth.cancel.bind(synth);
+    synth.cancel = function () { clearTimeout(pending); pending = null; origCancel(); };
+    synth.speak = function (u) {
+      var hasText = u && String(u.text || '').trim();
+      if (!unlocked && hasText) return;              /* 尚未點擊：不自動發聲 */
+      clearTimeout(pending);
+      origCancel();                                   /* 每次唸新語詞前先中斷上一句 */
+      if (u) {
+        var l = normLang(u.lang);
+        if (!l || l.indexOf('zh') === 0) {
+          u.lang = 'zh-TW';
+          if (!zhVoice) pickVoice();
+          if (zhVoice) u.voice = zhVoice;
+        }
+      }
+      pending = setTimeout(function () { pending = null; try { origSpeak(u); } catch (e) {} }, 60);
+    };
+  }
+
+  /* Web Audio 即時合成音效 */
+  var sfxCtx = null;
+  function getCtx() {
+    if (!AC0) return null;
+    if (!sfxCtx) { try { sfxCtx = new window.AudioContext(); } catch (e) { return null; } }
+    if (sfxCtx.state === 'suspended') { try { sfxCtx.resume(); } catch (e) {} }
+    return sfxCtx;
+  }
+  function tone(freq, start, dur, type, vol) {
+    var c = getCtx(); if (!c || !unlocked) return;
+    var t = c.currentTime + start, o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  window.SFX = {
+    correct: function () { tone(659.25, 0, 0.12, 'triangle'); tone(987.77, 0.11, 0.26, 'triangle'); },
+    wrong: function () { tone(220, 0, 0.16, 'sawtooth', 0.07); tone(164.81, 0.14, 0.24, 'sawtooth', 0.07); },
+    click: function () { tone(740, 0, 0.05, 'sine', 0.06); }
+  };
+
+  /* 首次點擊：喚醒 AudioContext + 預熱語音引擎 */
+  function onGesture(e) {
+    unlocked = true;
+    ctxs.forEach(function (c) { if (c.state !== 'running') { try { c.resume(); } catch (x) {} } });
+    var c = getCtx();
+    if (c && !warmed && e.type !== 'pointerdown') {
+      try {
+        var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+        s.buffer = b; s.connect(c.destination); s.start(0);
+      } catch (x) {}
+    }
+    if (synth && !warmed && e.type !== 'pointerdown') {
+      warmed = true;
+      try {
+        var w = new SpeechSynthesisUtterance(' ');
+        w.volume = 0; w.lang = 'zh-TW';
+        if (!zhVoice) pickVoice();
+        if (zhVoice) w.voice = zhVoice;
+        origSpeak(w);
+      } catch (x) {}
+    }
+    if (warmed) {
+      ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) { window.removeEventListener(n, onGesture, true); });
+    }
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) {
+    window.addEventListener(n, onGesture, { capture: true, passive: true });
+  });
+
+  if (autoClick) {
+    window.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest && e.target.closest('button,[role="button"],.btn,[onclick]');
+      if (t && !t.disabled) window.SFX.click();
+    }, true);
+  }
+})();
+</script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>三吳｜115-1 IEP 五堂課互動教學與評量網頁</title>
+  <style>
+    :root {
+      --bg: #f6fbff;
+      --surface: #ffffff;
+      --surface-soft: #eef7ff;
+      --surface-warm: #fff8ed;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --border: #d5e6f5;
+      --primary: #0ea5e9;
+      --primary-dark: #0284c7;
+      --orange: #f97316;
+      --orange-soft: #ffedd5;
+      --green: #16a34a;
+      --green-soft: #dcfce7;
+      --yellow: #d97706;
+      --yellow-soft: #fef3c7;
+      --red: #dc2626;
+      --red-soft: #fee2e2;
+      --purple: #7c3aed;
+      --purple-soft: #ede9fe;
+      --radius: 20px;
+      --shadow: 0 8px 24px rgba(14, 116, 144, 0.08);
+      --font-scale: 1;
+    }
+
+    body.font-xl { --font-scale: 1.18; }
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "PingFang TC", sans-serif;
+      background: radial-gradient(circle at top right, #dbeafe 0%, transparent 38%),
+                  radial-gradient(circle at bottom left, #fef3c7 0%, transparent 40%),
+                  var(--bg);
+      color: var(--ink);
+      font-size: calc(17px * var(--font-scale));
+      line-height: 1.65;
+      min-height: 100vh;
+    }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(246, 251, 255, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 2px solid var(--border);
+      padding: 10px 16px;
+    }
+    .topbar-inner {
+      max-width: 1160px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.08em;
+      color: #0c4a6e;
+    }
+    .brand-badge {
+      background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+      color: #fff;
+      width: 40px;
+      height: 40px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 21px;
+      box-shadow: 0 4px 10px rgba(14, 165, 233, 0.35);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+    .pill-btn {
+      border: 2px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.84em;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .pill-btn:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .pill-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .star-counter {
+      background: var(--yellow-soft);
+      border: 2px solid #fbbf24;
+      color: #92400e;
+      padding: 5px 13px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.88em;
+    }
+
+    /* Main container */
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 18px 16px 84px;
+    }
+
+    /* 5 Lesson tabs */
+    .lesson-tabs {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 900px) {
+      .lesson-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .lesson-tab {
+      border: 2px solid var(--border);
+      background: var(--surface);
+      border-radius: 18px;
+      padding: 11px 12px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+    }
+    .lesson-tab:hover { border-color: var(--primary); transform: translateY(-2px); }
+    .lesson-tab.active {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      border-color: #0284c7;
+      color: #fff;
+      box-shadow: 0 8px 18px rgba(14, 165, 233, 0.3);
+    }
+    .lt-num {
+      font-size: 0.76em;
+      font-weight: 800;
+      opacity: 0.88;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 4px;
+    }
+    .lt-badge {
+      font-size: 0.85em;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.25);
+    }
+    .lesson-tab:not(.active) .lt-badge {
+      background: var(--surface-soft);
+      color: #0369a1;
+    }
+    .lt-title {
+      font-weight: 800;
+      font-size: 0.94em;
+      margin-top: 3px;
+      line-height: 1.3;
+    }
+    .lt-goal {
+      font-size: 0.74em;
+      margin-top: 4px;
+      opacity: 0.88;
+    }
+
+    /* Hero banner */
+    .hero {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .hero h1 {
+      margin: 0 0 6px;
+      font-size: 1.35em;
+      color: #0c4a6e;
+    }
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      font-size: 0.82em;
+    }
+    .tag {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: #0369a1;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .tag.warm { background: var(--orange-soft); border-color: #fdba74; color: #9a3412; }
+    .tag.green { background: var(--green-soft); border-color: #86efac; color: #166534; }
+
+    /* Teacher Panel */
+    .teacher-panel {
+      background: #f8fafc;
+      border: 2px dashed #94a3b8;
+      border-radius: 16px;
+      padding: 13px 16px;
+      margin-bottom: 14px;
+      font-size: 0.88em;
+    }
+    .teacher-panel.hidden { display: none; }
+    .flow-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .flow-chip {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 0.9em;
+    }
+    .flow-chip strong { color: #0f172a; display: block; }
+
+    /* Stage Nav */
+    .stage-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .stage-btn {
+      flex: 1 1 160px;
+      border: 2px solid var(--border);
+      background: var(--surface);
+      padding: 10px 12px;
+      border-radius: 15px;
+      font-weight: 800;
+      font-size: 0.88em;
+      cursor: pointer;
+      color: var(--ink);
+      transition: all 0.15s ease;
+    }
+    .stage-btn:hover { border-color: var(--primary); }
+    .stage-btn.active {
+      background: var(--orange);
+      border-color: var(--orange);
+      color: #fff;
+      box-shadow: 0 5px 14px rgba(249, 115, 22, 0.28);
+    }
+
+    /* Cards & Common Buttons */
+    .card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 1.2em;
+      color: #0c4a6e;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .sub-tip {
+      margin: 0 0 14px;
+      font-size: 0.88em;
+      color: var(--muted);
+    }
+    .action-btn {
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 12px;
+      font-weight: 800;
+      font-size: 0.9em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .action-btn:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    .action-btn.orange { background: var(--orange); }
+    .action-btn.orange:hover { background: #ea580c; }
+    .action-btn.green { background: var(--green); }
+    .action-btn.green:hover { background: #15803d; }
+    .action-btn.soft {
+      background: var(--surface-soft);
+      color: #0369a1;
+      border: 2px solid var(--border);
+    }
+    .action-btn.soft:hover { background: #dbeafe; }
+
+    .speak-btn {
+      border: 2px solid #bae6fd;
+      background: #f0f9ff;
+      color: #0369a1;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.84em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .speak-btn:hover { background: #e0f2fe; border-color: var(--primary); }
+
+    /* Mouth diagram & Mic Airflow Meter */
+    .warmup-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .diagram-box {
+      background: var(--surface-warm);
+      border: 2px solid #fed7aa;
+      border-radius: 16px;
+      padding: 14px;
+    }
+    .diagram-box svg {
+      width: 100%;
+      max-height: 190px;
+      display: block;
+      margin: 6px auto 10px;
+      border-radius: 12px;
+      background: #fff;
+      border: 1px solid #fed7aa;
+    }
+    .cue-steps {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 0.9em;
+    }
+    .cue-steps li { margin-bottom: 4px; }
+
+    .mic-box {
+      background: linear-gradient(135deg, #f0f9ff, #ecfeff);
+      border: 2px solid #7dd3fc;
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .airflow-stage {
+      background: #fff;
+      border: 2px solid #bae6fd;
+      border-radius: 14px;
+      padding: 14px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .feather-icon {
+      font-size: 46px;
+      display: inline-block;
+      transition: transform 0.12s ease;
+    }
+    .meter-track {
+      height: 22px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+      margin: 10px 0 6px;
+    }
+    .meter-zone-good {
+      position: absolute;
+      left: 16%;
+      width: 48%;
+      top: 0;
+      bottom: 0;
+      background: rgba(22, 163, 74, 0.22);
+      border-left: 2px dashed #16a34a;
+      border-right: 2px dashed #16a34a;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #38bdf8, #22c55e);
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+    .meter-fill.too-loud { background: linear-gradient(90deg, #f97316, #dc2626); }
+    .mic-status {
+      font-weight: 800;
+      font-size: 0.9em;
+      color: #0369a1;
+      min-height: 26px;
+    }
+
+    /* Live Analytics Banner */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 10px;
+      background: #f8fafc;
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    .stat-pill {
+      background: #fff;
+      border: 1px solid #e2e8f0;
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: center;
+    }
+    .stat-pill .st-label { font-size: 0.76em; color: var(--muted); font-weight: 700; }
+    .stat-pill .st-val { font-size: 1.25em; font-weight: 900; color: #0c4a6e; }
+    .stat-pill.good .st-val { color: var(--green); }
+    .stat-pill.warn .st-val { color: var(--yellow); }
+    .stat-pill.bad .st-val { color: var(--red); }
+
+    /* Syllable Matrix (for /x/ breakdown) */
+    .syl-matrix {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .syl-chip {
+      border: 2px solid var(--border);
+      background: #fff;
+      border-radius: 12px;
+      padding: 6px 11px;
+      font-size: 0.84em;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .syl-chip.solid { background: var(--green-soft); border-color: #86efac; color: #166534; }
+    .syl-chip.cued { background: var(--yellow-soft); border-color: #fcd34d; color: #92400e; }
+    .syl-chip.work { background: var(--red-soft); border-color: #fca5a5; color: #991b1b; }
+
+    /* Word Cards Grid */
+    .group-title {
+      font-size: 0.98em;
+      font-weight: 800;
+      color: #0369a1;
+      background: var(--surface-soft);
+      border-left: 5px solid var(--primary);
+      padding: 6px 12px;
+      border-radius: 8px;
+      margin: 14px 0 10px;
+    }
+    .word-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(235px, 1fr));
+      gap: 12px;
+    }
+    .word-card {
+      border: 2px solid var(--border);
+      background: #fff;
+      border-radius: 16px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      transition: all 0.15s ease;
+    }
+    .word-card.st-ind { border-color: #4ade80; background: #f0fdf4; }
+    .word-card.st-cue { border-color: #fbbf24; background: #fffbeb; }
+    .word-card.st-sub { border-color: #f87171; background: #fef2f2; }
+
+    .wc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+    .wc-emoji { font-size: 32px; line-height: 1; }
+    .wc-word {
+      font-size: 1.4em;
+      font-weight: 900;
+      letter-spacing: 1px;
+      color: var(--ink);
+    }
+    .wc-hl { color: #ea580c; text-decoration: underline wavy #fb923c 2px; text-underline-offset: 4px; }
+    .wc-bpmf { font-size: 0.82em; color: #0369a1; font-weight: 700; }
+    .wc-tip { font-size: 0.78em; color: var(--muted); background: rgba(255,255,255,0.75); padding: 3px 8px; border-radius: 8px; }
+
+    .rate-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .rate-btn {
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      border-radius: 10px;
+      padding: 6px 4px;
+      font-size: 0.78em;
+      font-weight: 800;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .rate-btn:hover { transform: translateY(-1px); }
+    .rate-btn.sel-ind { background: var(--green); border-color: var(--green); color: #fff; }
+    .rate-btn.sel-cue { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+    .rate-btn.sel-sub { background: var(--red); border-color: var(--red); color: #fff; }
+
+    /* Minimal Pair Listening Game */
+    .pair-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 12px;
+    }
+    .pair-card {
+      border: 2px solid var(--border);
+      background: #fff;
+      border-radius: 16px;
+      padding: 13px;
+    }
+    .pair-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 6px;
+    }
+    .pair-opts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .pair-opt {
+      border: 2px solid var(--border);
+      background: #f8fafc;
+      border-radius: 13px;
+      padding: 10px 8px;
+      cursor: pointer;
+      text-align: center;
+      font-weight: 800;
+      font-size: 1.05em;
+      transition: all 0.15s ease;
+    }
+    .pair-opt:hover { border-color: var(--primary); background: #eff6ff; }
+    .pair-opt.correct { background: var(--green-soft); border-color: var(--green); color: #166534; }
+    .pair-opt.wrong { background: var(--red-soft); border-color: var(--red); color: #991b1b; }
+    .pair-opt small { display: block; font-size: 0.72em; color: var(--muted); font-weight: 700; margin-top: 2px; }
+
+    /* Typing Box */
+    .typing-card {
+      border: 2px solid #86efac;
+      background: #f0fdf4;
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .typing-chars {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 10px 0;
+    }
+    .t-char {
+      min-width: 38px;
+      height: 44px;
+      padding: 0 8px;
+      border-radius: 10px;
+      border: 2px solid #cbd5e1;
+      background: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 1.2em;
+      font-weight: 900;
+    }
+    .t-char.ok { background: var(--green-soft); border-color: var(--green); color: #166534; }
+    .t-char.err { background: var(--red-soft); border-color: var(--red); color: #991b1b; }
+    .free-input {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 2px solid #94a3b8;
+      font-size: 1.05em;
+      font-family: inherit;
+    }
+    .free-input:focus { outline: none; border-color: var(--primary); }
+
+    /* Sentence cards */
+    .sent-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 12px;
+    }
+    .sent-card {
+      border: 2px solid var(--border);
+      background: #fff;
+      border-radius: 16px;
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sent-card.st-ind { border-color: #4ade80; background: #f0fdf4; }
+    .sent-card.st-cue { border-color: #fbbf24; background: #fffbeb; }
+    .sent-card.st-sub { border-color: #f87171; background: #fef2f2; }
+    .sent-text { font-size: 1.25em; font-weight: 900; letter-spacing: 1px; }
+    .sent-bpmf { font-size: 0.8em; color: #0369a1; font-weight: 700; }
+
+    /* Scenario Memory Mission */
+    .scene-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .mission-box {
+      border: 2px solid #c4b5fd;
+      background: #faf5ff;
+      border-radius: 18px;
+      padding: 16px;
+    }
+    .item-shelf {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .shelf-item {
+      border: 2px solid var(--border);
+      background: #fff;
+      border-radius: 14px;
+      padding: 10px 6px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 800;
+      transition: all 0.15s ease;
+    }
+    .shelf-item:hover { border-color: var(--purple); transform: translateY(-2px); }
+    .shelf-item.picked { background: var(--purple-soft); border-color: var(--purple); color: #5b21b6; }
+    .shelf-item.picked-ok { background: var(--green-soft); border-color: var(--green); color: #166534; }
+    .shelf-item.picked-err { background: var(--red-soft); border-color: var(--red); color: #991b1b; }
+    .shelf-item .si-em { font-size: 30px; display: block; margin-bottom: 3px; }
+    .quote-frame {
+      background: #fff;
+      border: 2px dashed #a78bfa;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 1.1em;
+      font-weight: 800;
+      color: #4c1d95;
+      margin-top: 10px;
+    }
+
+    /* IEP Rubric & Export */
+    .iep-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88em;
+      margin-top: 8px;
+    }
+    .iep-table th, .iep-table td {
+      border: 1.5px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+      vertical-align: middle;
+    }
+    .iep-table th { background: var(--surface-soft); color: #0c4a6e; }
+    .score-chip {
+      border: 1.5px solid #cbd5e1;
+      background: #fff;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-weight: 800;
+      font-size: 0.88em;
+      cursor: pointer;
+      margin: 2px;
+    }
+    .score-chip.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .score-chip.dec-pass.active { background: var(--green); border-color: var(--green); }
+    .score-chip.dec-cont.active { background: var(--orange); border-color: var(--orange); }
+    .score-chip.dec-adj.active { background: var(--purple); border-color: var(--purple); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 80;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      border-radius: 20px;
+      max-width: 860px;
+      width: 100%;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.25);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.9em;
+      z-index: 99;
+      opacity: 0;
+      transition: all 0.25s ease;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.25);
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">🎙️</div>
+        <div>三吳｜115-1 五堂課互動教學與評量</div>
+      </div>
+      <div class="controls">
+        <button id="btnSlowSpeech" class="pill-btn" onclick="toggleSlowSpeech()">🐢 慢速清晰：關</button>
+        <button id="btnFontSize" class="pill-btn" onclick="toggleFontSize()">🔎 大字</button>
+        <button id="btnTeacherMode" class="pill-btn active" onclick="toggleTeacherMode()">👩‍🏫 教師指引：開</button>
+        <button id="btnTimer" class="pill-btn" onclick="toggleTimer()" title="點擊開始/暫停，雙擊重設40:00">⏱️ 40:00</button>
+        <button class="pill-btn" onclick="openSummaryModal()">📊 IEP 總表</button>
+        <div id="starCounter" class="star-counter">⭐ 0 顆星星</div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav id="lessonTabs" class="lesson-tabs"></nav>
+    <section id="heroBanner" class="hero"></section>
+    <section id="teacherPanel" class="teacher-panel"></section>
+    <nav id="stageNav" class="stage-nav"></nav>
+    <section id="stageContent"></section>
+  </main>
+
+  <div id="summaryModal" class="modal-backdrop" onclick="if(event.target===this) closeSummaryModal()">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;">
+        <h2 style="margin:0;color:#0c4a6e;">📊 三吳 115-1 IEP 調整後目標（1-1～1-6）即時總覽</h2>
+        <button class="pill-btn" onclick="closeSummaryModal()">✖ 關閉</button>
+      </div>
+      <div id="summaryModalBody"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+// 三吳｜115-1 調整後 IEP 目標 × 剩下五堂課教學與評量資料
+// 課程日期：每週二（12/15、12/22、12/29、1/5、1/12），每節 40 分鐘
+
+const IEP_GOALS = [
+  {
+    code: "1-1",
+    short: "/ㄈ/ 語詞構音",
+    std: "4（81–90%）",
+    method: "E 實作",
+    support: "V 視覺提示",
+    desc: "在鏡像視覺與「微收下巴、上齒輕觸下唇」口型提示下，看見含唇齒擦音 /ㄈ/ 之目標語詞時，能發出穩定摩擦氣流音，不再閉唇代償為 /ㄅ/。",
+    prevLogs: "9/22(2分)、10/13(約70%，2分)"
+  },
+  {
+    code: "1-2",
+    short: "/ㄒ/ 結合韻語詞",
+    std: "4（81–90%）",
+    method: "E 實作",
+    support: "O 口頭提示",
+    desc: "以「輕柔吹氣／像說悄悄話」氣流引導策略，看見含舌面擦音 /ㄒ/ 之結合韻語詞（涵蓋 ㄒㄩ、ㄒㄧㄚ、ㄒㄧㄡ、ㄒㄧㄤ 及進階 ㄒㄧㄠ、ㄒㄧㄝ、ㄒㄧㄥ、ㄒㄧ、ㄒㄧㄣ）時，能維持持續氣流摩擦，減少代償為 /ㄐ/。",
+    prevLogs: "10/20(1分)、11/24(2分)、12/01(獨立69%/提示97%，5分)"
+  },
+  {
+    code: "1-3",
+    short: "ㄅ/ㄉ 聽辨＋注音打字",
+    std: "4（81–90%）",
+    method: "E 實作",
+    support: "V 視覺提示",
+    desc: "能透過聽覺與視覺口型對比，區辨易混淆音「ㄅ／ㄉ」最小對比詞彙，並能正確運用注音輸入法拼打含目標音（ㄉ、ㄒ）之生活語詞。",
+    prevLogs: "10/13(ㄅ/ㄉ混淆，1分)、10/27(ㄉ打字獨立，3分)"
+  },
+  {
+    code: "1-4",
+    short: "/ㄈ/ 4–6字短句類化",
+    std: "4（81–90%）",
+    method: "E 實作",
+    support: "O 口頭提示",
+    desc: "能自我監控唇齒動作，於口語提示漸次褪除下，穩定使用目標音（ㄈ）清晰朗讀與說出 4～6 字日常短句。",
+    prevLogs: "11/10(嘴型略鬆散需提示，2分)"
+  },
+  {
+    code: "1-5",
+    short: "/ㄒ/ 4–6字短句類化",
+    std: "4（81–90%）",
+    method: "E 實作",
+    support: "O 口頭提示",
+    desc: "能自我監控並維持「輕柔吹氣」策略，於口語提示漸次褪除下，將目標音（ㄒ）類化至 4～6 字日常短句，減少塞擦化代償。",
+    prevLogs: "11/10(語流通順偶模糊，3分)、11/17(句型融入，3分)"
+  },
+  {
+    code: "1-6",
+    short: "生活語用問答＋2–3項記憶",
+    std: "4（81–90%）",
+    method: "B 問答",
+    support: "O 口頭提示",
+    desc: "能於生活情境（超市購物、餐廳點餐、參觀對話）中，聽覺記憶並複述 2～3 項物品訊息，綜合運用目標音（ㄈ、ㄒ）完成功能性問答短句。",
+    prevLogs: "11/17(兩項穩定、三項待擴充，3分)"
+  }
+];
+
+const MOUTH_DIAGRAMS = {
+  f: {
+    title: "👄 唇齒擦音 /ㄈ/ 正確口型圖解",
+    cueList: [
+      "① 微收下巴，照鏡子看到「上面門牙」。",
+      "② 上排門牙輕輕碰到下嘴唇（不要把上下嘴唇閉緊變成 ㄅ！）。",
+      "③ 從牙齒和下唇的縫隙，穩穩吹出一陣風（ㄈ～～～）。"
+    ],
+    svg: `<svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="360" height="180" fill="#fffaf5"/>
+      <!-- Left: Correct /f/ -->
+      <rect x="12" y="12" width="160" height="156" rx="14" fill="#f0fdf4" stroke="#4ade80" stroke-width="2"/>
+      <text x="92" y="34" text-anchor="middle" font-size="14" font-weight="bold" fill="#166534">✅ 正確 /ㄈ/（咬下唇吹風）</text>
+      <!-- Upper lip & teeth -->
+      <path d="M46 72 Q92 52 138 72" fill="#fda4af" stroke="#e11d48" stroke-width="2"/>
+      <rect x="64" y="72" width="18" height="22" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+      <rect x="83" y="72" width="18" height="22" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+      <rect x="102" y="72" width="18" height="22" rx="4" fill="#ffffff" stroke="#94a3b8" stroke-width="2"/>
+      <!-- Lower lip touching upper teeth -->
+      <path d="M48 106 Q92 86 136 106 Q92 126 48 106 Z" fill="#fb7185" stroke="#e11d48" stroke-width="2"/>
+      <!-- Airflow arrows -->
+      <path d="M74 128 Q92 142 126 134" stroke="#0ea5e9" stroke-width="3" fill="none" stroke-dasharray="5,4"/>
+      <polygon points="124,129 135,134 125,139" fill="#0ea5e9"/>
+      <text x="92" y="156" text-anchor="middle" font-size="12" font-weight="bold" fill="#0369a1">💨 上牙輕碰下唇・持續吹風</text>
+
+      <!-- Right: Wrong /b/ -->
+      <rect x="188" y="12" width="160" height="156" rx="14" fill="#fef2f2" stroke="#fca5a5" stroke-width="2"/>
+      <text x="268" y="34" text-anchor="middle" font-size="14" font-weight="bold" fill="#991b1b">❌ 容易錯成 /ㄅ/（緊閉雙唇）</text>
+      <path d="M222 86 Q268 62 314 86 Q268 96 222 86 Z" fill="#fda4af" stroke="#e11d48" stroke-width="2"/>
+      <path d="M222 92 Q268 88 314 92 Q268 118 222 92 Z" fill="#fb7185" stroke="#e11d48" stroke-width="2"/>
+      <line x1="220" y1="89" x2="316" y2="89" stroke="#991b1b" stroke-width="3"/>
+      <text x="268" y="138" text-anchor="middle" font-size="12" font-weight="bold" fill="#b91c1c">⛔ 門牙藏起來・氣流被堵住</text>
+      <text x="268" y="156" text-anchor="middle" font-size="11" fill="#7f1d1d">口訣：微收下巴、看見牙齒！</text>
+    </svg>`
+  },
+  x: {
+    title: "🌬️ 舌面擦音 /ㄒ/「悄悄話」氣流圖解",
+    cueList: [
+      "① 嘴角微笑拉平，舌頭中間「放輕鬆」留出一條小風道。",
+      "② 像「說悄悄話」一樣小力吹氣，絕對不要用力把舌頭頂死上顎！",
+      "③ 卡住時先用「ㄒㄩ（吹口哨圓唇）」暖身，再順勢滑向目標詞。"
+    ],
+    svg: `<svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="360" height="180" fill="#f0f9ff"/>
+      <!-- Correct /x/ -->
+      <rect x="12" y="12" width="160" height="156" rx="14" fill="#f0fdf4" stroke="#4ade80" stroke-width="2"/>
+      <text x="92" y="34" text-anchor="middle" font-size="14" font-weight="bold" fill="#166534">✅ 正確 /ㄒ/（留縫輕吹）</text>
+      <!-- Palate -->
+      <path d="M34 84 Q92 48 150 76" stroke="#94a3b8" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <!-- Relaxed Tongue leaving gap -->
+      <path d="M36 122 Q92 78 144 114 Q100 132 36 122 Z" fill="#fb7185" stroke="#e11d48" stroke-width="2"/>
+      <!-- Smooth gentle airflow -->
+      <path d="M56 80 Q95 66 146 86" stroke="#0ea5e9" stroke-width="3.5" fill="none" stroke-dasharray="6,3"/>
+      <polygon points="143,80 155,88 142,91" fill="#0ea5e9"/>
+      <text x="92" y="148" text-anchor="middle" font-size="12" font-weight="bold" fill="#0369a1">🪶 舌面放鬆・輕輕吹出悄悄話</text>
+
+      <!-- Wrong /j/ -->
+      <rect x="188" y="12" width="160" height="156" rx="14" fill="#fef2f2" stroke="#fca5a5" stroke-width="2"/>
+      <text x="268" y="34" text-anchor="middle" font-size="14" font-weight="bold" fill="#991b1b">❌ 代償成 /ㄐ/（用力貼死）</text>
+      <path d="M210 84 Q268 48 326 76" stroke="#94a3b8" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <!-- Tense tongue hitting palate -->
+      <path d="M212 122 Q268 58 320 114 Q276 132 212 122 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
+      <circle cx="268" cy="68" r="9" fill="#fef08a" stroke="#dc2626" stroke-width="2"/>
+      <text x="268" y="72" text-anchor="middle" font-size="11" font-weight="bold" fill="#dc2626">!</text>
+      <text x="268" y="148" text-anchor="middle" font-size="12" font-weight="bold" fill="#b91c1c">💥 太用力頂死上顎・氣流斷掉</text>
+    </svg>`
+  },
+  bd: {
+    title: "👀 「ㄅ vs ㄉ」視覺口型對比圖解",
+    cueList: [
+      "① /ㄅ/ 是「雙唇小幫手」：上下嘴唇先閉緊再打開（包子、爸爸）。",
+      "② /ㄉ/ 是「舌尖小幫手」：嘴唇微微張開，舌頭尖尖點一下上門牙後面（刀子、大大）。",
+      "③ 純聽容易混淆時，先看口型確認「閉嘴巴(ㄅ) vs 動舌尖(ㄉ)」，再挑戰純聽覺！"
+    ],
+    svg: `<svg viewBox="0 0 360 180" xmlns="http://www.w3.org/2000/svg">
+      <rect width="360" height="180" fill="#fffbeb"/>
+      <!-- /b/ -->
+      <rect x="12" y="12" width="160" height="156" rx="14" fill="#eff6ff" stroke="#60a5fa" stroke-width="2"/>
+      <text x="92" y="34" text-anchor="middle" font-size="15" font-weight="bold" fill="#1d4ed8">ㄅ（雙唇閉合爆破）</text>
+      <ellipse cx="92" cy="88" rx="44" ry="18" fill="#fda4af" stroke="#e11d48" stroke-width="2.5"/>
+      <line x1="48" y1="88" x2="136" y2="88" stroke="#9f1239" stroke-width="3.5"/>
+      <text x="92" y="132" text-anchor="middle" font-size="13" font-weight="bold" fill="#1e40af">👄 嘴巴先抿起來再彈開</text>
+      <text x="92" y="152" text-anchor="middle" font-size="12" fill="#475569">例：包子、爸爸、白兔</text>
+
+      <!-- /d/ -->
+      <rect x="188" y="12" width="160" height="156" rx="14" fill="#f0fdf4" stroke="#4ade80" stroke-width="2"/>
+      <text x="268" y="34" text-anchor="middle" font-size="15" font-weight="bold" fill="#15803d">ㄉ（舌尖頂牙齦爆破）</text>
+      <path d="M224 80 Q268 58 312 80 Q268 118 224 80 Z" fill="#fee2e2" stroke="#e11d48" stroke-width="2.5"/>
+      <rect x="248" y="69" width="40" height="10" rx="3" fill="#fff" stroke="#94a3b8"/>
+      <path d="M242 104 Q268 74 294 104" fill="#fb7185" stroke="#be123c" stroke-width="2"/>
+      <circle cx="268" cy="80" r="5" fill="#16a34a"/>
+      <text x="268" y="132" text-anchor="middle" font-size="13" font-weight="bold" fill="#166534">👅 嘴微張・舌尖點牙齒後面</text>
+      <text x="268" y="152" text-anchor="middle" font-size="12" fill="#475569">例：刀子、大大、袋鼠</text>
+    </svg>`
+  }
+};
+
+const LESSONS = [
+  // ==================== LESSON 1 (12/15) ====================
+  {
+    id: 1,
+    date: "115/12/15（二）",
+    shortTitle: "唇齒音 /ㄈ/ 強勢回歸",
+    title: "第 1 堂｜唇齒音 /ㄈ/ 詞彙達標＋日常短句重啟戰",
+    goalCodes: ["1-1", "1-4"],
+    primaryGoal: "1-1",
+    targetBadge: "目標 1-1・1-4",
+    teacherFocus: "上次追蹤 /ㄈ/ 停在 11/10，10/13 詞彙提示約 70%。本堂用鏡像＋口訣「微收下巴、看上牙齒、輕碰下唇吹氣」快速把詞彙拉升至 81–90% 以上，並建立 4–6 字短句自監控基礎。",
+    flow: [
+      { step: "1. 暖身口型 (5分)", desc: "照鏡子＋氣流儀吹風 3 秒，確認上齒碰下唇不閉唇" },
+      { step: "2. 詞卡評量 (12分)", desc: "12 題詞首／詞尾 /ㄈ/ 詞卡即時三鍵計分（1-1）" },
+      { step: "3. 聽辨對比 (8分)", desc: "ㄈ vs ㄅ 6 組最小對比聽辨（可切換純聽模式）" },
+      { step: "4. 短句類化 (10分)", desc: "8 句 4–6 字日常短句練習與提示褪除（1-4）" },
+      { step: "5. 登錄檢核 (5分)", desc: "確認 1-1 / 1-4 本堂形成性分數並複製紀錄" }
+    ],
+    stages: [
+      "1. 口型與吹風暖身",
+      "2. /ㄈ/ 12詞評量 (1-1)",
+      "3. ㄈ/ㄅ 聽辨挑戰",
+      "4. /ㄈ/ 短句類化 (1-4)",
+      "5. 本堂 IEP 評量登錄"
+    ],
+    warmupDiagram: "f",
+    micMode: "f",
+    micPrompt: "對著麥克風發「ㄈ～～～」持續吹氣 3 秒，讓風車穩定轉動！",
+    wordGroups: [
+      {
+        title: "✈️ 詞首 /ㄈ/（起音先看牙齒輕碰下唇）",
+        sylTag: "ㄈ詞首",
+        items: [
+          { id: "f1", word: "飛機", hl: "飛", bpmf: "ㄈㄟ ㄐㄧ", emoji: "✈️", tip: "微收下巴，上牙輕碰下唇再說 ㄈㄟ" },
+          { id: "f2", word: "鳳梨", hl: "鳳", bpmf: "ㄈㄥˋ ㄌㄧˊ", emoji: "🍍", tip: "先吹出風再接 ㄥ，別閉唇變蹦梨" },
+          { id: "f3", word: "風箏", hl: "風", bpmf: "ㄈㄥ ㄓㄥ", emoji: "🪁", tip: "咬下唇吹出風的聲音" },
+          { id: "f4", word: "番茄", hl: "番", bpmf: "ㄈㄢ ㄑㄧㄝˊ", emoji: "🍅", tip: "不要發成「班」茄喔" },
+          { id: "f5", word: "發票", hl: "發", bpmf: "ㄈㄚ ㄆㄧㄠˋ", emoji: "🧾", tip: "上牙先露出來再張開嘴巴" },
+          { id: "f6", word: "房子", hl: "房", bpmf: "ㄈㄤˊ ㄗ˙", emoji: "🏠", tip: "先輕咬下唇再開口 ㄤ" }
+        ]
+      },
+      {
+        title: "🍚 詞尾 /ㄈ/（語流中不忘收下巴咬唇）",
+        sylTag: "ㄈ詞尾",
+        items: [
+          { id: "f7", word: "吃飯", hl: "飯", bpmf: "ㄔ ㄈㄢˋ", emoji: "🍚", tip: "說完「吃」馬上把下唇往牙齒靠" },
+          { id: "f8", word: "衣服", hl: "服", bpmf: "ㄧ ㄈㄨˊ", emoji: "👕", tip: "注意別發成衣「補」" },
+          { id: "f9", word: "豆腐", hl: "腐", bpmf: "ㄉㄡˋ ㄈㄨˇ", emoji: "🧈", tip: "「豆」舌尖動，「腐」上牙碰下唇" },
+          { id: "f10", word: "咖啡", hl: "啡", bpmf: "ㄎㄚ ㄈㄟ", emoji: "☕", tip: "第二字記得吹出氣流" },
+          { id: "f11", word: "沙發", hl: "發", bpmf: "ㄕㄚ ㄈㄚ", emoji: "🛋️", tip: "不要變成沙「巴」" },
+          { id: "f12", word: "蜜蜂", hl: "蜂", bpmf: "ㄇㄧˋ ㄈㄥ", emoji: "🐝", tip: "「蜜」閉唇，「蜂」要咬下唇喔！" }
+        ]
+      }
+    ],
+    listeningTitle: "🎧 ㄈ vs ㄅ 聽辨小偵探（避免 ㄈ➜ㄅ 混淆）",
+    listeningPairs: [
+      { id: "fp1", a: { word: "飛機", bpmf: "ㄈㄟ ㄐㄧ", emoji: "✈️" }, b: { word: "杯子", bpmf: "ㄅㄟ ㄗ˙", emoji: "🥤" }, ans: "a" },
+      { id: "fp2", a: { word: "白飯", bpmf: "ㄅㄞˊ ㄈㄢˋ", emoji: "🍚" }, b: { word: "白板", bpmf: "ㄅㄞˊ ㄅㄢˇ", emoji: "📋" }, ans: "a" },
+      { id: "fp3", a: { word: "蜜蜂", bpmf: "ㄇㄧˋ ㄈㄥ", emoji: "🐝" }, b: { word: "密閉", bpmf: "ㄇㄧˋ ㄅㄧˋ", emoji: "🔒" }, ans: "a" },
+      { id: "fp4", a: { word: "肥皂", bpmf: "ㄈㄟˊ ㄗㄠˋ", emoji: "🧼" }, b: { word: "背包", bpmf: "ㄅㄟ ㄅㄠ", emoji: "🎒" }, ans: "b" },
+      { id: "fp5", a: { word: "沙發", bpmf: "ㄕㄚ ㄈㄚ", emoji: "🛋️" }, b: { word: "沙包", bpmf: "ㄕㄚ ㄅㄠ", emoji: "🥊" }, ans: "a" },
+      { id: "fp6", a: { word: "風箏", bpmf: "ㄈㄥ ㄓㄥ", emoji: "🪁" }, b: { word: "繃帶", bpmf: "ㄅㄥ ㄉㄞˋ", emoji: "🩹" }, ans: "b" }
+    ],
+    sentencesTitle: "💬 /ㄈ/ 4–6 字日常短句類化（對應目標 1-4）",
+    sentences: [
+      { id: "fs1", text: "我要吃白飯", hls: ["飯"], bpmf: "ㄨㄛˇ ㄧㄠˋ ㄔ ㄅㄞˊ ㄈㄢˋ", cue: "「白」閉唇 ➜「飯」上牙咬下唇" },
+      { id: "fs2", text: "爸爸喝咖啡", hls: ["啡"], bpmf: "ㄅㄚˋ ㄅㄚ˙ ㄏㄜ ㄎㄚ ㄈㄟ", cue: "「爸」閉唇 ➜「啡」記得露牙吹氣" },
+      { id: "fs3", text: "天上有飛機", hls: ["飛"], bpmf: "ㄊㄧㄢ ㄕㄤˋ ㄧㄡˇ ㄈㄟ ㄐㄧ", cue: "說到「飛」先微收下巴" },
+      { id: "fs4", text: "我愛吃豆腐", hls: ["腐"], bpmf: "ㄨㄛˇ ㄞˋ ㄔ ㄉㄡˋ ㄈㄨˇ", cue: "語尾「腐」要維持咬唇吹風" },
+      { id: "fs5", text: "鳳梨好好吃", hls: ["鳳"], bpmf: "ㄈㄥˋ ㄌㄧˊ ㄏㄠˇ ㄏㄠˇ ㄔ", cue: "開頭第一個字先看牙齒" },
+      { id: "fs6", text: "我坐在沙發", hls: ["發"], bpmf: "ㄨㄛˇ ㄗㄨㄛˋ ㄗㄞˋ ㄕㄚ ㄈㄚ", cue: "「沙發」別唸成沙巴" },
+      { id: "fs7", text: "外面放風箏", hls: ["放", "風"], bpmf: "ㄨㄞˋ ㄇㄧㄢˋ ㄈㄤˋ ㄈㄥ ㄓㄥ", cue: "連續兩個 ㄈ，穩穩吹氣！" },
+      { id: "fs8", text: "衣服洗乾淨", hls: ["服"], bpmf: "ㄧ ㄈㄨˊ ㄒㄧˇ ㄍㄢ ㄐㄧㄥˋ", cue: "「服」咬唇＋「洗」輕吹氣（雙音暖身）" }
+    ]
+  },
+
+  // ==================== LESSON 2 (12/22) ====================
+  {
+    id: 2,
+    date: "115/12/22（二）",
+    shortTitle: "/ㄒ/ 難點音節突破戰",
+    title: "第 2 堂｜/ㄒ/ 輕柔氣流突破（ㄒㄧㄠ・ㄒㄧㄝ・ㄒㄧㄥ・ㄒㄧ・ㄒㄧㄣ）",
+    goalCodes: ["1-2"],
+    primaryGoal: "1-2",
+    targetBadge: "目標 1-2",
+    teacherFocus: "承接 12/01（獨立 69%、提示 97%）與 12/08（「ㄒㄧㄣ」明顯進步）進度！先以已穩固的 ㄒㄩ 暖身，再用「輕柔吹氣／說悄悄話」攻克最後 1 題待突破音節 ㄒㄧㄠ，並褪除 ㄒㄧㄝ、ㄒㄧㄥ、ㄒㄧ 提示。",
+    flow: [
+      { step: "1. 悄悄話暖身 (5分)", desc: "用悄悄話氣流儀練輕吹（停在綠區不變紅爆音）＋ ㄒㄩ 暖身" },
+      { step: "2. 階梯詞卡 (18分)", desc: "20 題進階音節評量（自動統計各音節穩固／需提示／待突破）" },
+      { step: "3. ㄒ/ㄐ 聽辨 (7分)", desc: "6 組 ㄒ vs ㄐ 聽覺區辨，強化聽覺自我監控" },
+      { step: "4. 輕吹短語 (5分)", desc: "把今天卡關的音節放進 4–6 字小短句立刻鞏固" },
+      { step: "5. 登錄檢核 (5分)", desc: "檢視各音節達標矩陣並登錄 1-2 評量" }
+    ],
+    stages: [
+      "1. 悄悄話氣流儀",
+      "2. /ㄒ/ 進階20詞評量 (1-2)",
+      "3. ㄒ/ㄐ 聽辨挑戰",
+      "4. 卡關音節短句鞏固",
+      "5. 本堂 IEP 評量登錄"
+    ],
+    warmupDiagram: "x",
+    micMode: "x",
+    micPrompt: "像說「悄悄話」輕輕吹出「ㄒ～～～」，讓音量停在綠色羽毛區（不要太用力衝進紅區變ㄐ）！",
+    wordGroups: [
+      {
+        title: "🌟 暖身成功區（ㄒㄩ・ㄒㄧㄚ・ㄒㄧㄡ・ㄒㄧㄤ，帶出輕吹氣流）",
+        sylTag: "暖身穩固",
+        items: [
+          { id: "x01", word: "北極熊", hl: "熊", bpmf: "ㄅㄟˇ ㄐㄧˊ ㄒㄩㄥˊ", emoji: "🐻‍❄️", tip: "用圓唇 ㄒㄩㄥˊ 找到順順的氣流" },
+          { id: "x02", word: "旋轉", hl: "旋", bpmf: "ㄒㄩㄢˊ ㄓㄨㄢˇ", emoji: "🌀", tip: "輕吹氣暖身成功！" },
+          { id: "x03", word: "大象", hl: "象", bpmf: "ㄉㄚˋ ㄒㄧㄤˋ", emoji: "🐘", tip: "大開口滑音，輕鬆吹出氣" },
+          { id: "x04", word: "休息", hl: "休", bpmf: "ㄒㄧㄡ ㄒㄧˊ", emoji: "🛋️", tip: "「休」穩固帶動後面「息」輕吹" }
+        ]
+      },
+      {
+        title: "🎯 突破一：ㄒㄧㄠ（先輕吹氣再順勢圓唇滑向 ㄠ）",
+        sylTag: "ㄒㄧㄠ",
+        items: [
+          { id: "x05", word: "小狗", hl: "小", bpmf: "ㄒㄧㄠˇ ㄍㄡˇ", emoji: "🐶", tip: "先輕吹 ㄒ～ 再滑到 ㄠ，別急著收唇變「腳」狗" },
+          { id: "x06", word: "微笑", hl: "笑", bpmf: "ㄨㄟˊ ㄒㄧㄠˋ", emoji: "😊", tip: "嘴角微揚輕輕吹氣" },
+          { id: "x07", word: "消防車", hl: "消", bpmf: "ㄒㄧㄠ ㄈㄤˊ ㄔㄜ", emoji: "🚒", tip: "雙目標音挑戰！消(輕吹)＋防(咬唇)" },
+          { id: "x08", word: "小朋友", hl: "小", bpmf: "ㄒㄧㄠˇ ㄆㄥˊ ㄧㄡˇ", emoji: "🧒", tip: "像說悄悄話說「小」" }
+        ]
+      },
+      {
+        title: "🎯 突破二：ㄒㄧㄝ（半開口，舌面放鬆不貼死硬腭）",
+        sylTag: "ㄒㄧㄝ",
+        items: [
+          { id: "x09", word: "謝謝", hl: "謝", bpmf: "ㄒㄧㄝˋ ㄒㄧㄝ˙", emoji: "🙏", tip: "輕輕吹兩次，別變「姐」姐" },
+          { id: "x10", word: "球鞋", hl: "鞋", bpmf: "ㄑㄧㄡˊ ㄒㄧㄝˊ", emoji: "👟", tip: "舌頭放軟，氣流順順出來" },
+          { id: "x11", word: "螃蟹", hl: "蟹", bpmf: "ㄆㄤˊ ㄒㄧㄝˋ", emoji: "🦀", tip: "說完螃放鬆舌面吹出「蟹」" },
+          { id: "x12", word: "寫字", hl: "寫", bpmf: "ㄒㄧㄝˇ ㄗˋ", emoji: "✍️", tip: "小力吹氣說「寫」" }
+        ]
+      },
+      {
+        title: "🎯 突破三：ㄒㄧㄥ／ㄒㄧㄣ（前部減壓，12/08 ㄒㄧㄣ已大進步！）",
+        sylTag: "ㄒㄧㄥ/ㄒㄧㄣ",
+        items: [
+          { id: "x13", word: "星星", hl: "星", bpmf: "ㄒㄧㄥ ㄒㄧㄥ", emoji: "⭐", tip: "先吹悄悄話再接鼻音，別變「精」精" },
+          { id: "x14", word: "高興", hl: "興", bpmf: "ㄍㄠ ㄒㄧㄥˋ", emoji: "😄", tip: "舌頭前段放輕，氣流往後滑" },
+          { id: "x15", word: "行李", hl: "行", bpmf: "ㄒㄧㄥˊ ㄌㄧˇ", emoji: "🧳", tip: "輕輕吹出氣再接 ㄌㄧˇ" },
+          { id: "x16", word: "新鮮", hl: "新", bpmf: "ㄒㄧㄣ ㄒㄧㄢ", emoji: "🥗", tip: "12/08 進步王！保持清楚的氣音" }
+        ]
+      },
+      {
+        title: "🔥 終極魔王：ㄒㄧ（高元音最易靠近 ㄐㄧ，務必小力吹氣！）",
+        sylTag: "ㄒㄧ",
+        items: [
+          { id: "x17", word: "西瓜", hl: "西", bpmf: "ㄒㄧ ㄍㄨㄚ", emoji: "🍉", tip: "先吹 1 秒輕風再說 ㄒㄧ，不要變「雞」瓜" },
+          { id: "x18", word: "洗手", hl: "洗", bpmf: "ㄒㄧˇ ㄕㄡˇ", emoji: "🧼", tip: "舌面千萬別用力頂上顎" },
+          { id: "x19", word: "吸管", hl: "吸", bpmf: "ㄒㄧ ㄍㄨㄢˇ", emoji: "🥤", tip: "悄悄話小力吹氣說「吸」" },
+          { id: "x20", word: "細心", hl: "細", bpmf: "ㄒㄧˋ ㄒㄧㄣ", emoji: "🔍", tip: "用已穩步的「心」帶動前面的「細」" }
+        ]
+      }
+    ],
+    listeningTitle: "🎧 ㄒ vs ㄐ 聽辨檢核（分辨輕吹擦音 vs 短促塞擦音）",
+    listeningPairs: [
+      { id: "xp1", a: { word: "西瓜", bpmf: "ㄒㄧ ㄍㄨㄚ", emoji: "🍉" }, b: { word: "雞蛋", bpmf: "ㄐㄧ ㄉㄢˋ", emoji: "🥚" }, ans: "a" },
+      { id: "xp2", a: { word: "星星", bpmf: "ㄒㄧㄥ ㄒㄧㄥ", emoji: "⭐" }, b: { word: "鯨魚", bpmf: "ㄐㄧㄥ ㄩˊ", emoji: "🐳" }, ans: "a" },
+      { id: "xp3", a: { word: "小狗", bpmf: "ㄒㄧㄠˇ ㄍㄡˇ", emoji: "🐶" }, b: { word: "腳印", bpmf: "ㄐㄧㄠˇ ㄧㄣˋ", emoji: "👣" }, ans: "b" },
+      { id: "xp4", a: { word: "謝謝", bpmf: "ㄒㄧㄝˋ ㄒㄧㄝ˙", emoji: "🙏" }, b: { word: "姐姐", bpmf: "ㄐㄧㄝˇ ㄐㄧㄝ˙", emoji: "👧" }, ans: "a" },
+      { id: "xp5", a: { word: "洗手", bpmf: "ㄒㄧˇ ㄕㄡˇ", emoji: "🧼" }, b: { word: "舉手", bpmf: "ㄐㄩˇ ㄕㄡˇ", emoji: "🙋" }, ans: "b" },
+      { id: "xp6", a: { word: "新鮮", bpmf: "ㄒㄧㄣ ㄒㄧㄢ", emoji: "🥗" }, b: { word: "金魚", bpmf: "ㄐㄧㄣ ㄩˊ", emoji: "🐠" }, ans: "a" }
+    ],
+    sentencesTitle: "💬 突破音節即刻鞏固短句",
+    sentences: [
+      { id: "xs1", text: "小狗好高興", hls: ["小", "興"], bpmf: "ㄒㄧㄠˇ ㄍㄡˇ ㄏㄠˇ ㄍㄠ ㄒㄧㄥˋ", cue: "「小」順滑＋「興」輕吹" },
+      { id: "xs2", text: "我穿新球鞋", hls: ["新", "鞋"], bpmf: "ㄨㄛˇ ㄔㄨㄢ ㄒㄧㄣ ㄑㄧㄡˊ ㄒㄧㄝˊ", cue: "「新」帶動「鞋」放鬆吹氣" },
+      { id: "xs3", text: "吃飯前洗手", hls: ["飯", "洗"], bpmf: "ㄔ ㄈㄢˋ ㄑㄧㄢˊ ㄒㄧˇ ㄕㄡˇ", cue: "雙音練習：飯(咬唇)＋洗(輕吹)" },
+      { id: "xs4", text: "水果很新鮮", hls: ["新", "鮮"], bpmf: "ㄕㄨㄟˇ ㄍㄨㄛˇ ㄏㄣˇ ㄒㄧㄣ ㄒㄧㄢ", cue: "連續輕柔氣音！" }
+    ]
+  },
+
+  // ==================== LESSON 3 (12/29) ====================
+  {
+    id: 3,
+    date: "115/12/29（二）",
+    shortTitle: "ㄅ/ㄉ 聽辨＆注音打字",
+    title: "第 3 堂｜ㄅ／ㄉ 最小對比聽辨大偵探＆平板注音打字挑戰",
+    goalCodes: ["1-3"],
+    primaryGoal: "1-3",
+    targetBadge: "目標 1-3",
+    teacherFocus: "10/13 ㄅ/ㄉ 純聽仿說混淆頻繁，但 10/27 ㄉ 語詞注音打字表現佳。本堂先用視覺口型對比建立區辨，再切換「純聽能遮字模式」測 10 組最小對比，並結合三吳擅長的平板注音打字強化音位連結！",
+    flow: [
+      { step: "1. 口型對比 (5分)", desc: "對照 ㄅ(閉雙唇) vs ㄉ(動舌尖) 圖解並做聽仿說暖身" },
+      { step: "2. 10組聽辨 (12分)", desc: "先視覺輔助 5 題 ➜ 切純聽遮字 5 題，自動計正確率" },
+      { step: "3. 仿說檢核 (8分)", desc: "8 題 ㄅ/ㄉ 雙音交錯詞彙口語仿說三鍵評分" },
+      { step: "4. 注音打字 (10分)", desc: "用平板注音輸入法拼打 ㄉ、ㄒ 生活詞句，逐字綠燈核對" },
+      { step: "5. 登錄檢核 (5分)", desc: "登錄 1-3 形成性分數並複製紀錄" }
+    ],
+    stages: [
+      "1. ㄅ/ㄉ 口型圖解",
+      "2. ㄅ/ㄉ 10組聽辨 (1-3)",
+      "3. ㄅ/ㄉ 仿說詞卡評量",
+      "4. 平板注音打字挑戰 (1-3)",
+      "5. 本堂 IEP 評量登錄"
+    ],
+    warmupDiagram: "bd",
+    micMode: "none",
+    listeningTitle: "🎧 ㄅ vs ㄉ 最小音素對比聽辨（10 組完整評量）",
+    listeningPairs: [
+      { id: "bd1", a: { word: "包子", bpmf: "ㄅㄠ ㄗ˙", emoji: "🥟" }, b: { word: "刀子", bpmf: "ㄉㄠ ㄗ˙", emoji: "🔪" }, ans: "a" },
+      { id: "bd2", a: { word: "爸爸", bpmf: "ㄅㄚˋ ㄅㄚ˙", emoji: "👨" }, b: { word: "大大", bpmf: "ㄉㄚˋ ㄉㄚˋ", emoji: "🐘" }, ans: "b" },
+      { id: "bd3", a: { word: "白兔", bpmf: "ㄅㄞˊ ㄊㄨˋ", emoji: "🐰" }, b: { word: "袋鼠", bpmf: "ㄉㄞˋ ㄕㄨˇ", emoji: "🦘" }, ans: "b" },
+      { id: "bd4", a: { word: "杯子", bpmf: "ㄅㄟ ㄗ˙", emoji: "🥤" }, b: { word: "笛子", bpmf: "ㄉㄧˊ ㄗ˙", emoji: "🪈" }, ans: "a" },
+      { id: "bd5", a: { word: "背書包", bpmf: "ㄅㄟ ㄕㄨ ㄅㄠ", emoji: "🎒" }, b: { word: "戴帽子", bpmf: "ㄉㄞˋ ㄇㄠˋ ㄗ˙", emoji: "🧢" }, ans: "b" },
+      { id: "bd6", a: { word: "跑步", bpmf: "ㄆㄠˇ ㄅㄨˋ", emoji: "🏃" }, b: { word: "跑道", bpmf: "ㄆㄠˇ ㄉㄠˋ", emoji: "🏟️" }, ans: "a" },
+      { id: "bd7", a: { word: "筆筒", bpmf: "ㄅㄧˇ ㄊㄨㄥˇ", emoji: "✏️" }, b: { word: "底片", bpmf: "ㄉㄧˇ ㄆㄧㄢˋ", emoji: "🎞️" }, ans: "b" },
+      { id: "bd8", a: { word: "餅乾", bpmf: "ㄅㄧㄥˇ ㄍㄢ", emoji: "🍪" }, b: { word: "蛋糕", bpmf: "ㄉㄢˋ ㄍㄠ", emoji: "🎂" }, ans: "a" },
+      { id: "bd9", a: { word: "八點", bpmf: "ㄅㄚ ㄉㄧㄢˇ", emoji: "🕗" }, b: { word: "大象", bpmf: "ㄉㄚˋ ㄒㄧㄤˋ", emoji: "🐘" }, ans: "b" },
+      { id: "bd10", a: { word: "布丁", bpmf: "ㄅㄨˋ ㄉㄧㄥ", emoji: "🍮" }, b: { word: "豆漿", bpmf: "ㄉㄡˋ ㄐㄧㄤ", emoji: "🥛" }, ans: "a" }
+    ],
+    wordGroups: [
+      {
+        title: "🗣️ ㄅ／ㄉ 聽仿說與口語清晰檢核（注意雙唇 vs 舌尖切換）",
+        sylTag: "ㄅ/ㄉ仿說",
+        items: [
+          { id: "bw1", word: "打火機", hl: "打", bpmf: "ㄉㄚˇ ㄏㄨㄛˇ ㄐㄧ", emoji: "🔥", tip: "舌尖點上面發 ㄉㄚˇ，別變把火機" },
+          { id: "bw2", word: "蛋糕", hl: "蛋", bpmf: "ㄉㄢˋ ㄍㄠ", emoji: "🎂", tip: "ㄉ 舌尖音（115打字用詞彙）" },
+          { id: "bw3", word: "動物", hl: "動", bpmf: "ㄉㄨㄥˋ ㄨˋ", emoji: "🦁", tip: "嘴微張動舌尖" },
+          { id: "bw4", word: "點心", hl: "點", bpmf: "ㄉㄧㄢˇ ㄒㄧㄣ", emoji: "🧁", tip: "點(ㄉ)＋心(ㄒ輕吹) 雙目標！" },
+          { id: "bw5", word: "布丁", hl: "布丁", bpmf: "ㄅㄨˋ ㄉㄧㄥ", emoji: "🍮", tip: "先閉唇(ㄅ)再動舌尖(ㄉ)" },
+          { id: "bw6", word: "八點", hl: "八點", bpmf: "ㄅㄚ ㄉㄧㄢˇ", emoji: "🕗", tip: "ㄅ ➜ ㄉ 交替切換" },
+          { id: "bw7", word: "豆漿", hl: "豆", bpmf: "ㄉㄡˋ ㄐㄧㄤ", emoji: "🥛", tip: "ㄉ 舌尖音" },
+          { id: "bw8", word: "斑馬線", hl: "斑", bpmf: "ㄅㄢ ㄇㄚˇ ㄒㄧㄢˋ", emoji: "🦓", tip: "斑(ㄅ)＋線(ㄒ輕吹)" }
+        ]
+      }
+    ],
+    typingTasks: [
+      { id: "tp1", label: "任務 1：ㄉ 語詞拼打（延續三吳熟悉詞庫）", target: "蛋糕豆漿點心", hint: "提示：ㄉㄢˋ ㄍㄠ ㄉㄡˋ ㄐㄧㄤ ㄉㄧㄢˇ ㄒㄧㄣ" },
+      { id: "tp2", label: "任務 2：ㄅ／ㄉ 區辨短句拼打", target: "爸爸戴帽子吃包子", hint: "提示：ㄅㄚˋ ㄅㄚ˙ ㄉㄞˋ ㄇㄠˋ ㄗ˙ ㄔ ㄅㄠ ㄗ˙" },
+      { id: "tp3", label: "任務 3：ㄉ＋ㄒ 綜合生活短句", target: "行人要走斑馬線", hint: "提示：ㄒㄧㄥˊ ㄖㄣˊ ㄧㄠˋ ㄗㄡˇ ㄅㄢ ㄇㄚˇ ㄒㄧㄢˋ" }
+    ]
+  },
+
+  // ==================== LESSON 4 (1/5) ====================
+  {
+    id: 4,
+    date: "115/01/05（二）",
+    shortTitle: "短句類化＆3項記憶問答",
+    title: "第 4 堂｜/ㄈ/・/ㄒ/ 4–6字短句褪除提示＆超市餐廳3項聽覺記憶",
+    goalCodes: ["1-4", "1-5", "1-6"],
+    primaryGoal: "1-6",
+    targetBadge: "目標 1-4・1-5・1-6",
+    teacherFocus: "全力推進後半段高階目標！讓 /ㄈ/ 與 /ㄒ/ 在 4–6 字生活短句中褪除口型提示（1-4、1-5），並在超市／餐廳／水族館情境把聽覺記憶從「2 項」穩步升級至「3 項物品」完成問答（1-6）。",
+    flow: [
+      { step: "1. /ㄈ/ 短句褪除 (8分)", desc: "開啟「隱藏口型提示」實測 6 句 4–6 字短句自監控（1-4）" },
+      { step: "2. /ㄒ/ 短句類化 (10分)", desc: "結合三吳熟悉的打字句型實測 8 句 /ㄒ/ 短句（1-5）" },
+      { step: "3. 情境記憶問答 (15分)", desc: "超市・餐廳・水族館：2項暖身 ➜ 3項聽覺記憶點選＋完整句型口說（1-6）" },
+      { step: "4. 自由造句錄入 (3分)", desc: "請三吳用一個 ㄈ 或 ㄒ 的詞自己造一句生活話" },
+      { step: "5. 登錄檢核 (4分)", desc: "檢核 1-4、1-5、1-6 本堂進展並複製紀錄" }
+    ],
+    stages: [
+      "1. /ㄈ/ 短句自監控 (1-4)",
+      "2. /ㄒ/ 短句類化 (1-5)",
+      "3. 超市餐廳3項記憶 (1-6)",
+      "4. 生活自由造句",
+      "5. 本堂 IEP 評量登錄"
+    ],
+    sentencesF: [
+      { id: "l4f1", text: "早上我吃炒飯", hls: ["飯"], bpmf: "ㄗㄠˇ ㄕㄤˋ ㄨㄛˇ ㄔ ㄔㄠˇ ㄈㄢˋ", cue: "尾字「飯」咬下唇吹氣" },
+      { id: "l4f2", text: "蜜蜂飛來飛去", hls: ["蜂", "飛", "飛"], bpmf: "ㄇㄧˋ ㄈㄥ ㄈㄟ ㄌㄞˊ ㄈㄟ ㄑㄩˋ", cue: "連續三個 ㄈ，穩住不閉唇" },
+      { id: "l4f3", text: "我把衣服折好", hls: ["服"], bpmf: "ㄨㄛˇ ㄅㄚˇ ㄧ ㄈㄨˊ ㄓㄜˊ ㄏㄠˇ", cue: "「把」閉唇 ➜「服」咬下唇" },
+      { id: "l4f4", text: "番茄豆腐湯", hls: ["番", "腐"], bpmf: "ㄈㄢ ㄑㄧㄝˊ ㄉㄡˋ ㄈㄨˇ ㄊㄤ", cue: "番、腐兩個 ㄈ 都要清楚" },
+      { id: "l4f5", text: "客廳有大沙發", hls: ["發"], bpmf: "ㄎㄜˋ ㄊㄧㄥ ㄧㄡˇ ㄉㄚˋ ㄕㄚ ㄈㄚ", cue: "「發」記得露上牙" },
+      { id: "l4f6", text: "阿姨買鳳梨", hls: ["鳳"], bpmf: "ㄚ ㄧˊ ㄇㄞˇ ㄈㄥˋ ㄌㄧˊ", cue: "「買」閉唇後立刻轉換「鳳」咬唇" }
+    ],
+    sentencesX: [
+      { id: "l4x1", text: "夏天喜歡吃西瓜", hls: ["夏", "喜", "西"], bpmf: "ㄒㄧㄚˋ ㄊㄧㄢ ㄒㄧˇ ㄏㄨㄢ ㄔ ㄒㄧ ㄍㄨㄚ", cue: "用「夏」帶出後面「喜、西」輕吹氣" },
+      { id: "l4x2", text: "用洗衣機洗衣服", hls: ["洗", "洗", "服"], bpmf: "ㄩㄥˋ ㄒㄧˇ ㄧ ㄐㄧ ㄒㄧˇ ㄧ ㄈㄨˊ", cue: "超棒雙音句！洗(輕吹)＋服(咬唇)" },
+      { id: "l4x3", text: "猩猩喜歡小星星", hls: ["猩", "喜", "小", "星"], bpmf: "ㄒㄧㄥ ㄒㄧㄥ ㄒㄧˇ ㄏㄨㄢ ㄒㄧㄠˇ ㄒㄧㄥ ㄒㄧㄥ", cue: "115打字用熟悉句！全程保持悄悄話力道" },
+      { id: "l4x4", text: "我用削鉛筆機", hls: ["削"], bpmf: "ㄨㄛˇ ㄩㄥˋ ㄒㄩㄝ ㄑㄧㄢ ㄅㄧˇ ㄐㄧ", cue: "撮口呼「削」穩固帶動" },
+      { id: "l4x5", text: "小狗穿新球鞋", hls: ["小", "新", "鞋"], bpmf: "ㄒㄧㄠˇ ㄍㄡˇ ㄔㄨㄢ ㄒㄧㄣ ㄑㄧㄡˊ ㄒㄧㄝˊ", cue: "突破音節三合一：小、新、鞋" },
+      { id: "l4x6", text: "謝謝你給我吸管", hls: ["謝", "吸"], bpmf: "ㄒㄧㄝˋ ㄒㄧㄝ˙ ㄋㄧˇ ㄍㄟˇ ㄨㄛˇ ㄒㄧ ㄍㄨㄢˇ", cue: "「謝謝」與「吸管」舌面放鬆" },
+      { id: "l4x7", text: "大象在休息", hls: ["象", "休", "息"], bpmf: "ㄉㄚˋ ㄒㄧㄤˋ ㄗㄞˋ ㄒㄧㄡ ㄒㄧˊ", cue: "穩固音帶動尾音「息」" },
+      { id: "l4x8", text: "消防車跑好快", hls: ["消", "防"], bpmf: "ㄒㄧㄠ ㄈㄤˊ ㄔㄜ ㄆㄠˇ ㄏㄠˇ ㄎㄨㄞˋ", cue: "「消」(輕吹)＋「防」(咬唇)" }
+    ],
+    scenarios: [
+      {
+        id: "market",
+        name: "🛒 超市採買大任務",
+        rolePrompt: "老闆說：請幫媽媽去超市買東西，聽清楚要買什麼喔！",
+        frame: "請問＿＿在哪裡？我想要買＿＿，謝謝！",
+        items: [
+          { id: "m1", name: "西瓜", emoji: "🍉", sound: "ㄒ" },
+          { id: "m2", name: "豆腐", emoji: "🧈", sound: "ㄈ" },
+          { id: "m3", name: "香蕉", emoji: "🍌", sound: "ㄒ" },
+          { id: "m4", name: "鳳梨", emoji: "🍍", sound: "ㄈ" },
+          { id: "m5", name: "番茄", emoji: "🍅", sound: "ㄈ" },
+          { id: "m6", name: "鮮奶", emoji: "🥛", sound: "ㄒ" },
+          { id: "m7", name: "肥皂", emoji: "🧼", sound: "ㄈ" },
+          { id: "m8", name: "蝦子", emoji: "🦐", sound: "ㄒ" }
+        ],
+        missions2: [
+          { title: "基礎任務 A（2項）", targetIds: ["m1", "m2"], audio: "請幫我買西瓜和豆腐！" },
+          { title: "基礎任務 B（2項）", targetIds: ["m4", "m3"], audio: "請幫我買鳳梨和香蕉！" }
+        ],
+        missions3: [
+          { title: "進階挑戰 A（3項）", targetIds: ["m1", "m2", "m3"], audio: "請幫我買西瓜、豆腐，還有香蕉！" },
+          { title: "進階挑戰 B（3項）", targetIds: ["m5", "m6", "m8"], audio: "請幫我買番茄、鮮奶，還有蝦子！" }
+        ]
+      },
+      {
+        id: "restaurant",
+        name: "🍽️ 餐廳點餐小達人",
+        rolePrompt: "服務生來了！聽完家人想吃的餐點，幫忙記下來並點餐！",
+        frame: "你好，我想要點＿＿，再給我一根吸管，謝謝！",
+        items: [
+          { id: "r1", name: "炒飯", emoji: "🍛", sound: "ㄈ" },
+          { id: "r2", name: "蝦仁湯", emoji: "🍲", sound: "ㄒ" },
+          { id: "r3", name: "咖啡", emoji: "☕", sound: "ㄈ" },
+          { id: "r4", name: "小籠包", emoji: "🥟", sound: "ㄒ" },
+          { id: "r5", name: "豆腐麵", emoji: "🍜", sound: "ㄈ" },
+          { id: "r6", name: "西瓜汁", emoji: "🧃", sound: "ㄒ" }
+        ],
+        missions2: [
+          { title: "基礎點餐（2項）", targetIds: ["r1", "r6"], audio: "我想要點炒飯和西瓜汁！" }
+        ],
+        missions3: [
+          { title: "進階點餐（3項）", targetIds: ["r1", "r4", "r6"], audio: "我想要點炒飯、小籠包，還有西瓜汁！" },
+          { title: "雙音點餐（3項）", targetIds: ["r5", "r2", "r3"], audio: "我想要點豆腐麵、蝦仁湯，還有咖啡！" }
+        ]
+      },
+      {
+        id: "aquarium",
+        name: "🐠 水族館小小導覽員",
+        rolePrompt: "我們去水族館參觀！記住老師想看哪些海洋動物，再用完整句型發問！",
+        frame: "請問＿＿在哪裡？我想要先看＿＿！",
+        items: [
+          { id: "a1", name: "螃蟹", emoji: "🦀", sound: "ㄒ" },
+          { id: "a2", name: "海星", emoji: "⭐", sound: "ㄒ" },
+          { id: "a3", name: "小丑魚", emoji: "🐠", sound: "ㄒ" },
+          { id: "a4", name: "飛魚", emoji: "🐟", sound: "ㄈ" },
+          { id: "a5", name: "北極熊", emoji: "🐻‍❄️", sound: "ㄒ" },
+          { id: "a6", name: "龍蝦", emoji: "🦞", sound: "ㄒ" }
+        ],
+        missions2: [
+          { title: "基礎參觀（2項）", targetIds: ["a1", "a4"], audio: "我想要看螃蟹和飛魚！" }
+        ],
+        missions3: [
+          { title: "進階參觀（3項）", targetIds: ["a1", "a2", "a4"], audio: "請問螃蟹、海星，還有飛魚在哪裡？" }
+        ]
+      }
+    ]
+  },
+
+  // ==================== LESSON 5 (1/12) ====================
+  {
+    id: 5,
+    date: "115/01/12（二）",
+    shortTitle: "期末總結性大闖關",
+    title: "第 5 堂｜115-1 期末總結性大闖關（全 6 項 IEP 目標總評量）",
+    goalCodes: ["1-1", "1-2", "1-3", "1-4", "1-5", "1-6"],
+    primaryGoal: "ALL",
+    targetBadge: "期末總結性 1-1～1-6",
+    teacherFocus: "學期末總結性評量日！依序闖完四個精簡關卡，系統會自動計算 1-1～1-6 每一條目標的期末正確率與建議分數（1–5），最後一鍵匯出即可直接回填正式 IEP Word 期末評量表！",
+    flow: [
+      { step: "1. 關卡一：詞彙 (12分)", desc: "/ㄈ/ 10詞（1-1）＋ /ㄒ/ 10代表詞（1-2）總檢核" },
+      { step: "2. 關卡二：聽辨打字 (8分)", desc: "ㄅ/ㄉ 6組聽辨＋2句注音打字總檢核（1-3）" },
+      { step: "3. 關卡三：短句 (10分)", desc: "/ㄈ/ 5句（1-4）＋ /ㄒ/ 5句（1-5）提示褪除總測驗" },
+      { step: "4. 關卡四：情境問答 (6分)", desc: "3 項物品聽覺記憶＋雙音功能性問答（1-6）" },
+      { step: "5. 總成績與匯出 (4分)", desc: "確認 1-1～1-6 教學決定（○/# /△）並一鍵匯出回填資料" }
+    ],
+    stages: [
+      "1. 詞彙總檢核 (1-1・1-2)",
+      "2. 聽辨與打字 (1-3)",
+      "3. 短句總檢核 (1-4・1-5)",
+      "4. 情境3項任務 (1-6)",
+      "5. 期末總成績單＆匯出"
+    ],
+    wordGroups: [
+      {
+        title: "📌 目標 1-1 總結性檢核：/ㄈ/ 語詞（10 題，標準 4＝81–90%）",
+        sylTag: "1-1 ㄈ詞彙",
+        goalCode: "1-1",
+        items: [
+          { id: "e1", word: "飛機", hl: "飛", bpmf: "ㄈㄟ ㄐㄧ", emoji: "✈️", tip: "上牙碰下唇" },
+          { id: "e2", word: "吃飯", hl: "飯", bpmf: "ㄔ ㄈㄢˋ", emoji: "🍚", tip: "詞尾咬唇" },
+          { id: "e3", word: "衣服", hl: "服", bpmf: "ㄧ ㄈㄨˊ", emoji: "👕", tip: "不代償為 ㄅ" },
+          { id: "e4", word: "豆腐", hl: "腐", bpmf: "ㄉㄡˋ ㄈㄨˇ", emoji: "🧈", tip: "詞尾吹氣" },
+          { id: "e5", word: "鳳梨", hl: "鳳", bpmf: "ㄈㄥˋ ㄌㄧˊ", emoji: "🍍", tip: "起音咬唇" },
+          { id: "e6", word: "咖啡", hl: "啡", bpmf: "ㄎㄚ ㄈㄟ", emoji: "☕", tip: "穩定氣流" },
+          { id: "e7", word: "沙發", hl: "發", bpmf: "ㄕㄚ ㄈㄚ", emoji: "🛋️", tip: "不變沙巴" },
+          { id: "e8", word: "番茄", hl: "番", bpmf: "ㄈㄢ ㄑㄧㄝˊ", emoji: "🍅", tip: "露牙吹氣" },
+          { id: "e9", word: "蜜蜂", hl: "蜂", bpmf: "ㄇㄧˋ ㄈㄥ", emoji: "🐝", tip: "ㄇ➜ㄈ 切換" },
+          { id: "e10", word: "風箏", hl: "風", bpmf: "ㄈㄥ ㄓㄥ", emoji: "🪁", tip: "持續摩擦" }
+        ]
+      },
+      {
+        title: "📌 目標 1-2 總結性檢核：/ㄒ/ 結合韻代表詞（10 題，標準 4＝81–90%）",
+        sylTag: "1-2 ㄒ詞彙",
+        goalCode: "1-2",
+        items: [
+          { id: "ex1", word: "北極熊", hl: "熊", bpmf: "ㄅㄟˇ ㄐㄧˊ ㄒㄩㄥˊ", emoji: "🐻‍❄️", tip: "ㄒㄩ 類" },
+          { id: "ex2", word: "蝦子", hl: "蝦", bpmf: "ㄒㄧㄚ ㄗ˙", emoji: "🦐", tip: "ㄒㄧㄚ 類" },
+          { id: "ex3", word: "休息", hl: "休", bpmf: "ㄒㄧㄡ ㄒㄧˊ", emoji: "🛋️", tip: "ㄒㄧㄡ 類" },
+          { id: "ex4", word: "大象", hl: "象", bpmf: "ㄉㄚˋ ㄒㄧㄤˋ", emoji: "🐘", tip: "ㄒㄧㄤ 類" },
+          { id: "ex5", word: "小狗", hl: "小", bpmf: "ㄒㄧㄠˇ ㄍㄡˇ", emoji: "🐶", tip: "ㄒㄧㄠ 突破" },
+          { id: "ex6", word: "微笑", hl: "笑", bpmf: "ㄨㄟˊ ㄒㄧㄠˋ", emoji: "😊", tip: "ㄒㄧㄠ 突破" },
+          { id: "ex7", word: "螃蟹", hl: "蟹", bpmf: "ㄆㄤˊ ㄒㄧㄝˋ", emoji: "🦀", tip: "ㄒㄧㄝ 類" },
+          { id: "ex8", word: "星星", hl: "星", bpmf: "ㄒㄧㄥ ㄒㄧㄥ", emoji: "⭐", tip: "ㄒㄧㄥ 類" },
+          { id: "ex9", word: "新鮮", hl: "新", bpmf: "ㄒㄧㄣ ㄒㄧㄢ", emoji: "🥗", tip: "ㄒㄧㄣ 類" },
+          { id: "ex10", word: "西瓜", hl: "西", bpmf: "ㄒㄧ ㄍㄨㄚ", emoji: "🍉", tip: "ㄒㄧ 魔王" }
+        ]
+      }
+    ],
+    listeningTitle: "📌 目標 1-3 總結性檢核：ㄅ／ㄉ 聽辨（6 題）＋注音打字",
+    listeningPairs: [
+      { id: "ep1", a: { word: "包子", bpmf: "ㄅㄠ ㄗ˙", emoji: "🥟" }, b: { word: "刀子", bpmf: "ㄉㄠ ㄗ˙", emoji: "🔪" }, ans: "b" },
+      { id: "ep2", a: { word: "爸爸", bpmf: "ㄅㄚˋ ㄅㄚ˙", emoji: "👨" }, b: { word: "大大", bpmf: "ㄉㄚˋ ㄉㄚˋ", emoji: "🐘" }, ans: "a" },
+      { id: "ep3", a: { word: "白兔", bpmf: "ㄅㄞˊ ㄊㄨˋ", emoji: "🐰" }, b: { word: "袋鼠", bpmf: "ㄉㄞˋ ㄕㄨˇ", emoji: "🦘" }, ans: "b" },
+      { id: "ep4", a: { word: "杯子", bpmf: "ㄅㄟ ㄗ˙", emoji: "🥤" }, b: { word: "笛子", bpmf: "ㄉㄧˊ ㄗ˙", emoji: "🪈" }, ans: "a" },
+      { id: "ep5", a: { word: "跑步", bpmf: "ㄆㄠˇ ㄅㄨˋ", emoji: "🏃" }, b: { word: "跑道", bpmf: "ㄆㄠˇ ㄉㄠˋ", emoji: "🏟️" }, ans: "b" },
+      { id: "ep6", a: { word: "餅乾", bpmf: "ㄅㄧㄥˇ ㄍㄢ", emoji: "🍪" }, b: { word: "蛋糕", bpmf: "ㄉㄢˋ ㄍㄠ", emoji: "🎂" }, ans: "a" }
+    ],
+    typingTasks: [
+      { id: "etp1", label: "期末打字檢核 1（ㄉ＋ㄒ 詞彙）", target: "大象吃西瓜和蛋糕", hint: "提示：ㄉㄚˋ ㄒㄧㄤˋ ㄔ ㄒㄧ ㄍㄨㄚ ㄏㄢˋ ㄉㄢˋ ㄍㄠ" },
+      { id: "etp2", label: "期末打字檢核 2（生活短句）", target: "夏天喜歡洗衣服", hint: "提示：ㄒㄧㄚˋ ㄊㄧㄢ ㄒㄧˇ ㄏㄨㄢ ㄒㄧˇ ㄧ ㄈㄨˊ" }
+    ],
+    sentencesF: [
+      { id: "ef1", text: "我要吃白飯", hls: ["飯"], bpmf: "ㄨㄛˇ ㄧㄠˋ ㄔ ㄅㄞˊ ㄈㄢˋ", cue: "1-4 總檢核" },
+      { id: "ef2", text: "天上有飛機", hls: ["飛"], bpmf: "ㄊㄧㄢ ㄕㄤˋ ㄧㄡˇ ㄈㄟ ㄐㄧ", cue: "1-4 總檢核" },
+      { id: "ef3", text: "爸爸喝咖啡", hls: ["啡"], bpmf: "ㄅㄚˋ ㄅㄚ˙ ㄏㄜ ㄎㄚ ㄈㄟ", cue: "1-4 總檢核" },
+      { id: "ef4", text: "番茄豆腐湯", hls: ["番", "腐"], bpmf: "ㄈㄢ ㄑㄧㄝˊ ㄉㄡˋ ㄈㄨˇ ㄊㄤ", cue: "1-4 總檢核" },
+      { id: "ef5", text: "我坐在沙發", hls: ["發"], bpmf: "ㄨㄛˇ ㄗㄨㄛˋ ㄗㄞˋ ㄕㄚ ㄈㄚ", cue: "1-4 總檢核" }
+    ],
+    sentencesX: [
+      { id: "ex_s1", text: "夏天喜歡吃西瓜", hls: ["夏", "喜", "西"], bpmf: "ㄒㄧㄚˋ ㄊㄧㄢ ㄒㄧˇ ㄏㄨㄢ ㄔ ㄒㄧ ㄍㄨㄚ", cue: "1-5 總檢核" },
+      { id: "ex_s2", text: "小狗穿新球鞋", hls: ["小", "新", "鞋"], bpmf: "ㄒㄧㄠˇ ㄍㄡˇ ㄔㄨㄢ ㄒㄧㄣ ㄑㄧㄡˊ ㄒㄧㄝˊ", cue: "1-5 總檢核" },
+      { id: "ex_s3", text: "猩猩喜歡小星星", hls: ["猩", "喜", "小", "星"], bpmf: "ㄒㄧㄥ ㄒㄧㄥ ㄒㄧˇ ㄏㄨㄢ ㄒㄧㄠˇ ㄒㄧㄥ ㄒㄧㄥ", cue: "1-5 總檢核" },
+      { id: "ex_s4", text: "謝謝你給我吸管", hls: ["謝", "吸"], bpmf: "ㄒㄧㄝˋ ㄒㄧㄝ˙ ㄋㄧˇ ㄍㄟˇ ㄨㄛˇ ㄒㄧ ㄍㄨㄢˇ", cue: "1-5 總檢核" },
+      { id: "ex_s5", text: "消防車去救火", hls: ["消", "防"], bpmf: "ㄒㄧㄠ ㄈㄤˊ ㄔㄜ ㄑㄩˋ ㄐㄧㄡˋ ㄏㄨㄛˇ", cue: "1-5 總檢核（雙音）" }
+    ],
+    scenarios: [
+      {
+        id: "final_mission",
+        name: "🏆 期末雙音超市＆餐廳大任務（3 項記憶）",
+        rolePrompt: "期末任務！先聽清楚 3 項餐點或物品，點選記住的卡片，再用清晰語音說出來！",
+        frame: "請問＿＿在哪裡？我想要買＿＿、＿＿和＿＿，謝謝！",
+        items: [
+          { id: "fm1", name: "西瓜", emoji: "🍉", sound: "ㄒ" },
+          { id: "fm2", name: "豆腐", emoji: "🧈", sound: "ㄈ" },
+          { id: "fm3", name: "香蕉", emoji: "🍌", sound: "ㄒ" },
+          { id: "fm4", name: "鳳梨", emoji: "🍍", sound: "ㄈ" },
+          { id: "fm5", name: "炒飯", emoji: "🍛", sound: "ㄈ" },
+          { id: "fm6", name: "小籠包", emoji: "🥟", sound: "ㄒ" },
+          { id: "fm7", name: "咖啡", emoji: "☕", sound: "ㄈ" },
+          { id: "fm8", name: "螃蟹", emoji: "🦀", sound: "ㄒ" }
+        ],
+        missions2: [
+          { title: "暖身題（2項）", targetIds: ["fm1", "fm4"], audio: "我想要買西瓜和鳳梨！" }
+        ],
+        missions3: [
+          { title: "期末檢核題 A（3項）", targetIds: ["fm1", "fm2", "fm3"], audio: "我想要買西瓜、豆腐，還有香蕉！" },
+          { title: "期末檢核題 B（3項）", targetIds: ["fm5", "fm6", "fm7"], audio: "我想要點炒飯、小籠包，還有咖啡！" }
+        ]
+      }
+    ]
+  }
+];
+
+</script>
+  <script>
+// 三吳｜115-1 五堂課互動教學與評量引擎
+
+const STORAGE_KEY = "wu_iep_5lessons_v1";
+
+let state = {
+  lessonId: 1,
+  stage: 0,
+  slowSpeech: false,
+  fontXL: false,
+  teacherMode: true,
+  blindListen: false,
+  hideCues: false,
+  stars: 0,
+  timerSec: 40 * 60,
+  timerRunning: false,
+  // Scoring states
+  wordRatings: {},    // itemId: "ind" | "cue" | "sub"
+  sentRatings: {},    // sentId: "ind" | "cue" | "sub"
+  listenAns: {},      // pairId: "a" | "b"
+  typingVal: {},      // taskId: string
+  freeSentence: "",   // Lesson 4 student free sentence
+  // Scenario memory states
+  sceneIdx: 0,
+  missionLevel: 2,    // 2 or 3 items
+  missionIdx: 0,
+  pickedItems: [],    // array of item IDs
+  missionChecked: false,
+  missionRatings: {}, // key: "ind" | "cue" | "sub"
+  // Formal IEP goal scores (per lesson & overall summative)
+  lessonGoalScore: {}, // "L1-1-1": "5".."1"
+  finalScore: {},      // "1-1": "5".."1"
+  finalDecision: {},   // "1-1": "○" | "#" | "△"
+  finalRemark: {}      // "1-1": "" (<=15 chars)
+};
+
+let timerHandle = null;
+let micStream = null;
+let micCtx = null;
+let micAnimId = null;
+let micGoodFrames = 0;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      Object.assign(state, parsed, { timerRunning: false, pickedItems: [], missionChecked: false });
+    }
+  } catch (e) {}
+}
+
+function saveState() {
+  try {
+    const toSave = { ...state, timerRunning: false };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+  } catch (e) {}
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  if (!el) return;
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function addStar(n = 1, msg = "") {
+  state.stars += n;
+  const el = document.getElementById("starCounter");
+  if (el) el.textContent = `⭐ ${state.stars} 顆星星`;
+  saveState();
+  if (msg) showToast(msg);
+}
+
+function pctToIepScore(pct) {
+  if (pct >= 91) return "5";
+  if (pct >= 81) return "4";
+  if (pct >= 71) return "3";
+  if (pct >= 60) return "2";
+  return "1";
+}
+
+function speakText(text, mode = "normal") {
+  if (!("speechSynthesis" in window)) {
+    showToast("目前瀏覽器不支援語音朗讀，請使用 Chrome / Edge / Safari");
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = "zh-TW";
+  const voices = window.speechSynthesis.getVoices();
+  const twVoice = voices.find(v => /zh[-_]?TW/i.test(v.lang)) || voices.find(v => /zh/i.test(v.lang));
+  if (twVoice) u.voice = twVoice;
+  u.rate = (mode === "slow" || state.slowSpeech) ? 0.68 : 0.9;
+  u.volume = 1.0;
+  window.speechSynthesis.speak(u);
+}
+
+function escapeAttr(str) {
+  return String(str || "")
+    .replace(/&/g, "&amp;")
+    .replace(/"/g, "&quot;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function highlightChars(word, hl) {
+  if (!hl) return word;
+  const chars = Array.isArray(hl) ? hl : hl.split("");
+  let out = "";
+  for (const ch of word) {
+    if (chars.includes(ch)) out += `<span class="wc-hl">${ch}</span>`;
+    else out += ch;
+  }
+  return out;
+}
+
+// Topbar controls
+function toggleSlowSpeech() {
+  state.slowSpeech = !state.slowSpeech;
+  const btn = document.getElementById("btnSlowSpeech");
+  btn.textContent = state.slowSpeech ? "🐢 慢速清晰：開" : "🐢 慢速清晰：關";
+  btn.classList.toggle("active", state.slowSpeech);
+  saveState();
+}
+
+function toggleFontSize() {
+  state.fontXL = !state.fontXL;
+  document.body.classList.toggle("font-xl", state.fontXL);
+  document.getElementById("btnFontSize").classList.toggle("active", state.fontXL);
+  saveState();
+}
+
+function toggleTeacherMode() {
+  state.teacherMode = !state.teacherMode;
+  const btn = document.getElementById("btnTeacherMode");
+  btn.textContent = state.teacherMode ? "👩‍🏫 教師指引：開" : "👩‍🏫 教師指引：關";
+  btn.classList.toggle("active", state.teacherMode);
+  document.getElementById("teacherPanel").classList.toggle("hidden", !state.teacherMode);
+  saveState();
+}
+
+function formatTime(sec) {
+  const m = String(Math.floor(sec / 60)).padStart(2, "0");
+  const s = String(sec % 60).padStart(2, "0");
+  return `${m}:${s}`;
+}
+
+function toggleTimer() {
+  const btn = document.getElementById("btnTimer");
+  if (state.timerRunning) {
+    clearInterval(timerHandle);
+    state.timerRunning = false;
+    btn.classList.remove("active");
+    showToast("⏱️ 計時器已暫停（雙擊可重設為 40:00）");
+  } else {
+    state.timerRunning = true;
+    btn.classList.add("active");
+    timerHandle = setInterval(() => {
+      if (state.timerSec > 0) {
+        state.timerSec--;
+        btn.textContent = `⏱️ ${formatTime(state.timerSec)}`;
+      } else {
+        clearInterval(timerHandle);
+        state.timerRunning = false;
+        showToast("⏰ 40 分鐘到囉！準備完成本堂 IEP 評量登錄～");
+      }
+    }, 1000);
+  }
+}
+
+// Microphone Airflow Meter (Web Audio API)
+function stopMic() {
+  if (micAnimId) cancelAnimationFrame(micAnimId);
+  micAnimId = null;
+  if (micStream) {
+    micStream.getTracks().forEach(t => t.stop());
+    micStream = null;
+  }
+  if (micCtx) {
+    try { micCtx.close(); } catch (e) {}
+    micCtx = null;
+  }
+}
+
+async function startMic(mode) {
+  stopMic();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    showToast("目前裝置不支援麥克風氣流偵測，可直接用鏡子／手背感受氣流喔！");
+    return;
+  }
+  try {
+    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    micCtx = new AudioCtx();
+    const src = micCtx.createMediaStreamSource(micStream);
+    const analyser = micCtx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    const buf = new Uint8Array(analyser.frequencyBinCount);
+    micGoodFrames = 0;
+
+    const btn = document.getElementById("btnMicToggle");
+    if (btn) btn.textContent = "⏹️ 停止氣流偵測";
+
+    const loop = () => {
+      analyser.getByteTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) {
+        const v = (buf[i] - 128) / 128;
+        sum += v * v;
+      }
+      const rms = Math.sqrt(sum / buf.length);
+      const level = Math.min(100, Math.round(rms * 380));
+
+      const fill = document.getElementById("micFill");
+      const icon = document.getElementById("featherIcon");
+      const status = document.getElementById("micStatus");
+      if (!fill || !icon || !status) { stopMic(); return; }
+
+      fill.style.width = `${level}%`;
+      if (mode === "x") {
+        // Gentle whisper green zone: 16..64
+        if (level > 68) {
+          fill.classList.add("too-loud");
+          icon.style.transform = "scale(1.15) rotate(18deg)";
+          status.textContent = "🔴 太用力囉！舌頭放輕鬆，像說「悄悄話」小力吹氣！";
+          status.style.color = "#dc2626";
+          micGoodFrames = Math.max(0, micGoodFrames - 2);
+        } else if (level >= 14) {
+          fill.classList.remove("too-loud");
+          icon.style.transform = `translateY(${-Math.round(level / 4)}px) rotate(${Math.sin(Date.now() / 180) * 10}deg)`;
+          status.textContent = "🟢 超棒！就是這個「悄悄話輕吹」的力道！保持住！";
+          status.style.color = "#16a34a";
+          micGoodFrames++;
+          if (micGoodFrames === 45) {
+            addStar(1, "🪶 輕柔吹氣穩穩達標！獲得 1 顆星星！");
+            micGoodFrames = 0;
+          }
+        } else {
+          fill.classList.remove("too-loud");
+          icon.style.transform = "translateY(0)";
+          status.textContent = "🌬️ 準備好了嗎？輕輕吹出「ㄒ～～～」讓羽毛飄起來！";
+          status.style.color = "#0369a1";
+        }
+      } else {
+        // /f/ blowing pinwheel
+        fill.classList.remove("too-loud");
+        if (level >= 14) {
+          const deg = (Date.now() / 4) % 360;
+          icon.style.transform = `rotate(${deg}deg) scale(1.08)`;
+          status.textContent = "💨 讚！上牙輕碰下唇，風車轉起來囉！";
+          status.style.color = "#16a34a";
+          micGoodFrames++;
+          if (micGoodFrames === 45) {
+            addStar(1, "🪁 唇齒音 /ㄈ/ 吹風穩定！獲得 1 顆星星！");
+            micGoodFrames = 0;
+          }
+        } else {
+          icon.style.transform = "rotate(0deg)";
+          status.textContent = "👄 微收下巴、上牙輕碰下唇，吹出「ㄈ～～～」轉動風車！";
+          status.style.color = "#0369a1";
+        }
+      }
+      micAnimId = requestAnimationFrame(loop);
+    };
+    loop();
+  } catch (err) {
+    showToast("無法啟用麥克風（請確認瀏覽器權限），可先以鏡子與手背感受氣流練習！");
+  }
+}
+
+function toggleMic(mode) {
+  if (micStream) {
+    stopMic();
+    const btn = document.getElementById("btnMicToggle");
+    if (btn) btn.textContent = "🎙️ 開啟即時氣流偵測";
+  } else {
+    startMic(mode);
+  }
+}
+
+// Helpers to compute stats
+function computeItemStats(items, mapObj) {
+  let rated = 0, ind = 0, cue = 0, sub = 0;
+  items.forEach(it => {
+    const v = mapObj[it.id];
+    if (!v) return;
+    rated++;
+    if (v === "ind") ind++;
+    else if (v === "cue") cue++;
+    else if (v === "sub") sub++;
+  });
+  const total = items.length;
+  const indPct = rated ? Math.round((ind / rated) * 100) : 0;
+  const passPct = rated ? Math.round(((ind + cue) / rated) * 100) : 0;
+  const subPct = rated ? Math.round((sub / rated) * 100) : 0;
+  return { total, rated, ind, cue, sub, indPct, passPct, subPct };
+}
+
+function computeListenStats(pairs) {
+  let answered = 0, correct = 0;
+  pairs.forEach(p => {
+    const a = state.listenAns[p.id];
+    if (!a) return;
+    answered++;
+    if (a === p.ans) correct++;
+  });
+  const pct = answered ? Math.round((correct / answered) * 100) : 0;
+  return { total: pairs.length, answered, correct, pct };
+}
+
+function getLesson() {
+  return LESSONS.find(l => l.id === state.lessonId) || LESSONS[0];
+}
+
+function selectLesson(id) {
+  stopMic();
+  state.lessonId = id;
+  state.stage = 0;
+  state.sceneIdx = 0;
+  state.missionIdx = 0;
+  state.pickedItems = [];
+  state.missionChecked = false;
+  saveState();
+  renderAll();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function selectStage(idx) {
+  stopMic();
+  state.stage = idx;
+  saveState();
+  renderStageNav();
+  renderStageContent();
+  window.scrollTo({ top: 140, behavior: "smooth" });
+}
+
+// Rendering Top Sections
+function renderLessonTabs() {
+  const el = document.getElementById("lessonTabs");
+  el.innerHTML = LESSONS.map(l => {
+    const isAct = l.id === state.lessonId;
+    const badge = l.id === 5 ? "期末總評" : l.date.replace("115/", "").replace("（二）", "");
+    return `
+      <button class="lesson-tab ${isAct ? "active" : ""}" onclick="selectLesson(${l.id})">
+        <div class="lt-num">
+          <span>第 ${l.id} 堂</span>
+          <span class="lt-badge">${badge}</span>
+        </div>
+        <div class="lt-title">${l.shortTitle}</div>
+        <div class="lt-goal">${l.targetBadge}</div>
+      </button>
+    `;
+  }).join("");
+}
+
+function renderHero() {
+  const l = getLesson();
+  document.getElementById("heroBanner").innerHTML = `
+    <div>
+      <h1>${l.title}</h1>
+      <div class="hero-meta">
+        <span class="tag">📅 預計上課：${l.date}</span>
+        <span class="tag warm">🎯 對應目標：${l.goalCodes.join("、")}</span>
+        <span class="tag green">⏱️ 40 分鐘外加直接教學</span>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="action-btn soft" onclick="openSummaryModal()">📊 查看 IEP 目標總表</button>
+    </div>
+  `;
+
+  const tp = document.getElementById("teacherPanel");
+  tp.classList.toggle("hidden", !state.teacherMode);
+  tp.innerHTML = `
+    <div><strong>👩‍🏫 本堂教學核心與策略提醒：</strong>${l.teacherFocus}</div>
+    <div class="flow-grid">
+      ${l.flow.map(f => `<div class="flow-chip"><strong>${f.step}</strong>${f.desc}</div>`).join("")}
+    </div>
+  `;
+}
+
+function renderStageNav() {
+  const l = getLesson();
+  document.getElementById("stageNav").innerHTML = l.stages.map((st, idx) => `
+    <button class="stage-btn ${state.stage === idx ? "active" : ""}" onclick="selectStage(${idx})">${st}</button>
+  `).join("");
+}
+
+// Reusable Module Renderers
+function renderWarmupModule(diagramKey, micMode, micPrompt, nextStageIdx) {
+  const diag = MOUTH_DIAGRAMS[diagramKey];
+  let micHtml = "";
+  if (micMode && micMode !== "none") {
+    const icon = micMode === "x" ? "🪶" : "🪁";
+    const zoneHtml = micMode === "x" ? `<div class="meter-zone-good" title="悄悄話輕吹綠區"></div>` : "";
+    micHtml = `
+      <div class="mic-box">
+        <div>
+          <h3 style="margin:0 0 6px;color:#0c4a6e;">🎙️ 即時氣流小遊戲（${micMode === "x" ? "悄悄話羽毛儀" : "咬唇吹風風車"}）</h3>
+          <div style="font-size:0.86em;color:#334155;">${micPrompt}</div>
+        </div>
+        <div class="airflow-stage">
+          <div id="featherIcon" class="feather-icon">${icon}</div>
+          <div class="meter-track">
+            ${zoneHtml}
+            <div id="micFill" class="meter-fill"></div>
+          </div>
+          <div id="micStatus" class="mic-status">點下方按鈕開啟麥克風，一起練氣流！</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button id="btnMicToggle" class="action-btn" onclick="toggleMic('${micMode}')">🎙️ 開啟即時氣流偵測</button>
+          <button class="action-btn soft" onclick="addStar(1,'🌟 暖身口型做得超標準！+1 星星！')">⭐ 手動給 1 顆暖身星</button>
+        </div>
+      </div>
+    `;
+  } else {
+    micHtml = `
+      <div class="mic-box">
+        <div>
+          <h3 style="margin:0 0 6px;color:#0c4a6e;">👄 課前 30 秒口型聽仿說暖身</h3>
+          <p style="font-size:0.88em;margin:0 0 10px;">點喇叭聽老師示範，一邊照鏡子做動作，感受「雙唇閉合（ㄅ）」和「舌尖點牙後（ㄉ）」的不同！</p>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button class="speak-btn" onclick="speakText('ㄅㄚ，包子')">🔊 ㄅㄚ・包子</button>
+          <button class="speak-btn" onclick="speakText('ㄉㄠ，刀子')">🔊 ㄉㄠ・刀子</button>
+          <button class="speak-btn" onclick="speakText('ㄅㄚˋ ㄅㄚ˙，爸爸')">🔊 ㄅㄚˋ・爸爸</button>
+          <button class="speak-btn" onclick="speakText('ㄉㄚˋ ㄉㄚˋ，大大')">🔊 ㄉㄚˋ・大大</button>
+        </div>
+        <div>
+          <button class="action-btn green" onclick="addStar(1,'👀 口型分辨完成！+1 星星！')">⭐ 暖身完成，領星星！</button>
+        </div>
+      </div>
+    `;
+  }
+
+  return `
+    <div class="card">
+      <h2>${diag.title}</h2>
+      <div class="warmup-grid">
+        <div class="diagram-box">
+          ${diag.svg}
+          <ol class="cue-steps">
+            ${diag.cueList.map(c => `<li>${c}</li>`).join("")}
+          </ol>
+        </div>
+        ${micHtml}
+      </div>
+      <div style="text-align:right;margin-top:14px;">
+        <button class="action-btn orange" onclick="selectStage(${nextStageIdx})">前往下一關 ➜</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderWordAssessmentModule(groups, showSylMatrix, nextStageIdx, headingText) {
+  const allItems = groups.flatMap(g => g.items);
+  const st = computeItemStats(allItems, state.wordRatings);
+  const sugScore = st.rated ? pctToIepScore(st.passPct) : "—";
+
+  let matrixHtml = "";
+  if (showSylMatrix) {
+    matrixHtml = `
+      <div style="font-weight:800;font-size:0.88em;color:#0c4a6e;margin-bottom:6px;">📊 各音節即時達標矩陣（自動追蹤穩固／需提示／待突破）：</div>
+      <div class="syl-matrix">
+        ${groups.map(g => {
+          const gs = computeItemStats(g.items, state.wordRatings);
+          let cls = "";
+          let label = `${gs.rated}/${gs.total}`;
+          if (gs.rated > 0) {
+            if (gs.sub > 0) { cls = "work"; label = `🔴 待突破 (${gs.ind}獨/${gs.cue}提/${gs.sub}代)`; }
+            else if (gs.cue > 0) { cls = "cued"; label = `🟡 需提示 (${gs.ind}獨/${gs.cue}提)`; }
+            else { cls = "solid"; label = `✅ 已穩固 (${gs.ind}/${gs.total})`; }
+          }
+          return `<div class="syl-chip ${cls}"><span>${g.sylTag}</span><span>${label}</span></div>`;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  return `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <h2>${headingText || "🃏 構音詞卡評量區（即時統計正確率）"}</h2>
+        <button class="pill-btn" onclick="clearWordGroupRatings('${allItems.map(i => i.id).join(",")}')">🔄 重設本頁計分</button>
+      </div>
+      <p class="sub-tip">點選 🔊 示範發音；學生朗讀後，老師直接點卡片下方三顆評分鈕，系統自動計算獨立率、含提示達標率與 115 IEP 建議分數！</p>
+
+      <div class="stats-bar">
+        <div class="stat-pill"><div class="st-label">已評題數</div><div class="st-val">${st.rated} / ${st.total}</div></div>
+        <div class="stat-pill good"><div class="st-label">🟢 獨立正確率</div><div class="st-val">${st.indPct}% (${st.ind})</div></div>
+        <div class="stat-pill warn"><div class="st-label">🟢+🟡 含提示總達標</div><div class="st-val">${st.passPct}% (${st.ind + st.cue})</div></div>
+        <div class="stat-pill bad"><div class="st-label">🔴 代償／錯誤</div><div class="st-val">${st.subPct}% (${st.sub})</div></div>
+        <div class="stat-pill"><div class="st-label">建議 IEP 分數</div><div class="st-val">${sugScore} 分</div></div>
+      </div>
+
+      ${matrixHtml}
+
+      ${groups.map(g => {
+        const gs = computeItemStats(g.items, state.wordRatings);
+        const grpStat = gs.rated ? `（已評 ${gs.rated}/${gs.total}｜獨立 ${gs.indPct}%｜含提示 ${gs.passPct}%）` : "";
+        return `
+          <div class="group-title">${g.title} <span style="font-size:0.86em;font-weight:700;color:#475569;">${grpStat}</span></div>
+          <div class="word-grid">
+            ${g.items.map(it => {
+              const r = state.wordRatings[it.id] || "";
+              const cardCls = r ? `st-${r}` : "";
+              return `
+                <div class="word-card ${cardCls}">
+                  <div class="wc-top">
+                    <div style="display:flex;gap:8px;align-items:center;">
+                      <span class="wc-emoji">${it.emoji}</span>
+                      <div>
+                        <div class="wc-word">${highlightChars(it.word, it.hl)}</div>
+                        <div class="wc-bpmf">${it.bpmf}</div>
+                      </div>
+                    </div>
+                    <button class="speak-btn" onclick="speakText('${it.word}')">🔊</button>
+                  </div>
+                  ${state.hideCues ? "" : `<div class="wc-tip">💡 ${it.tip}</div>`}
+                  <div class="rate-row">
+                    <button class="rate-btn ${r === "ind" ? "sel-ind" : ""}" onclick="rateWord('${it.id}','ind')">🟢 獨立</button>
+                    <button class="rate-btn ${r === "cue" ? "sel-cue" : ""}" onclick="rateWord('${it.id}','cue')">🟡 提示</button>
+                    <button class="rate-btn ${r === "sub" ? "sel-sub" : ""}" onclick="rateWord('${it.id}','sub')">🔴 代償</button>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      }).join("")}
+
+      <div style="text-align:right;margin-top:16px;">
+        <button class="action-btn orange" onclick="selectStage(${nextStageIdx})">前往下一關 ➜</button>
+      </div>
+    </div>
+  `;
+}
+
+function rateWord(id, val) {
+  const prev = state.wordRatings[id];
+  state.wordRatings[id] = (prev === val) ? "" : val;
+  if (!prev && val === "ind") addStar(1, "🌟 獨立發音清晰！+1 星星！");
+  saveState();
+  renderStageContent();
+}
+
+function clearWordGroupRatings(idCsv) {
+  idCsv.split(",").forEach(id => delete state.wordRatings[id]);
+  saveState();
+  renderStageContent();
+  showToast("🔄 已重設本頁詞卡評分");
+}
+
+function renderListeningModule(title, pairs, nextStageIdx, extraTypingHtml = "") {
+  const st = computeListenStats(pairs);
+  const sugScore = st.answered ? pctToIepScore(st.pct) : "—";
+  return `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <h2>${title}</h2>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button class="pill-btn ${state.blindListen ? "active" : ""}" onclick="toggleBlindListen()">
+            ${state.blindListen ? "👁️ 顯示國字注音" : "🎧 純聽覺遮字模式"}
+          </button>
+          <button class="pill-btn" onclick="clearListenRatings('${pairs.map(p => p.id).join(",")}')">🔄 重測</button>
+        </div>
+      </div>
+      <p class="sub-tip">點每題「🔊 聽題目」，讓三吳點選出聽到的詞語！可切換「純聽覺遮字模式」只看圖案不看文字，測試純聽辨力。</p>
+
+      <div class="stats-bar">
+        <div class="stat-pill"><div class="st-label">作答題數</div><div class="st-val">${st.answered} / ${st.total}</div></div>
+        <div class="stat-pill good"><div class="st-label">答對題數</div><div class="st-val">${st.correct} 題</div></div>
+        <div class="stat-pill"><div class="st-label">聽辨正確率</div><div class="st-val">${st.pct}%</div></div>
+        <div class="stat-pill"><div class="st-label">建議 IEP 分數</div><div class="st-val">${sugScore} 分</div></div>
+      </div>
+
+      <div class="pair-grid">
+        ${pairs.map((p, idx) => {
+          const targetObj = p[p.ans];
+          const chosen = state.listenAns[p.id];
+          return `
+            <div class="pair-card">
+              <div class="pair-head">
+                <strong>第 ${idx + 1} 題</strong>
+                <div style="display:flex;gap:6px;">
+                  <button class="speak-btn" onclick="speakText('${targetObj.word}')">🔊 聽題目</button>
+                  <button class="speak-btn" onclick="speakText('${targetObj.word}','slow')">🐢 慢唸</button>
+                </div>
+              </div>
+              <div class="pair-opts">
+                ${["a", "b"].map(side => {
+                  const opt = p[side];
+                  let cls = "pair-opt";
+                  if (chosen === side) cls += (side === p.ans ? " correct" : " wrong");
+                  return `
+                    <button class="${cls}" onclick="answerPair('${p.id}','${side}','${p.ans}')">
+                      <div style="font-size:1.5em;">${opt.emoji}</div>
+                      ${state.blindListen ? `<small>選項 ${side.toUpperCase()}</small>` : `<div>${opt.word}</div><small>${opt.bpmf}</small>`}
+                    </button>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      ${extraTypingHtml}
+
+      <div style="text-align:right;margin-top:16px;">
+        <button class="action-btn orange" onclick="selectStage(${nextStageIdx})">前往下一關 ➜</button>
+      </div>
+    </div>
+  `;
+}
+
+function toggleBlindListen() {
+  state.blindListen = !state.blindListen;
+  saveState();
+  renderStageContent();
+}
+
+function answerPair(pairId, side, ans) {
+  const prev = state.listenAns[pairId];
+  state.listenAns[pairId] = side;
+  window.SFX && SFX[side === ans ? "correct" : "wrong"]();
+  if (side === ans) {
+    if (prev !== ans) addStar(1, "🎧 聽得超準！+1 星星！");
+  } else {
+    showToast("👂 再按一次 🔊 仔細聽開頭的聲音喔！");
+  }
+  saveState();
+  renderStageContent();
+}
+
+function clearListenRatings(idCsv) {
+  idCsv.split(",").forEach(id => delete state.listenAns[id]);
+  saveState();
+  renderStageContent();
+  showToast("🔄 已重設本頁聽辨題");
+}
+
+function renderTypingBlock(tasks) {
+  if (!tasks || !tasks.length) return "";
+  return `
+    <div style="margin-top:18px;">
+      <h3 style="color:#166534;margin:0 0 10px;">⌨️ 平板注音輸入法打字挑戰（即時逐字核對）</h3>
+      ${tasks.map(t => {
+        const val = state.typingVal[t.id] || "";
+        const targetChars = t.target.split("");
+        const valChars = val.split("");
+        const allOk = val === t.target;
+        return `
+          <div class="typing-card">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <strong style="color:#166534;">${t.label}</strong>
+              <div style="display:flex;gap:6px;">
+                <button class="speak-btn" onclick="speakText('${t.target}')">🔊 聽句子打字</button>
+                <button class="speak-btn" onclick="speakText('${t.target}','slow')">🐢 慢速聽</button>
+              </div>
+            </div>
+            <div style="font-size:0.84em;color:#475569;margin-top:4px;">${t.hint}</div>
+            <div class="typing-chars">
+              ${targetChars.map((ch, ci) => {
+                let cls = "t-char";
+                if (valChars[ci]) cls += (valChars[ci] === ch ? " ok" : " err");
+                return `<span class="${cls}">${ch}</span>`;
+              }).join("")}
+            </div>
+            <input class="free-input" data-typing="${t.id}" type="text" placeholder="請用注音輸入法打出上面這句話……" value="${escapeAttr(val)}" oninput="onTypingInput('${t.id}', this.value, '${t.target}')" />
+            ${allOk ? `<div style="margin-top:6px;color:#166534;font-weight:800;">🎉 全部注音都拼對囉！超厲害！</div>` : ""}
+          </div>
+        `;
+      }).join("")}
+    </div>
+  `;
+}
+
+function onTypingInput(taskId, val, target) {
+  const prevOk = state.typingVal[taskId] === target;
+  state.typingVal[taskId] = val;
+  if (!prevOk && val === target) {
+    addStar(2, "⌨️ 注音打字全部正確！獲得 2 顆星星！");
+  }
+  saveState();
+  renderStageContent();
+  const inp = document.querySelector(`input[data-typing="${taskId}"]`);
+  if (inp) { inp.focus(); inp.setSelectionRange(val.length, val.length); }
+}
+
+function renderSentenceModule(title, sentences, nextStageIdx, extraBlockHtml = "") {
+  const st = computeItemStats(sentences, state.sentRatings);
+  const sugScore = st.rated ? pctToIepScore(st.passPct) : "—";
+  return `
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+        <h2>${title}</h2>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;">
+          <button class="pill-btn ${state.hideCues ? "active" : ""}" onclick="toggleHideCues()">
+            ${state.hideCues ? "👁️ 顯示口型提示" : "🙈 隱藏提示（測獨立自監控）"}
+          </button>
+          <button class="pill-btn" onclick="clearSentRatings('${sentences.map(s => s.id).join(",")}')">🔄 重設</button>
+        </div>
+      </div>
+      <p class="sub-tip">每句皆控制在 4～6 字生活短句！先開提示練習，熟練後點「🙈 隱藏提示」測自我監控能力。</p>
+
+      <div class="stats-bar">
+        <div class="stat-pill"><div class="st-label">已評句數</div><div class="st-val">${st.rated} / ${st.total}</div></div>
+        <div class="stat-pill good"><div class="st-label">🟢 獨立正確率</div><div class="st-val">${st.indPct}% (${st.ind})</div></div>
+        <div class="stat-pill warn"><div class="st-label">🟢+🟡 含提示達標</div><div class="st-val">${st.passPct}% (${st.ind + st.cue})</div></div>
+        <div class="stat-pill"><div class="st-label">建議 IEP 分數</div><div class="st-val">${sugScore} 分</div></div>
+      </div>
+
+      <div class="sent-list">
+        ${sentences.map((s, idx) => {
+          const r = state.sentRatings[s.id] || "";
+          const cls = r ? `st-${r}` : "";
+          return `
+            <div class="sent-card ${cls}">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                <span style="font-size:0.8em;font-weight:800;color:#64748b;">第 ${idx + 1} 句</span>
+                <div style="display:flex;gap:5px;">
+                  <button class="speak-btn" onclick="speakText('${s.text}')">🔊 示範</button>
+                  <button class="speak-btn" onclick="speakText('${s.text}','slow')">🐢 慢讀</button>
+                </div>
+              </div>
+              <div class="sent-text">${highlightChars(s.text, s.hls)}</div>
+              <div class="sent-bpmf">${s.bpmf}</div>
+              ${state.hideCues ? "" : `<div class="wc-tip">💡 ${s.cue}</div>`}
+              <div class="rate-row">
+                <button class="rate-btn ${r === "ind" ? "sel-ind" : ""}" onclick="rateSent('${s.id}','ind')">🟢 獨立清晰</button>
+                <button class="rate-btn ${r === "cue" ? "sel-cue" : ""}" onclick="rateSent('${s.id}','cue')">🟡 提示清晰</button>
+                <button class="rate-btn ${r === "sub" ? "sel-sub" : ""}" onclick="rateSent('${s.id}','sub')">🔴 代償/模糊</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      ${extraBlockHtml}
+
+      <div style="text-align:right;margin-top:16px;">
+        <button class="action-btn orange" onclick="selectStage(${nextStageIdx})">前往下一關 ➜</button>
+      </div>
+    </div>
+  `;
+}
+
+function toggleHideCues() {
+  state.hideCues = !state.hideCues;
+  saveState();
+  renderStageContent();
+}
+
+function rateSent(id, val) {
+  const prev = state.sentRatings[id];
+  state.sentRatings[id] = (prev === val) ? "" : val;
+  if (!prev && val === "ind") addStar(1, "💬 短句自我監控成功！+1 星星！");
+  saveState();
+  renderStageContent();
+}
+
+function clearSentRatings(idCsv) {
+  idCsv.split(",").forEach(id => delete state.sentRatings[id]);
+  saveState();
+  renderStageContent();
+  showToast("🔄 已重設本頁短句評分");
+}
+
+// Scenario Auditory Memory + Pragmatic Q&A Module (1-6)
+function renderScenarioModule(scenarios, nextStageIdx) {
+  const sc = scenarios[state.sceneIdx] || scenarios[0];
+  const mList = state.missionLevel === 2 ? sc.missions2 : sc.missions3;
+  const mission = mList[state.missionIdx] || mList[0];
+  const mKey = `M-${sc.id}-${state.missionLevel}-${state.missionIdx}`;
+  const mRating = state.missionRatings[mKey] || "";
+
+  const pickedNames = state.pickedItems.map(id => {
+    const found = sc.items.find(i => i.id === id);
+    return found ? found.name : "";
+  }).filter(Boolean);
+
+  const expectedCount = mission.targetIds.length;
+  const allCorrect = state.missionChecked &&
+    state.pickedItems.length === expectedCount &&
+    mission.targetIds.every(id => state.pickedItems.includes(id));
+
+  const filledFrame = pickedNames.length
+    ? sc.frame.replace("＿＿、＿＿和＿＿", pickedNames.join("、")).replace(/＿＿/g, pickedNames.join("、"))
+    : sc.frame;
+
+  return `
+    <div class="card">
+      <h2>🛒 生活情境聽覺記憶＆雙音問答挑戰（目標 1-6）</h2>
+      <p class="sub-tip">先在「基礎 2 項」暖身建立信心，再挑戰「進階 3 項」物品記憶！聽完指令 ➜ 點選記住的卡片 ➜ 套用句型大聲說出（留意 ㄈ、ㄒ 發音）。</p>
+
+      <div class="scene-tabs">
+        ${scenarios.map((s, idx) => `
+          <button class="pill-btn ${idx === state.sceneIdx ? "active" : ""}" onclick="selectScene(${idx})">${s.name}</button>
+        `).join("")}
+      </div>
+
+      <div class="mission-box">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+          <div>
+            <strong style="color:#5b21b6;font-size:1.05em;">${sc.name}</strong>
+            <div style="font-size:0.86em;color:#475569;">${sc.rolePrompt}</div>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="pill-btn ${state.missionLevel === 2 ? "active" : ""}" onclick="setMissionLevel(2)">⭐ 基礎 2 項記憶</button>
+            <button class="pill-btn ${state.missionLevel === 3 ? "active" : ""}" onclick="setMissionLevel(3)">🚀 進階 3 項挑戰</button>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          ${mList.map((m, mi) => `
+            <button class="pill-btn ${mi === state.missionIdx ? "active" : ""}" onclick="selectMission(${mi})">${m.title}</button>
+          `).join("")}
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fff;padding:12px;border-radius:14px;border:2px solid #ddd6fe;">
+          <button class="action-btn" onclick="speakText('${mission.audio}')">🔊 播放任務指令（先聽不要看！）</button>
+          <button class="action-btn soft" onclick="speakText('${mission.audio}','slow')">🐢 慢速再聽一次</button>
+          <button class="action-btn green" onclick="checkMission('${mission.targetIds.join(",")}')">✅ 檢查記對了嗎（已選 ${state.pickedItems.length}/${expectedCount}）</button>
+          <button class="pill-btn" onclick="resetPicked()">🔄 清空重選</button>
+        </div>
+
+        <div class="item-shelf">
+          ${sc.items.map(it => {
+            const isPicked = state.pickedItems.includes(it.id);
+            let cls = "shelf-item";
+            if (state.missionChecked) {
+              if (isPicked && mission.targetIds.includes(it.id)) cls += " picked-ok";
+              else if (isPicked && !mission.targetIds.includes(it.id)) cls += " picked-err";
+              else if (!isPicked && mission.targetIds.includes(it.id)) cls += " picked";
+            } else if (isPicked) {
+              cls += " picked";
+            }
+            return `
+              <button class="${cls}" onclick="togglePickItem('${it.id}')">
+                <span class="si-em">${it.emoji}</span>
+                <div>${it.name}</div>
+                <small style="color:#64748b;">含 ${it.sound}</small>
+              </button>
+            `;
+          }).join("")}
+        </div>
+
+        ${state.missionChecked ? `
+          <div style="font-weight:800;color:${allCorrect ? "#166534" : "#b91c1c"};margin-bottom:6px;">
+            ${allCorrect ? "🎉 聽覺記憶 100% 正確！現在請用下面的句型大聲說出來吧！" : "💡 紫框是剛剛指令提到的物品，再聽一次確認喔！"}
+          </div>
+        ` : ""}
+
+        <div class="quote-frame">
+          🗣️ 口說問答句型：${filledFrame}
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <span style="font-size:0.8em;color:#475569;">👩‍🏫 教師評定本題（記憶＋ㄈ/ㄒ語音）：</span>
+            <button class="rate-btn ${mRating === "ind" ? "sel-ind" : ""}" style="padding:5px 10px;" onclick="rateMission('${mKey}','ind')">🟢 記憶＆發音皆佳</button>
+            <button class="rate-btn ${mRating === "cue" ? "sel-cue" : ""}" style="padding:5px 10px;" onclick="rateMission('${mKey}','cue')">🟡 提示下完成</button>
+            <button class="rate-btn ${mRating === "sub" ? "sel-sub" : ""}" style="padding:5px 10px;" onclick="rateMission('${mKey}','sub')">🔴 記憶超載/語音模糊</button>
+          </div>
+        </div>
+      </div>
+
+      <div style="text-align:right;margin-top:16px;">
+        <button class="action-btn orange" onclick="selectStage(${nextStageIdx})">前往下一關 ➜</button>
+      </div>
+    </div>
+  `;
+}
+
+function selectScene(idx) {
+  state.sceneIdx = idx;
+  state.missionIdx = 0;
+  state.pickedItems = [];
+  state.missionChecked = false;
+  renderStageContent();
+}
+function setMissionLevel(lv) {
+  state.missionLevel = lv;
+  state.missionIdx = 0;
+  state.pickedItems = [];
+  state.missionChecked = false;
+  renderStageContent();
+}
+function selectMission(mi) {
+  state.missionIdx = mi;
+  state.pickedItems = [];
+  state.missionChecked = false;
+  renderStageContent();
+}
+function togglePickItem(id) {
+  if (state.missionChecked) state.missionChecked = false;
+  const idx = state.pickedItems.indexOf(id);
+  if (idx >= 0) state.pickedItems.splice(idx, 1);
+  else state.pickedItems.push(id);
+  renderStageContent();
+}
+function resetPicked() {
+  state.pickedItems = [];
+  state.missionChecked = false;
+  renderStageContent();
+}
+function checkMission(targetCsv) {
+  const targets = targetCsv.split(",");
+  state.missionChecked = true;
+  const ok = state.pickedItems.length === targets.length && targets.every(id => state.pickedItems.includes(id)); window.SFX && SFX[ok ? "correct" : "wrong"]();
+  if (ok) addStar(2, `🎉 ${targets.length} 項聽覺記憶全部記對！+2 星星！`);
+  else showToast("👂 有漏掉或選錯喔，再按 🔊 聽一次任務指令！");
+  renderStageContent();
+}
+function rateMission(key, val) {
+  state.missionRatings[key] = state.missionRatings[key] === val ? "" : val;
+  if (val === "ind") addStar(1, "🗣️ 情境問答清晰流暢！+1 星星！");
+  saveState();
+  renderStageContent();
+}
+
+// Compute automatic evidence summary across ALL 5 lessons for each goal 1-1..1-6
+function getGoalLiveMetrics(code) {
+  const l1 = LESSONS[0], l2 = LESSONS[1], l3 = LESSONS[2], l4 = LESSONS[3], l5 = LESSONS[4];
+  if (code === "1-1") {
+    const s1 = computeItemStats(l1.wordGroups.flatMap(g => g.items), state.wordRatings);
+    const s5 = computeItemStats(l5.wordGroups[0].items, state.wordRatings);
+    const active = s5.rated ? s5 : s1;
+    return { text: active.rated ? `獨立 ${active.indPct}%｜含提示 ${active.passPct}% (${active.rated}/${active.total})` : "尚未實測", sug: active.rated ? pctToIepScore(active.passPct) : "" };
+  }
+  if (code === "1-2") {
+    const s2 = computeItemStats(l2.wordGroups.flatMap(g => g.items), state.wordRatings);
+    const s5 = computeItemStats(l5.wordGroups[1].items, state.wordRatings);
+    const active = s5.rated ? s5 : s2;
+    return { text: active.rated ? `獨立 ${active.indPct}%｜含提示 ${active.passPct}% (${active.rated}/${active.total})` : "12/01 已達提示97%", sug: active.rated ? pctToIepScore(active.passPct) : "5" };
+  }
+  if (code === "1-3") {
+    const ls3 = computeListenStats(l3.listeningPairs);
+    const ls5 = computeListenStats(l5.listeningPairs);
+    const active = ls5.answered ? ls5 : ls3;
+    return { text: active.answered ? `ㄅ/ㄉ聽辨 ${active.pct}% (${active.correct}/${active.answered})` : "尚未實測", sug: active.answered ? pctToIepScore(active.pct) : "" };
+  }
+  if (code === "1-4") {
+    const s1 = computeItemStats(l1.sentences, state.sentRatings);
+    const s4 = computeItemStats(l4.sentencesF, state.sentRatings);
+    const s5 = computeItemStats(l5.sentencesF, state.sentRatings);
+    const active = s5.rated ? s5 : (s4.rated ? s4 : s1);
+    return { text: active.rated ? `獨立 ${active.indPct}%｜含提示 ${active.passPct}% (${active.rated}/${active.total})` : "尚未實測", sug: active.rated ? pctToIepScore(active.passPct) : "" };
+  }
+  if (code === "1-5") {
+    const s4 = computeItemStats(l4.sentencesX, state.sentRatings);
+    const s5 = computeItemStats(l5.sentencesX, state.sentRatings);
+    const active = s5.rated ? s5 : s4;
+    return { text: active.rated ? `獨立 ${active.indPct}%｜含提示 ${active.passPct}% (${active.rated}/${active.total})` : "尚未實測", sug: active.rated ? pctToIepScore(active.passPct) : "" };
+  }
+  if (code === "1-6") {
+    const keys = Object.keys(state.missionRatings).filter(k => state.missionRatings[k]);
+    if (!keys.length) return { text: "尚未實測", sug: "" };
+    let ind = 0, cue = 0;
+    keys.forEach(k => { if (state.missionRatings[k] === "ind") ind++; else if (state.missionRatings[k] === "cue") cue++; });
+    const pct = Math.round(((ind + cue) / keys.length) * 100);
+    return { text: `任務達標 ${pct}% (${ind}獨/${cue}提/共${keys.length}題)`, sug: pctToIepScore(pct) };
+  }
+  return { text: "—", sug: "" };
+}
+
+// Stage 5: Lesson IEP Check-in & Export (or Full Summative Dashboard on Lesson 5)
+function renderLessonIepSignoff(l) {
+  const isFinal = l.id === 5;
+  const targetGoals = IEP_GOALS.filter(g => l.goalCodes.includes(g.code));
+
+  return `
+    <div class="card">
+      <h2>${isFinal ? "🏆 115-1 期末總結性 IEP 成績單（1-1～1-6）＆一鍵匯出" : `📋 第 ${l.id} 堂（${l.date}）形成性 IEP 評量登錄`}</h2>
+      <p class="sub-tip">${isFinal
+        ? "系統已自動彙整所有互動評量數據！確認 1-1～1-6 分數與教學決定（○通過／#繼續／△調整）後，一鍵複製即可回填正式 IEP Word 檔。"
+        : "依據本堂即時正確率登錄形成性評量分數（5=91–100%、4=81–90%、3=71–80%、2=60–70%、1=59%以下），並可一鍵生成符合 90–110 字規範的教學紀錄草稿！"}</p>
+
+      <table class="iep-table">
+        <thead>
+          <tr>
+            <th style="width:85px;">目標</th>
+            <th>目標內容＆標準</th>
+            <th>網頁即時數據</th>
+            <th style="width:190px;">${isFinal ? "總結性分數 (1–5)" : "本堂形成性分數"}</th>
+            ${isFinal ? `<th style="width:180px;">教學決定（○/# /△）</th>` : ""}
+          </tr>
+        </thead>
+        <tbody>
+          ${targetGoals.map(g => {
+            const m = getGoalLiveMetrics(g.code);
+            const scoreKey = isFinal ? g.code : `L${l.id}-${g.code}`;
+            const curScore = isFinal ? (state.finalScore[g.code] || m.sug) : (state.lessonGoalScore[scoreKey] || m.sug);
+            const curDec = state.finalDecision[g.code] || "";
+            const curRem = state.finalRemark[g.code] || "";
+            return `
+              <tr>
+                <td><strong>${g.code}</strong><br><small style="color:#64748b;">標準${g.std.split("（")[0]}</small></td>
+                <td><strong>${g.short}</strong><br><small style="color:#475569;">${g.desc}</small></td>
+                <td><strong>${m.text}</strong><br><small style="color:#0369a1;">系統建議：${m.sug ? m.sug + "分" : "待測"}</small></td>
+                <td>
+                  ${["5", "4", "3", "2", "1"].map(sc => `
+                    <button class="score-chip ${curScore === sc ? "active" : ""}" onclick="${isFinal ? `setFinalField('score','${g.code}','${sc}')` : `setLessonGoalScore('${scoreKey}','${sc}')`}">${sc}</button>
+                  `).join("")}
+                </td>
+                ${isFinal ? `
+                  <td>
+                    <button class="score-chip dec-pass ${curDec === "○" ? "active" : ""}" onclick="setFinalField('dec','${g.code}','○')">○ 通過</button>
+                    <button class="score-chip dec-cont ${curDec === "#" ? "active" : ""}" onclick="setFinalField('dec','${g.code}','#')"># 繼續</button>
+                    <button class="score-chip dec-adj ${curDec === "△" ? "active" : ""}" onclick="setFinalField('dec','${g.code}','△')">△ 調整</button>
+                    ${curDec === "△" ? `<input class="free-input" maxlength="15" style="margin-top:6px;padding:5px 8px;font-size:0.85em;" placeholder="調整備註(限15字)" value="${escapeAttr(curRem)}" oninput="setFinalField('rem','${g.code}',this.value)" />` : ""}
+                  </td>
+                ` : ""}
+              </tr>
+            `;
+          }).join("")}
+        </tbody>
+      </table>
+
+      <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;">
+        <button class="action-btn" onclick="copyLessonLogDraft(${l.id})">📝 複製本堂教學紀錄草稿（90–110字規範）</button>
+        <button class="action-btn green" onclick="copyAllIepReport()">📊 複製 115-1 全五堂 IEP 評量總表</button>
+        ${l.id < 5 ? `<button class="action-btn orange" onclick="selectLesson(${l.id + 1})">進入第 ${l.id + 1} 堂課 ➜</button>` : ""}
+      </div>
+    </div>
+  `;
+}
+
+function setLessonGoalScore(key, val) {
+  state.lessonGoalScore[key] = val;
+  saveState();
+  renderStageContent();
+}
+
+function setFinalField(kind, code, val) {
+  if (kind === "score") state.finalScore[code] = val;
+  else if (kind === "dec") state.finalDecision[code] = val;
+  else if (kind === "rem") state.finalRemark[code] = val;
+  saveState();
+  if (kind !== "rem") {
+    renderStageContent();
+    if (document.getElementById("summaryModal").classList.contains("open")) renderSummaryModal();
+  }
+}
+
+function copyTextSafe(text, okMsg) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => prompt("請複製以下內容：", text));
+  } else {
+    prompt("請複製以下內容：", text);
+  }
+}
+
+function copyLessonLogDraft(lessonId) {
+  const l = LESSONS.find(x => x.id === lessonId);
+  let draft = "";
+  if (lessonId === 1) {
+    const ws = computeItemStats(l.wordGroups.flatMap(g => g.items), state.wordRatings);
+    const ss = computeItemStats(l.sentences, state.sentRatings);
+    draft = `【${l.date} 教學紀錄草稿】\n上課內容：1.唇齒音「ㄈ」口型吹氣與12詞構音評量。2.ㄈ/ㄅ最小對比聽辨與4-6字日常短句類化。\n學生反應與註記：經微收下巴與看牙齒提示，ㄈ詞彙獨立${ws.indPct}%、含提示達${ws.passPct}%；短句達${ss.passPct}%，後續持續褪除口型提示並鞏固語流表現。`;
+  } else if (lessonId === 2) {
+    const ws = computeItemStats(l.wordGroups.flatMap(g => g.items), state.wordRatings);
+    const solid = [], cued = [], work = [];
+    l.wordGroups.forEach(g => {
+      const gs = computeItemStats(g.items, state.wordRatings);
+      if (gs.rated === 0) return;
+      if (gs.sub > 0) work.push(g.sylTag);
+      else if (gs.cue > 0) cued.push(g.sylTag);
+      else solid.push(g.sylTag);
+    });
+    draft = `【${l.date} 教學紀錄草稿】\n上課內容：1.舌面擦音「ㄒ」悄悄話輕吹氣流引導與20詞進階音節評量。2.ㄒ/ㄐ聽辨與短句鞏固。\n學生反應與註記：獨立正確率${ws.indPct}%、含提示達${ws.passPct}%；${solid.length ? solid.join("、") + "已穩固，" : ""}${cued.length ? cued.join("、") + "提示可達標，" : ""}${work.length ? work.join("、") + "仍偶代償ㄐ待續練。" : "整體氣流控制穩定進步。"}`;
+  } else if (lessonId === 3) {
+    const ls = computeListenStats(l.listeningPairs);
+    const ws = computeItemStats(l.wordGroups.flatMap(g => g.items), state.wordRatings);
+    draft = `【${l.date} 教學紀錄草稿】\n上課內容：1.「ㄅ、ㄉ」口型對比與10組最小對比聽辨評量。2.ㄅ/ㄉ仿說與平板注音打字挑戰。\n學生反應與註記：ㄅ/ㄉ聽辨正確率${ls.pct}%（${ls.correct}/${ls.answered}），詞彙仿說達${ws.passPct}%；能熟練以注音拼打ㄉ、ㄒ生活語詞，音位連結穩定。`;
+  } else if (lessonId === 4) {
+    const sf = computeItemStats(l.sentencesF, state.sentRatings);
+    const sx = computeItemStats(l.sentencesX, state.sentRatings);
+    const m6 = getGoalLiveMetrics("1-6");
+    draft = `【${l.date} 教學紀錄草稿】\n上課內容：1.「ㄈ、ㄒ」4-6字日常短句提示褪除練習。2.超市、餐廳與水族館2至3項聽覺記憶功能問答。\n學生反應與註記：ㄈ短句含提示達${sf.passPct}%、ㄒ短句達${sx.passPct}%；情境問答${m6.text}${state.freeSentence ? `，並能自造生活句「${state.freeSentence}」` : ""}，下週進行期末總評。`;
+  } else {
+    const summary = IEP_GOALS.map(g => {
+      const m = getGoalLiveMetrics(g.code);
+      const sc = state.finalScore[g.code] || m.sug || "未評";
+      const dec = state.finalDecision[g.code] || "";
+      return `${g.code}(${sc}分${dec})`;
+    }).join("、");
+    draft = `【${l.date} 期末總結性紀錄草稿】\n上課內容：1.115上學期IEP六項目標期末總結性構音、聽辨、打字與情境問答評量。2.回饋本學期進步並預告下學期目標。\n學生反應與註記：完成全部六關總測驗，各目標表現：${summary}；構音氣流與聽覺記憶較期初顯著成長，下學期銜接平舌音ㄗ與舌根音ㄍ。`;
+  }
+  copyTextSafe(draft, "📝 已複製本堂教學紀錄草稿！可直接貼入「教學紀錄-三吳」！");
+}
+
+function copyAllIepReport() {
+  const lines = [
+    "【三吳｜115-1 調整後 IEP 評量彙整】",
+    `累計鼓勵星星：${state.stars} 顆`,
+    ""
+  ];
+  IEP_GOALS.forEach(g => {
+    const m = getGoalLiveMetrics(g.code);
+    const sc = state.finalScore[g.code] || m.sug || "未評";
+    const dec = state.finalDecision[g.code] || "未定";
+    const rem = dec === "△" && state.finalRemark[g.code] ? `｜備註：${state.finalRemark[g.code]}` : "";
+    lines.push(`• ${g.code}（${g.short}｜標準${g.std}）：網頁實測［${m.text}］→ 分數 ${sc}｜決定 ${dec}${rem}`);
+  });
+  if (state.freeSentence) lines.push(`\n• 第4堂學生自由造句：「${state.freeSentence}」`);
+  copyTextSafe(lines.join("\n"), "📊 已複製全五堂 IEP 評量總表！可直接貼給 AI 自動回填正式期末 Word！");
+}
+
+// Modal
+function openSummaryModal() {
+  renderSummaryModal();
+  document.getElementById("summaryModal").classList.add("open");
+}
+function closeSummaryModal() {
+  document.getElementById("summaryModal").classList.remove("open");
+}
+function renderSummaryModal() {
+  const body = document.getElementById("summaryModalBody");
+  body.innerHTML = `
+    <p class="sub-tip">以下為依 9–12 月實際教學內容調整後之 115 上學期 6 條 IEP 目標，系統會隨這五堂課作答自動更新實測數據。</p>
+    <table class="iep-table">
+      <thead>
+        <tr>
+          <th>代碼</th>
+          <th>調整後目標與標準</th>
+          <th>9–12月既有基礎</th>
+          <th>五堂課網頁實測</th>
+          <th>期末登錄</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${IEP_GOALS.map(g => {
+          const m = getGoalLiveMetrics(g.code);
+          const sc = state.finalScore[g.code] || m.sug || "—";
+          const dec = state.finalDecision[g.code] || "—";
+          return `
+            <tr>
+              <td><strong>${g.code}</strong></td>
+              <td><strong>${g.short}</strong>（標準${g.std}／${g.method}／${g.support}）<br><small style="color:#475569;">${g.desc}</small></td>
+              <td><small>${g.prevLogs}</small></td>
+              <td><strong>${m.text}</strong></td>
+              <td>分數：<strong>${sc}</strong><br>決定：<strong>${dec}</strong></td>
+            </tr>
+          `;
+        }).join("")}
+      </tbody>
+    </table>
+    <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
+      <button class="action-btn green" onclick="copyAllIepReport()">📊 一鍵複製全五堂 IEP 總表</button>
+    </div>
+  `;
+}
+
+// Main Stage Router
+function renderStageContent() {
+  const l = getLesson();
+  const box = document.getElementById("stageContent");
+  let html = "";
+
+  if (l.id === 1) {
+    if (state.stage === 0) html = renderWarmupModule(l.warmupDiagram, l.micMode, l.micPrompt, 1);
+    else if (state.stage === 1) html = renderWordAssessmentModule(l.wordGroups, false, 2, "🃏 /ㄈ/ 12 詞構音評量（對應目標 1-1）");
+    else if (state.stage === 2) html = renderListeningModule(l.listeningTitle, l.listeningPairs, 3);
+    else if (state.stage === 3) html = renderSentenceModule(l.sentencesTitle, l.sentences, 4);
+    else html = renderLessonIepSignoff(l);
+  } else if (l.id === 2) {
+    if (state.stage === 0) html = renderWarmupModule(l.warmupDiagram, l.micMode, l.micPrompt, 1);
+    else if (state.stage === 1) html = renderWordAssessmentModule(l.wordGroups, true, 2, "🃏 /ㄒ/ 階梯 20 詞進階突破評量（對應目標 1-2）");
+    else if (state.stage === 2) html = renderListeningModule(l.listeningTitle, l.listeningPairs, 3);
+    else if (state.stage === 3) html = renderSentenceModule(l.sentencesTitle, l.sentences, 4);
+    else html = renderLessonIepSignoff(l);
+  } else if (l.id === 3) {
+    if (state.stage === 0) html = renderWarmupModule(l.warmupDiagram, l.micMode, "", 1);
+    else if (state.stage === 1) html = renderListeningModule(l.listeningTitle, l.listeningPairs, 2);
+    else if (state.stage === 2) html = renderWordAssessmentModule(l.wordGroups, false, 3, "🗣️ ㄅ／ㄉ 聽仿說與詞彙清晰評量（對應目標 1-3）");
+    else if (state.stage === 3) {
+      html = `
+        <div class="card">
+          <h2>⌨️ 平板注音打字大挑戰（對應目標 1-3 音位連結）</h2>
+          <p class="sub-tip">延續「115三吳打字用」最擅長的數位拼打活動，練習用注音輸入法正確輸入含 ㄉ、ㄅ、ㄒ 之生活詞句！</p>
+          ${renderTypingBlock(l.typingTasks)}
+          <div style="text-align:right;margin-top:14px;">
+            <button class="action-btn orange" onclick="selectStage(4)">前往本堂 IEP 登錄 ➜</button>
+          </div>
+        </div>
+      `;
+    } else html = renderLessonIepSignoff(l);
+  } else if (l.id === 4) {
+    if (state.stage === 0) html = renderSentenceModule("💬 /ㄈ/ 4–6 字日常短句提示褪除（對應目標 1-4）", l.sentencesF, 1);
+    else if (state.stage === 1) html = renderSentenceModule("💬 /ㄒ/ 4–6 字日常短句類化（對應目標 1-5）", l.sentencesX, 2);
+    else if (state.stage === 2) html = renderScenarioModule(l.scenarios, 3);
+    else if (state.stage === 3) {
+      html = `
+        <div class="card">
+          <h2>✍️ 三吳的生活自由造句（雙音主動應用）</h2>
+          <p class="sub-tip">請三吳任選 1 個 <strong>/ㄈ/</strong> 詞（飛機、豆腐、鳳梨、炒飯）或 <strong>/ㄒ/</strong> 詞（西瓜、小狗、星星、球鞋），自己想一句生活短句，先說給老師聽，再用注音打下來！</p>
+          <input class="free-input" type="text" placeholder="請在這裡輸入三吳造的句子……" value="${escapeAttr(state.freeSentence)}" oninput="updateFreeSent(this.value)" />
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="action-btn" onclick="if(state.freeSentence) speakText(state.freeSentence); else showToast('請先輸入句子喔！')">🔊 聽我造的句子</button>
+            <button class="action-btn green" onclick="addStar(2,'🌟 自己造句又說得清楚！+2 星星！')">⭐ 造句大成功！領 2 顆星</button>
+            <button class="action-btn orange" style="margin-left:auto;" onclick="selectStage(4)">前往本堂 IEP 登錄 ➜</button>
+          </div>
+        </div>
+      `;
+    } else html = renderLessonIepSignoff(l);
+  } else if (l.id === 5) {
+    if (state.stage === 0) html = renderWordAssessmentModule(l.wordGroups, true, 1, "🏆 關卡一：/ㄈ/（1-1）＆ /ㄒ/（1-2）期末詞彙總檢核");
+    else if (state.stage === 1) html = renderListeningModule(l.listeningTitle, l.listeningPairs, 2, renderTypingBlock(l.typingTasks));
+    else if (state.stage === 2) {
+      const combinedHtml =
+        renderSentenceModule("🏆 關卡三 A：/ㄈ/ 期末短句總測驗（目標 1-4）", l.sentencesF, 3) +
+        renderSentenceModule("🏆 關卡三 B：/ㄒ/ 期末短句總測驗（目標 1-5）", l.sentencesX, 3);
+      html = combinedHtml;
+    } else if (state.stage === 3) html = renderScenarioModule(l.scenarios, 4);
+    else html = renderLessonIepSignoff(l);
+  }
+
+  box.innerHTML = html;
+}
+
+function updateFreeSent(val) {
+  state.freeSentence = val;
+  saveState();
+}
+
+function renderAll() {
+  document.getElementById("starCounter").textContent = `⭐ ${state.stars} 顆星星`;
+  document.getElementById("btnSlowSpeech").textContent = state.slowSpeech ? "🐢 慢速清晰：開" : "🐢 慢速清晰：關";
+  document.getElementById("btnSlowSpeech").classList.toggle("active", state.slowSpeech);
+  document.body.classList.toggle("font-xl", state.fontXL);
+  document.getElementById("btnFontSize").classList.toggle("active", state.fontXL);
+  document.getElementById("btnTeacherMode").textContent = state.teacherMode ? "👩‍🏫 教師指引：開" : "👩‍🏫 教師指引：關";
+  document.getElementById("btnTeacherMode").classList.toggle("active", state.teacherMode);
+  const tb = document.getElementById("btnTimer");
+  tb.textContent = `⏱️ ${formatTime(state.timerSec)}`;
+  tb.ondblclick = () => {
+    clearInterval(timerHandle);
+    state.timerRunning = false;
+    state.timerSec = 40 * 60;
+    tb.textContent = "⏱️ 40:00";
+    tb.classList.remove("active");
+    showToast("⏱️ 計時器已重設為 40:00");
+  };
+
+  renderLessonTabs();
+  renderHero();
+  renderStageNav();
+  renderStageContent();
+}
+
+loadState();
+if ("speechSynthesis" in window) {
+  window.speechSynthesis.onvoiceschanged = () => {};
+}
+renderAll();
+
+</script>
+</body>
+</html>

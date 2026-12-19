@@ -1,0 +1,2935 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<script id="tts-audio-shim" data-autoclick="0">
+/* 音效與中文唸讀穩定化：首次點擊才解鎖、Web Audio 合成音效、zh-TW 語音、唸新句前先 cancel() */
+(function () {
+  if (window.__ttsAudioShim) return;
+  window.__ttsAudioShim = true;
+  var autoClick = (document.currentScript && document.currentScript.getAttribute('data-autoclick')) === '1';
+  var unlocked = false, warmed = false, ctxs = [], pending = null, zhVoice = null;
+  var synth = window.speechSynthesis;
+  var AC0 = window.AudioContext || window.webkitAudioContext;
+
+  /* 追蹤所有 AudioContext，方便首次點擊時一併喚醒 */
+  if (AC0) {
+    var Wrapped = function (a, b) {
+      var c = new AC0(a, b);
+      ctxs.push(c);
+      if (unlocked) { try { c.resume(); } catch (e) {} }
+      return c;
+    };
+    Wrapped.prototype = AC0.prototype;
+    window.AudioContext = Wrapped;
+    window.webkitAudioContext = Wrapped;
+  }
+
+  function normLang(l) { return String(l || '').replace('_', '-').toLowerCase(); }
+  function pickVoice() {
+    if (!synth) return null;
+    var vs = synth.getVoices() || [];
+    zhVoice =
+      vs.find(function (v) { return normLang(v.lang) === 'zh-tw'; }) ||
+      vs.find(function (v) { return /zh-(hant|hk)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0 && !/zh-(cn|hans)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0; }) ||
+      null;
+    return zhVoice;
+  }
+
+  if (synth) {
+    pickVoice();
+    try { synth.addEventListener('voiceschanged', pickVoice); } catch (e) {}
+    var origSpeak = synth.speak.bind(synth);
+    var origCancel = synth.cancel.bind(synth);
+    synth.cancel = function () { clearTimeout(pending); pending = null; origCancel(); };
+    synth.speak = function (u) {
+      var hasText = u && String(u.text || '').trim();
+      if (!unlocked && hasText) return;              /* 尚未點擊：不自動發聲 */
+      clearTimeout(pending);
+      origCancel();                                   /* 每次唸新語詞前先中斷上一句 */
+      if (u) {
+        var l = normLang(u.lang);
+        if (!l || l.indexOf('zh') === 0) {
+          u.lang = 'zh-TW';
+          if (!zhVoice) pickVoice();
+          if (zhVoice) u.voice = zhVoice;
+        }
+      }
+      pending = setTimeout(function () { pending = null; try { origSpeak(u); } catch (e) {} }, 60);
+    };
+  }
+
+  /* Web Audio 即時合成音效 */
+  var sfxCtx = null;
+  function getCtx() {
+    if (!AC0) return null;
+    if (!sfxCtx) { try { sfxCtx = new window.AudioContext(); } catch (e) { return null; } }
+    if (sfxCtx.state === 'suspended') { try { sfxCtx.resume(); } catch (e) {} }
+    return sfxCtx;
+  }
+  function tone(freq, start, dur, type, vol) {
+    var c = getCtx(); if (!c || !unlocked) return;
+    var t = c.currentTime + start, o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  window.SFX = {
+    correct: function () { tone(659.25, 0, 0.12, 'triangle'); tone(987.77, 0.11, 0.26, 'triangle'); },
+    wrong: function () { tone(220, 0, 0.16, 'sawtooth', 0.07); tone(164.81, 0.14, 0.24, 'sawtooth', 0.07); },
+    click: function () { tone(740, 0, 0.05, 'sine', 0.06); }
+  };
+
+  /* 首次點擊：喚醒 AudioContext + 預熱語音引擎 */
+  function onGesture(e) {
+    unlocked = true;
+    ctxs.forEach(function (c) { if (c.state !== 'running') { try { c.resume(); } catch (x) {} } });
+    var c = getCtx();
+    if (c && !warmed && e.type !== 'pointerdown') {
+      try {
+        var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+        s.buffer = b; s.connect(c.destination); s.start(0);
+      } catch (x) {}
+    }
+    if (synth && !warmed && e.type !== 'pointerdown') {
+      warmed = true;
+      try {
+        var w = new SpeechSynthesisUtterance(' ');
+        w.volume = 0; w.lang = 'zh-TW';
+        if (!zhVoice) pickVoice();
+        if (zhVoice) w.voice = zhVoice;
+        origSpeak(w);
+      } catch (x) {}
+    }
+    if (warmed) {
+      ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) { window.removeEventListener(n, onGesture, true); });
+    }
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) {
+    window.addEventListener(n, onGesture, { capture: true, passive: true });
+  });
+
+  if (autoClick) {
+    window.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest && e.target.closest('button,[role="button"],.btn,[onclick]');
+      if (t && !t.disabled) window.SFX.click();
+    }, true);
+  }
+})();
+</script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>超級瑪利歐：構音與溝通訓練闖關互動教材</title>
+  <style>
+    :root {
+      --sky-top: #4b86f7;
+      --sky-bottom: #8bc4ff;
+      --mario-red: #e52521;
+      --mario-red-dark: #b31815;
+      --luigi-green: #1fa132;
+      --luigi-green-dark: #137021;
+      --coin-gold: #fbd000;
+      --coin-gold-dark: #d99b00;
+      --brick: #c84c0c;
+      --brick-dark: #8f3000;
+      --pipe-green: #00a800;
+      --pipe-light: #64e03b;
+      --pipe-dark: #006b00;
+      --ink: #1e2230;
+      --card-bg: #fffdf7;
+      --soft-cream: #fff6da;
+      --border: 3.5px solid #1e2230;
+      --shadow: 0 5px 0 #1e2230;
+      --shadow-sm: 0 3px 0 #1e2230;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 65%, #b8e3ff 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Animated Mario Sky Clouds */
+    .sky-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .cloud {
+      position: absolute;
+      background: #fff;
+      border-radius: 999px;
+      opacity: 0.88;
+      box-shadow: 0 6px 0 rgba(30, 34, 48, 0.08);
+      animation: floatCloud linear infinite;
+    }
+    .cloud::before, .cloud::after {
+      content: "";
+      position: absolute;
+      background: #fff;
+      border-radius: 50%;
+    }
+    .cloud.c1 { width: 130px; height: 42px; top: 55px; left: -160px; animation-duration: 58s; }
+    .cloud.c1::before { width: 54px; height: 54px; top: -24px; left: 20px; }
+    .cloud.c1::after { width: 42px; height: 42px; top: -16px; right: 20px; }
+    .cloud.c2 { width: 105px; height: 34px; top: 140px; left: -140px; animation-duration: 74s; animation-delay: -28s; opacity: 0.72; }
+    .cloud.c2::before { width: 44px; height: 44px; top: -20px; left: 16px; }
+    .cloud.c2::after { width: 34px; height: 34px; top: -14px; right: 16px; }
+    .cloud.c3 { width: 150px; height: 46px; top: 85px; left: -180px; animation-duration: 66s; animation-delay: -45s; opacity: 0.8; }
+    .cloud.c3::before { width: 62px; height: 62px; top: -28px; left: 26px; }
+    .cloud.c3::after { width: 46px; height: 46px; top: -18px; right: 24px; }
+
+    @keyframes floatCloud {
+      from { transform: translateX(0); }
+      to { transform: translateX(calc(100vw + 260px)); }
+    }
+
+    /* Brick Ground Footer Strip */
+    .ground-strip {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 22px;
+      background:
+        linear-gradient(180deg, #32c932 0 7px, #1e2230 7px 9px, transparent 9px),
+        repeating-linear-gradient(90deg, #c84c0c 0 28px, #8f3000 28px 31px);
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 16px 16px 56px;
+    }
+
+    /* Top Mario HUD */
+    .hud {
+      background: var(--card-bg);
+      border: var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+    }
+
+    .hud-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mario-badge {
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ff5f57, #e52521);
+      border: var(--border);
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      overflow: hidden;
+      padding: 2px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.25rem;
+      line-height: 1.25;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+    }
+    .brand .subtitle {
+      font-size: 0.85rem;
+      color: #4f5870;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 2.5px solid var(--ink);
+      background: var(--soft-cream);
+      font-weight: 900;
+      font-size: 0.95rem;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+    .stat-pill.stars { background: #e8f8eb; }
+    .stat-pill.acc { background: #eaf3ff; }
+    .stat-pill.pass { background: #c6f7cf; }
+
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 2px dashed #d6dce8;
+    }
+
+    .ctrl-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      border: 2.5px solid var(--ink);
+      background: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      cursor: pointer;
+      color: var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s;
+    }
+    .ctrl-btn:hover { background: #fff9e2; }
+    .ctrl-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+    .ctrl-btn.active {
+      background: var(--coin-gold);
+    }
+    .ctrl-btn.teacher-on {
+      background: #ffe3e3;
+      border-color: var(--mario-red-dark);
+      color: var(--mario-red-dark);
+    }
+
+    /* Visual Progress Adventure Map (ASD Predictability Strip) */
+    .adventure-map {
+      margin-top: 14px;
+      background: linear-gradient(180deg, #dff3ff 0%, #c8ecff 75%, #8de07a 75%, #55b949 100%);
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      padding: 12px 16px 14px;
+      position: relative;
+    }
+
+    .map-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 900;
+      color: #1c355c;
+      margin-bottom: 10px;
+    }
+
+    .map-track {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      position: relative;
+      align-items: center;
+    }
+
+    .map-node {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      background: #fff;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      padding: 8px 6px;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform 0.12s, background 0.15s;
+      text-align: center;
+    }
+    .map-node:hover { transform: translateY(-2px); background: #fffbeb; }
+    .map-node.current {
+      background: var(--coin-gold);
+      transform: translateY(-3px);
+    }
+    .map-node.cleared {
+      background: #d5f9d9;
+    }
+    .map-node .w-tag {
+      font-size: 0.72rem;
+      font-weight: 900;
+      background: var(--mario-red);
+      color: #fff;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+    }
+    .map-node.cleared .w-tag { background: var(--luigi-green); }
+    .map-node.report-node .w-tag { background: #6b38fb; }
+    .map-node .w-title {
+      font-size: 0.85rem;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+    .map-node .w-progress {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #465066;
+    }
+    .mario-runner {
+      position: absolute;
+      top: -26px;
+      right: -8px;
+      width: 40px;
+      height: 40px;
+      filter: drop-shadow(0 3px 0 rgba(0,0,0,0.28));
+      animation: bounceRunner 0.85s infinite alternate ease-in-out;
+      pointer-events: none;
+    }
+    @keyframes bounceRunner {
+      from { transform: translateY(0) rotate(-3deg); }
+      to { transform: translateY(-7px) rotate(3deg); }
+    }
+    @keyframes gentleFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+    .banner-main {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+    .hero-avatar {
+      width: 82px;
+      height: 82px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.94);
+      border: 3px solid var(--ink);
+      box-shadow: 0 4px 0 var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      padding: 4px;
+      animation: gentleFloat 2.6s ease-in-out infinite;
+    }
+    .hero-avatar.duo {
+      width: 146px;
+      gap: 2px;
+    }
+    .hero-avatar svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .builder-buddy {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #fff;
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      padding: 6px 14px 6px 8px;
+      box-shadow: 0 3px 0 var(--ink);
+      margin-bottom: 10px;
+    }
+    .builder-buddy .buddy-pic {
+      width: 50px;
+      height: 50px;
+      flex-shrink: 0;
+    }
+    .sticker-wall {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin: 12px 0 18px;
+    }
+    .sticker-card {
+      background: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      padding: 10px 8px;
+      text-align: center;
+      box-shadow: 0 4px 0 var(--ink);
+      transition: transform 0.15s;
+    }
+    .sticker-card.unlocked {
+      background: linear-gradient(180deg, #fffdf0, #fef08a);
+    }
+    .sticker-card.locked .sticker-art {
+      filter: brightness(0) opacity(0.22);
+    }
+    .sticker-art {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 6px;
+    }
+    .sticker-name {
+      font-size: 0.84rem;
+      font-weight: 900;
+    }
+    .sticker-req {
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .sticker-card.unlocked .sticker-req {
+      color: #15803d;
+    }
+
+    /* Main Stage Card */
+    .stage-panel {
+      background: var(--card-bg);
+      border: var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+      min-height: 460px;
+    }
+
+    .world-banner {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      border: 3px solid var(--ink);
+      margin-bottom: 16px;
+      color: #fff;
+      box-shadow: 0 4px 0 var(--ink);
+    }
+    .world-banner.w1 { background: linear-gradient(135deg, #e52521, #ff6b4a); }
+    .world-banner.w2 { background: linear-gradient(135deg, #1fa132, #43c652); }
+    .world-banner.w3 { background: linear-gradient(135deg, #d97706, #f59e0b); }
+    .world-banner.w4 { background: linear-gradient(135deg, #2563eb, #4f8dff); }
+    .world-banner.w5 { background: linear-gradient(135deg, #7c3aed, #a855f7); }
+
+    .world-banner h2 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 900;
+      text-shadow: 2px 2px 0 rgba(0,0,0,0.25);
+    }
+    .world-banner p {
+      margin: 4px 0 0;
+      font-size: 0.9rem;
+      font-weight: 700;
+      opacity: 0.96;
+    }
+    .iep-pill {
+      background: rgba(255,255,255,0.95);
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 900;
+      box-shadow: 0 3px 0 var(--ink);
+    }
+
+    /* Sub-tabs inside a World */
+    .subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .subtab {
+      padding: 8px 14px;
+      border-radius: 14px;
+      border: 2.5px solid var(--ink);
+      background: #f3f6fc;
+      font-weight: 900;
+      font-size: 0.92rem;
+      cursor: pointer;
+      color: var(--ink);
+      box-shadow: 0 3px 0 var(--ink);
+      transition: 0.1s;
+    }
+    .subtab:hover { background: #fff4cc; }
+    .subtab.active {
+      background: var(--coin-gold);
+      transform: translateY(-1px);
+    }
+
+    /* Mode toggle for World 3 */
+    .mode-switch {
+      display: inline-flex;
+      background: #eef2fa;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      padding: 3px;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+    .mode-switch button {
+      border: none;
+      background: transparent;
+      padding: 7px 14px;
+      border-radius: 10px;
+      font-weight: 900;
+      font-size: 0.88rem;
+      cursor: pointer;
+      color: var(--ink);
+    }
+    .mode-switch button.active {
+      background: var(--pipe-green);
+      color: #fff;
+      box-shadow: 0 2px 0 var(--ink);
+    }
+
+    /* Focus Card View & Grid View */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+
+    .flashcard {
+      background: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      box-shadow: 0 5px 0 var(--ink);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      position: relative;
+      transition: transform 0.12s;
+    }
+    .flashcard:hover { transform: translateY(-2px); }
+    .flashcard.scored-ok { border-color: var(--luigi-green); background: #f2fff4; }
+    .flashcard.scored-hint { border-color: #d97706; background: #fffbeb; }
+    .flashcard.scored-retry { border-color: var(--mario-red); background: #fff5f5; }
+
+    .card-tag {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: #eef4ff;
+      border: 2px solid var(--ink);
+    }
+    .card-tag.must {
+      background: #ffe0e0;
+      color: var(--mario-red-dark);
+    }
+
+    .card-score-badge {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      font-size: 1.25rem;
+    }
+
+    .visual-box {
+      width: 112px;
+      height: 112px;
+      margin: 14px 0 8px;
+      border-radius: 22px;
+      background: linear-gradient(180deg, #fff8dc, #ffefc2);
+      border: 3px solid var(--ink);
+      display: grid;
+      place-items: center;
+      font-size: 4rem;
+      cursor: pointer;
+      position: relative;
+      user-select: none;
+      transition: transform 0.12s;
+    }
+    .visual-box:active { transform: scale(0.94); }
+
+    .word-title {
+      font-size: 1.75rem;
+      font-weight: 900;
+      margin: 4px 0;
+      letter-spacing: 0.04em;
+      line-height: 1.5;
+    }
+    .word-title.masked {
+      background: repeating-linear-gradient(45deg, #fbd000, #fbd000 10px, #f0b900 10px, #f0b900 20px);
+      color: var(--ink);
+      padding: 2px 14px;
+      border-radius: 12px;
+      border: 2.5px solid var(--ink);
+      font-size: 1.05rem;
+      cursor: pointer;
+      margin: 8px 0;
+    }
+
+    /* Authentic Taiwan Standard Vertical Zhuyin (標準直式注音：注音直排於國字右側) */
+    .zy-char {
+      display: inline-flex;
+      align-items: center;
+      vertical-align: middle;
+      margin-right: 0.14em;
+      line-height: 1.25;
+    }
+    .zy-han {
+      display: inline-block;
+      line-height: 1.08;
+    }
+    .zy-bpmf {
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      margin-left: 0.08em;
+      font-size: 0.44em;
+      font-weight: 800;
+      color: #334155;
+      line-height: 1;
+      letter-spacing: 0;
+      user-select: none;
+    }
+    .zy-col {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.04;
+    }
+    .zy-syms {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.04;
+    }
+    .zy-syms span {
+      display: block;
+      line-height: 1.04;
+    }
+    .zy-dot {
+      display: block;
+      font-size: 0.9em;
+      line-height: 0.65;
+      margin-bottom: 1px;
+    }
+    .zy-tone {
+      display: inline-block;
+      font-size: 0.98em;
+      line-height: 1;
+      margin-left: 1px;
+      align-self: center;
+    }
+    .zy-char.target-sound .zy-bpmf { color: var(--mario-red); }
+    .zy-char.target-sound-b .zy-bpmf { color: #1d4ed8; }
+    body.hide-color-cue .zy-char.target-sound .zy-bpmf,
+    body.hide-color-cue .zy-char.target-sound-b .zy-bpmf { color: #334155; }
+    body.hide-zhuyin .zy-bpmf { display: none; }
+    .zy-stack-big {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.02;
+      font-size: 1.75rem;
+      font-weight: 900;
+      color: #b91c1c;
+      margin: 2px auto 4px;
+    }
+    body.hide-color-cue .zy-stack-big { color: var(--ink); }
+
+    /* Color cue toggle & dual-color highlight */
+    .target-sound {
+      color: var(--mario-red);
+      text-decoration: underline wavy #f59e0b;
+      text-underline-offset: 4px;
+    }
+    .target-sound-b {
+      color: #1d4ed8;
+      text-decoration: underline solid #38bdf8;
+      text-underline-offset: 4px;
+    }
+    body.hide-color-cue .target-sound,
+    body.hide-color-cue .target-sound-b {
+      color: inherit !important;
+      text-decoration: none !important;
+      background: transparent !important;
+    }
+    body.hide-color-cue .sound-chip {
+      background: #f1f5f9;
+      color: #334155;
+      border-color: #94a3b8;
+    }
+    .oral-scaffold {
+      width: 100%;
+      background: #eff6ff;
+      border: 2.5px solid #2563eb;
+      border-radius: 12px;
+      padding: 6px 9px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #1e3a8a;
+      font-weight: 900;
+      text-align: left;
+      margin: 4px 0 8px;
+    }
+    .world-banner.w5life { background: linear-gradient(135deg, #0d9488, #14b8a6); }
+    .world-banner.w6 { background: linear-gradient(135deg, #7c3aed, #a855f7); }
+    .syllable-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .syllable-box {
+      background: linear-gradient(180deg, #fffdf0, #fef3c7);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      padding: 12px;
+      box-shadow: 0 4px 0 var(--ink);
+      text-align: center;
+    }
+    .syllable-big {
+      font-size: 1.8rem;
+      font-weight: 900;
+      color: #b91c1c;
+      letter-spacing: 0.08em;
+    }
+    body.hide-color-cue .syllable-big { color: var(--ink); }
+
+    /* Persistent Bottom Teacher Record Panel */
+    .app-shell { padding: 16px 16px calc(76px + env(safe-area-inset-bottom, 0px)); }
+    .teacher-panel {
+      margin-top: 18px;
+      background: var(--card-bg);
+      border: var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      padding: 16px 18px;
+    }
+    .teacher-panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .teacher-panel-head h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 900;
+    }
+    .code-input-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 5px 10px;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+    .code-input-wrap input {
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--ink);
+      width: 135px;
+      outline: none;
+    }
+    .mini-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .mini-stat-card {
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+    }
+    .mini-stat-card.tested {
+      background: #f0fdf4;
+      border-color: var(--luigi-green);
+    }
+    .draft-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 8px 0 6px;
+      font-size: 0.86rem;
+      font-weight: 900;
+    }
+    .char-badge {
+      padding: 2px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      background: #dcfce7;
+      color: #166534;
+      font-size: 0.8rem;
+    }
+    .char-badge.warn { background: #fef3c7; color: #92400e; }
+    .history-details {
+      margin-top: 14px;
+      border: 2.5px solid var(--ink);
+      border-radius: 14px;
+      background: #f8fafc;
+      padding: 10px 14px;
+    }
+    .history-details summary {
+      cursor: pointer;
+      font-weight: 900;
+      font-size: 0.92rem;
+    }
+    .history-item {
+      background: #fff;
+      border: 2px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 8px 10px;
+      margin-top: 8px;
+      font-size: 0.84rem;
+      line-height: 1.5;
+    }
+    .map-track { grid-template-columns: repeat(6, 1fr); }
+    @media (max-width: 960px) {
+      .map-track { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 640px) {
+      .map-track { grid-template-columns: repeat(2, 1fr); }
+      .teacher-panel { padding: 14px 12px; }
+    }
+
+    .qblock-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: linear-gradient(180deg, #ffe24a, #f4b400);
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      padding: 6px 14px;
+      font-weight: 900;
+      font-size: 0.9rem;
+      color: var(--ink);
+      cursor: pointer;
+      box-shadow: 0 3px 0 var(--ink);
+      margin: 6px 0 10px;
+    }
+    .qblock-btn:active { transform: translateY(-4px); }
+
+    .teacher-cue {
+      display: none;
+      width: 100%;
+      background: #fff3f3;
+      border: 2px dashed #e57373;
+      border-radius: 12px;
+      padding: 7px 9px;
+      font-size: 0.78rem;
+      line-height: 1.4;
+      color: #7f1d1d;
+      text-align: left;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    body.teacher-mode .teacher-cue { display: block; }
+
+    .score-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      width: 100%;
+      margin-top: auto;
+    }
+    .s-btn {
+      border: 2.5px solid var(--ink);
+      border-radius: 10px;
+      padding: 6px 4px;
+      font-size: 0.78rem;
+      font-weight: 900;
+      cursor: pointer;
+      background: #fff;
+      color: var(--ink);
+      box-shadow: 0 2.5px 0 var(--ink);
+      transition: 0.08s;
+    }
+    .s-btn:active { transform: translateY(2px); box-shadow: none; }
+    .s-btn.ok.selected { background: #34d399; }
+    .s-btn.hint.selected { background: #fbbf24; }
+    .s-btn.retry.selected { background: #fca5a5; }
+
+    /* Sentence Builder (World 2A & 2B) */
+    .sentence-stage {
+      background: linear-gradient(180deg, #fffdf0, #fff4cc);
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      padding: 18px;
+      margin-bottom: 18px;
+      box-shadow: 0 5px 0 var(--ink);
+      text-align: center;
+    }
+
+    .sentence-blocks {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .s-brick {
+      padding: 10px 18px;
+      border-radius: 16px;
+      border: 3px solid var(--ink);
+      font-size: 1.55rem;
+      font-weight: 900;
+      box-shadow: 0 4px 0 var(--ink);
+    }
+    .s-brick.starter {
+      background: var(--mario-red);
+      color: #fff;
+    }
+    .s-brick.starter.play {
+      background: var(--pipe-green);
+    }
+    .s-brick.target {
+      background: var(--coin-gold);
+      color: var(--ink);
+      min-width: 150px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .visual-box svg, .sentence-emoji svg, .s-brick svg {
+      display: block;
+      flex-shrink: 0;
+    }
+
+    .volume-meter {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 2.5px solid var(--ink);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 0.86rem;
+      font-weight: 900;
+      margin-top: 4px;
+    }
+
+    /* Sentence Cards (1-2) */
+    .sentence-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 14px;
+    }
+    .sentence-card {
+      background: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 5px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .sentence-card.scored-ok { border-color: var(--luigi-green); background: #f2fff4; }
+    .sentence-card.scored-hint { border-color: #d97706; background: #fffbeb; }
+    .sentence-card.scored-retry { border-color: var(--mario-red); background: #fff5f5; }
+
+    .sentence-top {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .sentence-emoji {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      background: #fff4cc;
+      border: 2.5px solid var(--ink);
+      display: grid;
+      place-items: center;
+      font-size: 2.4rem;
+      flex-shrink: 0;
+    }
+    .sentence-text {
+      font-size: 1.48rem;
+      font-weight: 900;
+      line-height: 1.85;
+    }
+    .sound-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .sound-chip {
+      font-size: 0.76rem;
+      font-weight: 900;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #fee2e2;
+      color: var(--mario-red-dark);
+      border: 1.5px solid var(--mario-red-dark);
+    }
+
+    /* World 3 Find-It Quiz Banner */
+    .quiz-banner {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      padding: 16px 18px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: 0 4px 0 var(--ink);
+    }
+    .quiz-prompt {
+      font-size: 1.25rem;
+      font-weight: 900;
+    }
+
+    /* World 4 Needs Checklist */
+    .need-card {
+      background: #fff;
+      border: 3px solid var(--ink);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 5px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .need-card.scored-ok { border-color: var(--luigi-green); background: #f2fff4; }
+    .need-card.scored-hint { border-color: #d97706; background: #fffbeb; }
+    .need-card.scored-retry { border-color: var(--mario-red); background: #fff5f5; }
+
+    .dual-check {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      font-weight: 800;
+    }
+    .dual-check label {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    /* Report Table (World 5) */
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 12px 0 18px;
+      font-size: 0.92rem;
+    }
+    .report-table th, .report-table td {
+      border: 2.5px solid var(--ink);
+      padding: 10px 10px;
+      text-align: left;
+    }
+    .report-table th {
+      background: var(--coin-gold);
+      font-weight: 900;
+    }
+    .report-table tr:nth-child(even) td {
+      background: #fafcff;
+    }
+
+    .badge-lvl {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      font-weight: 900;
+      font-size: 0.82rem;
+    }
+    .badge-lvl.pass { background: #bbf7d0; color: #14532d; }
+    .badge-lvl.mid { background: #fef08a; color: #713f12; }
+    .badge-lvl.low { background: #fecaca; color: #7f1d1d; }
+    .badge-lvl.none { background: #e2e8f0; color: #334155; }
+
+    .log-export-box {
+      width: 100%;
+      min-height: 150px;
+      border: 3px solid var(--ink);
+      border-radius: 16px;
+      padding: 12px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      background: #fffdf5;
+      color: var(--ink);
+      resize: vertical;
+    }
+
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .big-btn {
+      padding: 10px 18px;
+      border-radius: 14px;
+      border: 3px solid var(--ink);
+      font-weight: 900;
+      font-size: 0.95rem;
+      cursor: pointer;
+      box-shadow: 0 4px 0 var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .big-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink); }
+    .big-btn.primary { background: var(--pipe-green); color: #fff; }
+    .big-btn.gold { background: var(--coin-gold); color: var(--ink); }
+    .big-btn.danger { background: #fee2e2; color: var(--mario-red-dark); }
+
+    /* Floating Coin Feedback */
+    .coin-pop {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      font-size: 1.7rem;
+      font-weight: 900;
+      color: #d97706;
+      text-shadow: 2px 2px 0 #fff, -1px -1px 0 #1e2230;
+      animation: popUp 0.9s ease-out forwards;
+    }
+    @keyframes popUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+      40% { opacity: 1; transform: translate(-50%, -36px) scale(1.25); }
+      100% { opacity: 0; transform: translate(-50%, -74px) scale(1); }
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 34px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--ink);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.92rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: 0.25s;
+      z-index: 9999;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.28);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 720px) {
+      .map-track { grid-template-columns: repeat(2, 1fr); }
+      .sticker-wall { grid-template-columns: repeat(2, 1fr); }
+      .hero-avatar { width: 66px; height: 66px; }
+      .hero-avatar.duo { width: 118px; }
+      .brand h1 { font-size: 1.08rem; }
+      .card-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .visual-box { width: 88px; height: 88px; font-size: 3.1rem; }
+      .word-title { font-size: 1.28rem; }
+      .sentence-list { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .sky-decor, .ground-strip, .controls-bar, .adventure-map, .action-row, .qblock-btn { display: none !important; }
+      .hud, .stage-panel, .flashcard, .sentence-card { box-shadow: none; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="sky-decor" aria-hidden="true">
+    <div class="cloud c1"></div>
+    <div class="cloud c2"></div>
+    <div class="cloud c3"></div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="hud-top">
+        <div class="brand">
+          <div class="mario-badge" id="brandAvatar" aria-hidden="true"></div>
+          <div>
+            <h1>超級瑪利歐：構音與溝通訓練闖關大冒險</h1>
+            <div class="subtitle">特殊需求領域｜構音轉換・詞彙網絡・溝通表達互動教材</div>
+          </div>
+        </div>
+
+        <div class="hud-stats">
+          <div class="stat-pill" title="獨立或提示答對獲得的金幣">
+            🪙 <span id="coinCount">0</span> 枚金幣
+          </div>
+          <div class="stat-pill stars" title="完成檢核的題目數">
+            ⭐ <span id="doneCount">0</span> / <span id="totalCount">0</span> 題
+          </div>
+          <div class="stat-pill acc" id="accPill" title="總體正確率（含提示）">
+            🎯 正確率 <span id="accRate">--</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <button class="ctrl-btn active" id="btnSound" onclick="toggleSound()">🔊 瑪利歐音效：開</button>
+        <button class="ctrl-btn active" id="btnZhuyin" onclick="toggleZhuyin()">ㄅ 注音提示：開</button>
+        <button class="ctrl-btn active" id="btnColorCue" onclick="toggleColorCue()">🎨 色彩提示：開</button>
+        <button class="ctrl-btn" id="btnSpeed" onclick="toggleSpeed()">🐢 語速：正常</button>
+        <button class="ctrl-btn" id="btnMask" onclick="toggleMask()">🙈 命名考題遮字：關</button>
+        <button class="ctrl-btn" id="btnTeacher" onclick="toggleTeacher()">👩‍🏫 教師提示小抄：關</button>
+        <button class="ctrl-btn" onclick="playVictoryFanfare()">🎺 播放過關慶祝</button>
+      </div>
+
+      <!-- Visual Adventure Progress Map -->
+      <div class="adventure-map">
+        <div class="map-header">
+          <span>🚩 瑪利歐闖關大地圖（點選關卡切換，每完成一題就向前進！）</span>
+          <span id="mapStatusText">準備出發拯救碧姬公主！</span>
+        </div>
+        <div class="map-track" id="mapTrack"></div>
+      </div>
+    </header>
+
+    <!-- Main Stage Content -->
+    <main class="stage-panel" id="stagePanel"></main>
+
+    <!-- Persistent Bottom Teacher Record Panel -->
+    <section class="teacher-panel" id="teacherPanel" aria-label="教師即時紀錄區"></section>
+  </div>
+
+  <div class="ground-strip" aria-hidden="true"></div>
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // ===================== CUSTOM COLORFUL MARIO CHARACTER ILLUSTRATIONS =====================
+    const CHAR_SVGS = {
+      mario: `<svg viewBox="0 0 120 120" aria-label="瑪利歐">
+        <!-- Body & Blue Overalls -->
+        <path d="M36 74 H84 L90 112 H30 Z" fill="#e52521" stroke="#1e2230" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M40 76 H80 V112 H40 Z" fill="#2563eb" stroke="#1e2230" stroke-width="3.5"/>
+        <rect x="42" y="72" width="11" height="16" fill="#2563eb" stroke="#1e2230" stroke-width="3"/>
+        <rect x="67" y="72" width="11" height="16" fill="#2563eb" stroke="#1e2230" stroke-width="3"/>
+        <circle cx="47.5" cy="87" r="4.5" fill="#fbd000" stroke="#1e2230" stroke-width="2.4"/>
+        <circle cx="72.5" cy="87" r="4.5" fill="#fbd000" stroke="#1e2230" stroke-width="2.4"/>
+        <!-- White Gloves (One Waving!) -->
+        <circle cx="24" cy="84" r="10" fill="#ffffff" stroke="#1e2230" stroke-width="3.2"/>
+        <circle cx="96" cy="70" r="11" fill="#ffffff" stroke="#1e2230" stroke-width="3.2"/>
+        <!-- Ears & Hair -->
+        <circle cx="30" cy="54" r="8" fill="#fed7aa" stroke="#1e2230" stroke-width="3.2"/>
+        <circle cx="90" cy="54" r="8" fill="#fed7aa" stroke="#1e2230" stroke-width="3.2"/>
+        <path d="M30 42 C26 56 32 66 38 66 L38 42 Z" fill="#6b3e1d" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M90 42 C94 56 88 66 82 66 L82 42 Z" fill="#6b3e1d" stroke="#1e2230" stroke-width="2.6"/>
+        <!-- Head -->
+        <ellipse cx="60" cy="52" rx="28" ry="25" fill="#fed7aa" stroke="#1e2230" stroke-width="3.5"/>
+        <!-- Red M Cap -->
+        <path d="M26 38 C28 14 44 8 60 8 C76 8 92 14 94 38 Z" fill="#e52521" stroke="#1e2230" stroke-width="3.5"/>
+        <path d="M22 38 C36 30 84 30 98 38 C95 45 78 45 60 44 C42 45 25 45 22 38 Z" fill="#b91c1c" stroke="#1e2230" stroke-width="3.2"/>
+        <circle cx="60" cy="23" r="10.5" fill="#ffffff" stroke="#1e2230" stroke-width="2.6"/>
+        <text x="60" y="28" text-anchor="middle" font-size="14" font-weight="900" fill="#e52521" font-family="Arial, sans-serif">M</text>
+        <!-- Eyes -->
+        <ellipse cx="48" cy="49" rx="4.5" ry="6.8" fill="#ffffff" stroke="#1e2230" stroke-width="2.2"/>
+        <ellipse cx="72" cy="49" rx="4.5" ry="6.8" fill="#ffffff" stroke="#1e2230" stroke-width="2.2"/>
+        <ellipse cx="49" cy="49.5" rx="2.6" ry="4.4" fill="#2563eb"/>
+        <ellipse cx="71" cy="49.5" rx="2.6" ry="4.4" fill="#2563eb"/>
+        <circle cx="49.5" cy="48" r="1.4" fill="#1e2230"/>
+        <circle cx="70.5" cy="48" r="1.4" fill="#1e2230"/>
+        <circle cx="48" cy="46.5" r="1.2" fill="#ffffff"/>
+        <circle cx="70" cy="46.5" r="1.2" fill="#ffffff"/>
+        <!-- Big Nose & Mustache -->
+        <ellipse cx="60" cy="57" rx="9" ry="7" fill="#fdba74" stroke="#1e2230" stroke-width="2.8"/>
+        <path d="M40 62 C44 59 50 61 52 63 C56 61 64 61 68 63 C70 61 76 59 80 62 C78 70 70 71 65 68 C62 71 58 71 55 68 C50 71 42 70 40 62 Z" fill="#451a03" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M52 70 Q60 76 68 70" fill="none" stroke="#1e2230" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`,
+
+      marioMini: `<svg viewBox="0 0 100 100" aria-label="瑪利歐小人">
+        <circle cx="50" cy="56" r="32" fill="#fed7aa" stroke="#1e2230" stroke-width="4.5"/>
+        <path d="M14 44 C18 14 36 8 50 8 C66 8 82 14 86 44 Z" fill="#e52521" stroke="#1e2230" stroke-width="4.5"/>
+        <path d="M10 44 C28 34 72 34 90 44 C86 52 70 52 50 51 C30 52 14 52 10 44 Z" fill="#b91c1c" stroke="#1e2230" stroke-width="4"/>
+        <circle cx="50" cy="26" r="12" fill="#ffffff" stroke="#1e2230" stroke-width="3"/>
+        <text x="50" y="32" text-anchor="middle" font-size="16" font-weight="900" fill="#e52521" font-family="Arial, sans-serif">M</text>
+        <circle cx="38" cy="58" r="4.2" fill="#1e2230"/>
+        <circle cx="62" cy="58" r="4.2" fill="#1e2230"/>
+        <ellipse cx="50" cy="65" rx="9.5" ry="7" fill="#fdba74" stroke="#1e2230" stroke-width="3"/>
+        <path d="M29 70 C36 67 64 67 71 70 C68 80 57 81 50 76 C43 81 32 80 29 70 Z" fill="#451a03" stroke="#1e2230" stroke-width="3"/>
+      </svg>`,
+
+      peach: `<svg viewBox="0 0 120 120" aria-label="碧姬公主">
+        <!-- Back Golden Hair -->
+        <path d="M26 42 C18 68 20 96 34 106 H86 C100 96 102 68 94 42 C90 22 76 16 60 16 C44 16 30 22 26 42 Z" fill="#facc15" stroke="#1e2230" stroke-width="3.5"/>
+        <!-- Pink Princess Gown -->
+        <path d="M34 80 L22 114 H98 L86 80 Z" fill="#f472b6" stroke="#1e2230" stroke-width="3.5" stroke-linejoin="round"/>
+        <circle cx="34" cy="86" r="11" fill="#f9a8d4" stroke="#1e2230" stroke-width="3"/>
+        <circle cx="86" cy="86" r="11" fill="#f9a8d4" stroke="#1e2230" stroke-width="3"/>
+        <ellipse cx="60" cy="90" rx="7" ry="9" fill="#38bdf8" stroke="#1e2230" stroke-width="2.5"/>
+        <!-- Face -->
+        <ellipse cx="60" cy="56" rx="25" ry="23" fill="#ffedd5" stroke="#1e2230" stroke-width="3.5"/>
+        <!-- Front Bangs -->
+        <path d="M34 50 C36 30 50 26 60 36 C70 26 84 30 86 50 C78 40 68 40 60 44 C52 40 42 40 34 50 Z" fill="#fde047" stroke="#1e2230" stroke-width="3"/>
+        <!-- Blue Earrings -->
+        <circle cx="34" cy="64" r="4.5" fill="#38bdf8" stroke="#1e2230" stroke-width="2.2"/>
+        <circle cx="86" cy="64" r="4.5" fill="#38bdf8" stroke="#1e2230" stroke-width="2.2"/>
+        <!-- Golden Crown -->
+        <path d="M40 28 L43 10 L53 19 L60 7 L67 19 L77 10 L80 28 Z" fill="#fbbf24" stroke="#1e2230" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="60" cy="21" r="3.5" fill="#ef4444" stroke="#1e2230" stroke-width="1.8"/>
+        <circle cx="48" cy="22" r="2.6" fill="#38bdf8" stroke="#1e2230" stroke-width="1.5"/>
+        <circle cx="72" cy="22" r="2.6" fill="#38bdf8" stroke="#1e2230" stroke-width="1.5"/>
+        <!-- Eyes & Smile -->
+        <ellipse cx="49" cy="56" rx="4.2" ry="6.2" fill="#2563eb" stroke="#1e2230" stroke-width="2"/>
+        <ellipse cx="71" cy="56" rx="4.2" ry="6.2" fill="#2563eb" stroke="#1e2230" stroke-width="2"/>
+        <circle cx="48" cy="53.5" r="1.8" fill="#ffffff"/>
+        <circle cx="70" cy="53.5" r="1.8" fill="#ffffff"/>
+        <circle cx="41" cy="63" r="4" fill="#fb7185" opacity="0.55"/>
+        <circle cx="79" cy="63" r="4" fill="#fb7185" opacity="0.55"/>
+        <path d="M53 66 Q60 73 67 66" fill="none" stroke="#e11d48" stroke-width="3" stroke-linecap="round"/>
+      </svg>`,
+
+      yoshi: `<svg viewBox="0 0 120 120" aria-label="耀西">
+        <!-- Red Back Spikes -->
+        <polygon points="24,38 14,32 22,48" fill="#ef4444" stroke="#1e2230" stroke-width="2.6" stroke-linejoin="round"/>
+        <polygon points="22,52 12,50 22,64" fill="#ef4444" stroke="#1e2230" stroke-width="2.6" stroke-linejoin="round"/>
+        <polygon points="24,68 14,70 26,80" fill="#ef4444" stroke="#1e2230" stroke-width="2.6" stroke-linejoin="round"/>
+        <!-- Body & White Belly -->
+        <ellipse cx="52" cy="88" rx="28" ry="23" fill="#22c55e" stroke="#1e2230" stroke-width="3.5"/>
+        <ellipse cx="60" cy="91" rx="18" ry="16" fill="#ffffff" stroke="#1e2230" stroke-width="2.8"/>
+        <!-- Red Shell Saddle -->
+        <path d="M25 74 C22 62 35 58 42 68 L34 84 Z" fill="#ef4444" stroke="#1e2230" stroke-width="3"/>
+        <!-- Orange Boots -->
+        <ellipse cx="42" cy="109" rx="12" ry="7" fill="#f97316" stroke="#1e2230" stroke-width="3"/>
+        <ellipse cx="70" cy="109" rx="12" ry="7" fill="#f97316" stroke="#1e2230" stroke-width="3"/>
+        <!-- Head & Eye Bumps -->
+        <ellipse cx="48" cy="30" rx="12" ry="16" fill="#22c55e" stroke="#1e2230" stroke-width="3.2"/>
+        <ellipse cx="64" cy="30" rx="12" ry="16" fill="#22c55e" stroke="#1e2230" stroke-width="3.2"/>
+        <ellipse cx="49" cy="31" rx="6.5" ry="10.5" fill="#ffffff" stroke="#1e2230" stroke-width="2.2"/>
+        <ellipse cx="65" cy="31" rx="6.5" ry="10.5" fill="#ffffff" stroke="#1e2230" stroke-width="2.2"/>
+        <ellipse cx="51" cy="32" rx="3.2" ry="5.5" fill="#1e2230"/>
+        <ellipse cx="67" cy="32" rx="3.2" ry="5.5" fill="#1e2230"/>
+        <circle cx="52" cy="29.5" r="1.5" fill="#ffffff"/>
+        <circle cx="68" cy="29.5" r="1.5" fill="#ffffff"/>
+        <!-- Cute White Cheek & Big Green Snout -->
+        <ellipse cx="48" cy="59" rx="22" ry="16" fill="#ffffff" stroke="#1e2230" stroke-width="3.2"/>
+        <ellipse cx="77" cy="52" rx="23" ry="18" fill="#22c55e" stroke="#1e2230" stroke-width="3.5"/>
+        <circle cx="76" cy="45" r="2.2" fill="#14532d"/>
+        <circle cx="85" cy="45" r="2.2" fill="#14532d"/>
+        <path d="M52 63 Q67 72 84 63" fill="none" stroke="#1e2230" stroke-width="3" stroke-linecap="round"/>
+      </svg>`,
+
+      toad: `<svg viewBox="0 0 120 120" aria-label="奇諾比奧">
+        <!-- Blue Vest & Body -->
+        <path d="M36 82 H84 L90 112 H30 Z" fill="#ffffff" stroke="#1e2230" stroke-width="3.5" stroke-linejoin="round"/>
+        <path d="M36 82 H53 V108 H34 Z" fill="#2563eb" stroke="#1e2230" stroke-width="3"/>
+        <path d="M67 82 H84 L86 108 H67 Z" fill="#2563eb" stroke="#1e2230" stroke-width="3"/>
+        <line x1="53" y1="84" x2="53" y2="108" stroke="#facc15" stroke-width="3"/>
+        <line x1="67" y1="84" x2="67" y2="108" stroke="#facc15" stroke-width="3"/>
+        <!-- Cute Face -->
+        <ellipse cx="60" cy="68" rx="23" ry="19" fill="#fed7aa" stroke="#1e2230" stroke-width="3.5"/>
+        <!-- Iconic Red-Spot Mushroom Cap -->
+        <path d="M16 54 C14 20 34 8 60 8 C86 8 106 20 104 54 C96 64 24 64 16 54 Z" fill="#ffffff" stroke="#1e2230" stroke-width="3.8"/>
+        <circle cx="60" cy="27" r="14" fill="#ef4444" stroke="#1e2230" stroke-width="2.8"/>
+        <circle cx="27" cy="40" r="10.5" fill="#ef4444" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="93" cy="40" r="10.5" fill="#ef4444" stroke="#1e2230" stroke-width="2.6"/>
+        <!-- Happy Eyes & Smile -->
+        <ellipse cx="50" cy="67" rx="3.8" ry="6.2" fill="#1e2230"/>
+        <ellipse cx="70" cy="67" rx="3.8" ry="6.2" fill="#1e2230"/>
+        <circle cx="49" cy="64.5" r="1.6" fill="#ffffff"/>
+        <circle cx="69" cy="64.5" r="1.6" fill="#ffffff"/>
+        <circle cx="41" cy="73" r="3.6" fill="#fb7185" opacity="0.6"/>
+        <circle cx="79" cy="73" r="3.6" fill="#fb7185" opacity="0.6"/>
+        <path d="M53 76 Q60 83 67 76" fill="#ef4444" stroke="#1e2230" stroke-width="2.6"/>
+      </svg>`,
+
+      star: `<svg viewBox="0 0 120 120" aria-label="無敵星">
+        <!-- Sparkles -->
+        <path d="M18 22 L21 14 L24 22 L32 25 L24 28 L21 36 L18 28 L10 25 Z" fill="#fde047" stroke="#1e2230" stroke-width="2"/>
+        <path d="M97 24 L99 18 L101 24 L107 26 L101 28 L99 34 L97 28 L91 26 Z" fill="#fde047" stroke="#1e2230" stroke-width="2"/>
+        <path d="M98 92 L100 86 L102 92 L108 94 L102 96 L100 102 L98 96 L92 94 Z" fill="#fde047" stroke="#1e2230" stroke-width="2"/>
+        <!-- Golden Super Star Body -->
+        <polygon points="60,10 74,40 108,44 82,67 89,102 60,84 31,102 38,67 12,44 46,40" fill="#fbd000" stroke="#1e2230" stroke-width="4" stroke-linejoin="round"/>
+        <polygon points="60,21 70,43 94,46 76,63 81,88 60,75 39,88 44,63 26,46 50,43" fill="#fef08a" opacity="0.6"/>
+        <!-- Classic Tall Oval Eyes -->
+        <ellipse cx="49" cy="56" rx="4.2" ry="10.5" fill="#1e2230"/>
+        <ellipse cx="71" cy="56" rx="4.2" ry="10.5" fill="#1e2230"/>
+        <circle cx="48" cy="51.5" r="2" fill="#ffffff"/>
+        <circle cx="70" cy="51.5" r="2" fill="#ffffff"/>
+        <circle cx="38" cy="65" r="4" fill="#fb7185" opacity="0.65"/>
+        <circle cx="82" cy="65" r="4" fill="#fb7185" opacity="0.65"/>
+        <path d="M53 69 Q60 75 67 69" fill="none" stroke="#1e2230" stroke-width="3" stroke-linecap="round"/>
+      </svg>`,
+
+      bowser: `<svg viewBox="0 0 120 120" aria-label="庫巴與通關寶箱">
+        <!-- Spiky Green Shell -->
+        <ellipse cx="52" cy="70" rx="34" ry="30" fill="#15803d" stroke="#1e2230" stroke-width="3.5"/>
+        <polygon points="22,56 10,50 20,66" fill="#ffffff" stroke="#1e2230" stroke-width="2.6" stroke-linejoin="round"/>
+        <polygon points="20,76 8,78 22,86" fill="#ffffff" stroke="#1e2230" stroke-width="2.6" stroke-linejoin="round"/>
+        <!-- Yellow Belly Plates -->
+        <ellipse cx="54" cy="84" rx="22" ry="20" fill="#fef08a" stroke="#1e2230" stroke-width="3"/>
+        <line x1="36" y1="79" x2="72" y2="79" stroke="#d97706" stroke-width="2.5"/>
+        <line x1="35" y1="88" x2="73" y2="88" stroke="#d97706" stroke-width="2.5"/>
+        <!-- Red Mohawk Hair -->
+        <path d="M40 24 C44 10 62 10 66 24 L56 26 Z" fill="#ef4444" stroke="#1e2230" stroke-width="3"/>
+        <!-- Horns -->
+        <path d="M34 32 L22 18 L40 26 Z" fill="#fef3c7" stroke="#1e2230" stroke-width="2.8" stroke-linejoin="round"/>
+        <path d="M72 32 L84 18 L66 26 Z" fill="#fef3c7" stroke="#1e2230" stroke-width="2.8" stroke-linejoin="round"/>
+        <!-- Head & Friendly-Fierce Snout -->
+        <ellipse cx="53" cy="40" rx="22" ry="18" fill="#22c55e" stroke="#1e2230" stroke-width="3.5"/>
+        <ellipse cx="55" cy="51" rx="21" ry="12" fill="#facc15" stroke="#1e2230" stroke-width="3.2"/>
+        <!-- Eyebrows & Eyes -->
+        <path d="M36 33 L49 38" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+        <path d="M70 33 L57 38" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round"/>
+        <circle cx="45" cy="40" r="3.6" fill="#1e2230"/>
+        <circle cx="62" cy="40" r="3.6" fill="#1e2230"/>
+        <path d="M43 54 Q55 61 67 54" fill="none" stroke="#1e2230" stroke-width="3" stroke-linecap="round"/>
+        <!-- Golden Treasure Chest -->
+        <rect x="74" y="76" width="38" height="28" rx="5" fill="#b45309" stroke="#1e2230" stroke-width="3.2"/>
+        <path d="M74 86 H112" stroke="#fbd000" stroke-width="5"/>
+        <rect x="89" y="81" width="8" height="10" rx="2" fill="#fbd000" stroke="#1e2230" stroke-width="2.2"/>
+      </svg>`
+    };
+
+    const STICKER_MILESTONES = [
+      { id: 'st1', char: 'toad', name: '奇諾比奧徽章', req: 5 },
+      { id: 'st2', char: 'yoshi', name: '耀西夥伴徽章', req: 10 },
+      { id: 'st3', char: 'peach', name: '碧姬公主徽章', req: 15 },
+      { id: 'st4', char: 'star', name: '無敵星徽章', req: 20 },
+      { id: 'st5', char: 'mario', name: '超級瑪利歐金盃', req: 25 }
+    ];
+
+    // ===================== CUSTOM CONCRETE SVG ICONS (ASD-Friendly Unambiguous Visuals) =====================
+    const SVG_ICONS = {
+      towel: `<svg viewBox="0 0 100 100" aria-label="毛巾">
+        <rect x="8" y="16" width="84" height="7" rx="3.5" fill="#94a3b8" stroke="#1e2230" stroke-width="3"/>
+        <circle cx="12" cy="19.5" r="5" fill="#cbd5e1" stroke="#1e2230" stroke-width="2.5"/>
+        <circle cx="88" cy="19.5" r="5" fill="#cbd5e1" stroke="#1e2230" stroke-width="2.5"/>
+        <path d="M24 14 H76 Q80 14 80 20 V82 H20 V20 Q20 14 24 14 Z" fill="#60a5fa" stroke="#1e2230" stroke-width="3.2"/>
+        <path d="M24 14 H76 Q80 14 80 20 V30 H20 V20 Q20 14 24 14 Z" fill="#93c5fd" stroke="#1e2230" stroke-width="2.5"/>
+        <rect x="21.5" y="61" width="57" height="6" fill="#ffffff"/>
+        <rect x="21.5" y="70" width="57" height="5" fill="#fde047"/>
+        <line x1="36" y1="30" x2="36" y2="80" stroke="#3b82f6" stroke-width="2" opacity="0.45"/>
+        <line x1="64" y1="30" x2="64" y2="80" stroke="#3b82f6" stroke-width="2" opacity="0.45"/>
+        <path d="M25 82 V89 M33 82 V89 M41 82 V89 M49 82 V89 M57 82 V89 M65 82 V89 M73 82 V89" stroke="#1e2230" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>`,
+
+      wardrobe: `<svg viewBox="0 0 100 100" aria-label="衣櫃">
+        <rect x="16" y="88" width="8" height="7" rx="2" fill="#78350f" stroke="#1e2230" stroke-width="2.5"/>
+        <rect x="76" y="88" width="8" height="7" rx="2" fill="#78350f" stroke="#1e2230" stroke-width="2.5"/>
+        <rect x="14" y="10" width="72" height="79" rx="5" fill="#b45309" stroke="#1e2230" stroke-width="3.2"/>
+        <rect x="18" y="14" width="31" height="51" fill="#d97706" stroke="#1e2230" stroke-width="2.5"/>
+        <circle cx="44" cy="40" r="3.2" fill="#fde047" stroke="#1e2230" stroke-width="2"/>
+        <rect x="51" y="14" width="31" height="51" fill="#fef3c7" stroke="#1e2230" stroke-width="2.5"/>
+        <line x1="51" y1="22" x2="82" y2="22" stroke="#64748b" stroke-width="3"/>
+        <path d="M60 22 L54 29 H66 Z" fill="none" stroke="#1e2230" stroke-width="2"/>
+        <path d="M53 29 H67 V54 H53 Z" fill="#ef4444" stroke="#1e2230" stroke-width="2"/>
+        <path d="M74 22 L68 29 H80 Z" fill="none" stroke="#1e2230" stroke-width="2"/>
+        <path d="M67 29 H80 V52 H67 Z" fill="#22c55e" stroke="#1e2230" stroke-width="2"/>
+        <rect x="18" y="68" width="64" height="17" fill="#d97706" stroke="#1e2230" stroke-width="2.5"/>
+        <line x1="50" y1="68" x2="50" y2="85" stroke="#1e2230" stroke-width="2.5"/>
+        <rect x="30" y="75" width="8" height="3.5" rx="1.5" fill="#fde047" stroke="#1e2230" stroke-width="1.8"/>
+        <rect x="62" y="75" width="8" height="3.5" rx="1.5" fill="#fde047" stroke="#1e2230" stroke-width="1.8"/>
+      </svg>`,
+
+      pillow: `<svg viewBox="0 0 100 100" aria-label="枕頭">
+        <path d="M12 29 Q50 18 88 29 Q94 50 88 71 Q50 82 12 71 Q6 50 12 29 Z" fill="#bae6fd" stroke="#1e2230" stroke-width="3.2"/>
+        <path d="M18 34 Q50 25 82 34 Q87 50 82 66 Q50 75 18 66 Q13 50 18 34 Z" fill="#ffffff" stroke="#60a5fa" stroke-width="2.6" stroke-dasharray="5 3"/>
+        <path d="M22 40 Q32 48 22 60" fill="none" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M78 40 Q68 48 78 60" fill="none" stroke="#93c5fd" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="M34 38 Q50 34 66 38" fill="none" stroke="#dbeafe" stroke-width="3" stroke-linecap="round"/>
+      </svg>`,
+
+      nailClipper: `<svg viewBox="0 0 100 100" aria-label="指甲剪">
+        <g transform="rotate(-18 50 54)">
+          <circle cx="14" cy="60" r="6" fill="none" stroke="#475569" stroke-width="3"/>
+          <path d="M16 58 L76 47 L88 53 L83 62 L75 58 L16 64 Z" fill="#cbd5e1" stroke="#1e2230" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M16 55 L75 43 L87 48 L84 53 L74 50 L16 59 Z" fill="#e2e8f0" stroke="#1e2230" stroke-width="3" stroke-linejoin="round"/>
+          <rect x="72" y="34" width="6" height="23" rx="2" fill="#94a3b8" stroke="#1e2230" stroke-width="2.5"/>
+          <path d="M77 35 L20 26 Q12 26 12 33 Q12 39 20 39 L74 41 Z" fill="#f1f5f9" stroke="#1e2230" stroke-width="3" stroke-linejoin="round"/>
+          <line x1="22" y1="30" x2="38" y2="32" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="22" y1="35" x2="38" y2="36.5" stroke="#64748b" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M84 51 L89 55" stroke="#1e2230" stroke-width="2.5" stroke-linecap="round"/>
+        </g>
+      </svg>`,
+
+      fridge: `<svg viewBox="0 0 100 100" aria-label="冰箱">
+        <rect x="27" y="89" width="8" height="6" rx="2" fill="#475569" stroke="#1e2230" stroke-width="2.5"/>
+        <rect x="65" y="89" width="8" height="6" rx="2" fill="#475569" stroke="#1e2230" stroke-width="2.5"/>
+        <rect x="22" y="9" width="56" height="81" rx="8" fill="#e0f2fe" stroke="#1e2230" stroke-width="3.2"/>
+        <rect x="22" y="9" width="56" height="29" rx="8" fill="#f0f9ff" stroke="#1e2230" stroke-width="3.2"/>
+        <line x1="22" y1="38" x2="78" y2="38" stroke="#1e2230" stroke-width="3.2"/>
+        <rect x="29" y="16" width="5" height="15" rx="2.5" fill="#94a3b8" stroke="#1e2230" stroke-width="2"/>
+        <rect x="29" y="45" width="5" height="24" rx="2.5" fill="#94a3b8" stroke="#1e2230" stroke-width="2"/>
+        <path d="M62 17 V29 M56 23 H68 M58 19 L66 27 M66 19 L58 27" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+        <line x1="69" y1="48" x2="69" y2="80" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
+      </svg>`,
+
+      springCouplet: `<svg viewBox="0 0 100 100" aria-label="春聯">
+        <rect x="18" y="9" width="64" height="15" rx="2" fill="#dc2626" stroke="#1e2230" stroke-width="2.8"/>
+        <rect x="21" y="12" width="58" height="9" fill="none" stroke="#facc15" stroke-width="1.5"/>
+        <text x="50" y="20" text-anchor="middle" font-size="9.5" font-weight="900" fill="#1e2230">大吉大利</text>
+        <rect x="11" y="28" width="17" height="62" rx="2" fill="#dc2626" stroke="#1e2230" stroke-width="2.8"/>
+        <rect x="14" y="31" width="11" height="56" fill="none" stroke="#facc15" stroke-width="1.3"/>
+        <path d="M19.5 38 V44 M16.5 41 H22.5 M19.5 51 V58 M16.5 55 H22.5 M19.5 66 V73 M16.5 70 H22.5 M19.5 79 V84" stroke="#1e2230" stroke-width="2.2" stroke-linecap="round"/>
+        <rect x="72" y="28" width="17" height="62" rx="2" fill="#dc2626" stroke="#1e2230" stroke-width="2.8"/>
+        <rect x="75" y="31" width="11" height="56" fill="none" stroke="#facc15" stroke-width="1.3"/>
+        <path d="M80.5 38 V44 M77.5 41 H83.5 M80.5 51 V58 M77.5 55 H83.5 M80.5 66 V73 M77.5 70 H83.5 M80.5 79 V84" stroke="#1e2230" stroke-width="2.2" stroke-linecap="round"/>
+        <polygon points="50,35 70,58 50,81 30,58" fill="#ef4444" stroke="#1e2230" stroke-width="2.8"/>
+        <polygon points="50,40 65,58 50,76 35,58" fill="none" stroke="#facc15" stroke-width="1.6"/>
+        <text x="50" y="65" text-anchor="middle" font-size="22" font-weight="900" fill="#1e2230">春</text>
+      </svg>`,
+
+      lionDance: `<svg viewBox="0 0 100 100" aria-label="舞獅">
+        <path d="M22 72 Q50 86 78 72 L84 88 H16 Z" fill="#facc15" stroke="#1e2230" stroke-width="3"/>
+        <rect x="30" y="84" width="12" height="10" rx="4" fill="#dc2626" stroke="#1e2230" stroke-width="2.6"/>
+        <rect x="58" y="84" width="12" height="10" rx="4" fill="#dc2626" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="22" cy="34" r="10" fill="#ef4444" stroke="#1e2230" stroke-width="3"/>
+        <circle cx="78" cy="34" r="10" fill="#ef4444" stroke="#1e2230" stroke-width="3"/>
+        <circle cx="50" cy="48" r="29" fill="#dc2626" stroke="#1e2230" stroke-width="3.2"/>
+        <path d="M44 19 L50 9 L56 19 Z" fill="#facc15" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="50" cy="24" r="6" fill="#22c55e" stroke="#1e2230" stroke-width="2.4"/>
+        <path d="M25 36 Q37 26 47 36" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round"/>
+        <path d="M53 36 Q63 26 75 36" fill="none" stroke="#ffffff" stroke-width="5.5" stroke-linecap="round"/>
+        <circle cx="38" cy="45" r="8" fill="#ffffff" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="62" cy="45" r="8" fill="#ffffff" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="39" cy="45" r="3.6" fill="#1e2230"/>
+        <circle cx="61" cy="45" r="3.6" fill="#1e2230"/>
+        <ellipse cx="50" cy="54" rx="8" ry="5.5" fill="#facc15" stroke="#1e2230" stroke-width="2.4"/>
+        <path d="M32 61 Q50 75 68 61 Q64 73 50 73 Q36 73 32 61 Z" fill="#7f1d1d" stroke="#1e2230" stroke-width="2.5"/>
+        <path d="M28 66 Q38 78 50 78 Q62 78 72 66" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="6 5"/>
+      </svg>`,
+
+      bainian: `<svg viewBox="0 0 100 100" aria-label="拜年">
+        <path d="M18 22 L21 15 L24 22 L31 25 L24 28 L21 35 L18 28 L11 25 Z" fill="#facc15" stroke="#1e2230" stroke-width="1.8"/>
+        <path d="M80 18 L82 13 L84 18 L89 20 L84 22 L82 27 L80 22 L75 20 Z" fill="#facc15" stroke="#1e2230" stroke-width="1.8"/>
+        <path d="M22 92 C22 66 32 58 50 58 C68 58 78 66 78 92 Z" fill="#dc2626" stroke="#1e2230" stroke-width="3.2"/>
+        <path d="M40 59 H60 L56 67 H44 Z" fill="#facc15" stroke="#1e2230" stroke-width="2.2"/>
+        <circle cx="50" cy="37" r="21" fill="#fde68a" stroke="#1e2230" stroke-width="3.2"/>
+        <path d="M29 34 C30 16 70 16 71 34 C65 26 35 26 29 34 Z" fill="#1e2230"/>
+        <circle cx="29" cy="24" r="6" fill="#dc2626" stroke="#1e2230" stroke-width="2.4"/>
+        <circle cx="71" cy="24" r="6" fill="#dc2626" stroke="#1e2230" stroke-width="2.4"/>
+        <path d="M39 36 Q42 32 45 36" fill="none" stroke="#1e2230" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M55 36 Q58 32 61 36" fill="none" stroke="#1e2230" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="36" cy="43" r="3.5" fill="#fb7185" opacity="0.7"/>
+        <circle cx="64" cy="43" r="3.5" fill="#fb7185" opacity="0.7"/>
+        <path d="M43 44 Q50 52 57 44" fill="none" stroke="#1e2230" stroke-width="2.8" stroke-linecap="round"/>
+        <path d="M26 78 L42 71 L45 81 L30 88 Z" fill="#ef4444" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M74 78 L58 71 L55 81 L70 88 Z" fill="#ef4444" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="47" cy="75" r="7.5" fill="#fde68a" stroke="#1e2230" stroke-width="2.8"/>
+        <circle cx="54" cy="75" r="7.5" fill="#fcd34d" stroke="#1e2230" stroke-width="2.8"/>
+      </svg>`,
+
+      weilu: `<svg viewBox="0 0 100 100" aria-label="圍爐">
+        <circle cx="30" cy="21" r="10" fill="#fde68a" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M22 18 Q30 10 38 18" fill="#475569" stroke="#1e2230" stroke-width="2"/>
+        <circle cx="70" cy="21" r="10" fill="#fde68a" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M62 18 Q70 10 78 18" fill="#1e2230" stroke="#1e2230" stroke-width="2"/>
+        <ellipse cx="50" cy="56" rx="36" ry="23" fill="#f59e0b" stroke="#1e2230" stroke-width="3.2"/>
+        <ellipse cx="50" cy="54" rx="31" ry="18" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+        <ellipse cx="50" cy="53" rx="16" ry="10.5" fill="#dc2626" stroke="#1e2230" stroke-width="2.8"/>
+        <ellipse cx="50" cy="52" rx="12" ry="7" fill="#fb923c"/>
+        <circle cx="46" cy="51" r="2.8" fill="#22c55e"/>
+        <circle cx="54" cy="53" r="2.6" fill="#fde047"/>
+        <circle cx="51" cy="49" r="2.3" fill="#ffffff"/>
+        <path d="M44 40 Q42 34 45 29 M50 38 Q48 32 51 27 M56 40 Q54 34 57 29" fill="none" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="24" cy="79" r="9.5" fill="#fde68a" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M16 93 C16 86 32 86 32 93" fill="#ef4444" stroke="#1e2230" stroke-width="2.4"/>
+        <circle cx="76" cy="79" r="9.5" fill="#fde68a" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M68 93 C68 86 84 86 84 93" fill="#3b82f6" stroke="#1e2230" stroke-width="2.4"/>
+        <circle cx="27" cy="21" r="1.4" fill="#1e2230"/><circle cx="33" cy="21" r="1.4" fill="#1e2230"/>
+        <circle cx="67" cy="21" r="1.4" fill="#1e2230"/><circle cx="73" cy="21" r="1.4" fill="#1e2230"/>
+        <circle cx="21" cy="78" r="1.4" fill="#1e2230"/><circle cx="27" cy="78" r="1.4" fill="#1e2230"/>
+        <circle cx="73" cy="78" r="1.4" fill="#1e2230"/><circle cx="79" cy="78" r="1.4" fill="#1e2230"/>
+      </svg>`,
+
+      pirateShip: `<svg viewBox="0 0 100 100" aria-label="海盜船">
+        <line x1="12" y1="90" x2="88" y2="90" stroke="#1e2230" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M22 90 L50 18 L78 90" fill="none" stroke="#2563eb" stroke-width="5.5" stroke-linejoin="round"/>
+        <path d="M22 90 L50 18 L78 90" fill="none" stroke="#1e2230" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M14 48 Q20 35 30 30" fill="none" stroke="#ef4444" stroke-width="2.6" stroke-dasharray="4 3" stroke-linecap="round"/>
+        <path d="M86 48 Q80 35 70 30" fill="none" stroke="#ef4444" stroke-width="2.6" stroke-dasharray="4 3" stroke-linecap="round"/>
+        <g transform="rotate(-12 50 20)">
+          <line x1="50" y1="20" x2="40" y2="62" stroke="#64748b" stroke-width="3.5"/>
+          <line x1="50" y1="20" x2="60" y2="62" stroke="#64748b" stroke-width="3.5"/>
+          <rect x="48" y="34" width="4" height="28" fill="#78350f" stroke="#1e2230" stroke-width="2"/>
+          <path d="M52 35 H70 L66 41 L70 47 H52 Z" fill="#1e2230"/>
+          <circle cx="60" cy="41" r="3" fill="#ffffff"/>
+          <path d="M18 57 Q50 67 82 57 Q76 78 50 79 Q24 78 18 57 Z" fill="#b45309" stroke="#1e2230" stroke-width="3.2"/>
+          <path d="M23 65 Q50 73 77 65" fill="none" stroke="#facc15" stroke-width="3"/>
+          <circle cx="34" cy="56" r="4" fill="#fde68a" stroke="#1e2230" stroke-width="2"/>
+          <circle cx="50" cy="58" r="4" fill="#fde68a" stroke="#1e2230" stroke-width="2"/>
+          <circle cx="66" cy="56" r="4" fill="#fde68a" stroke="#1e2230" stroke-width="2"/>
+        </g>
+        <circle cx="50" cy="18" r="6" fill="#facc15" stroke="#1e2230" stroke-width="2.8"/>
+      </svg>`,
+
+      wok: `<svg viewBox="0 0 100 100" aria-label="炒鍋">
+        <path d="M8 46 Q4 46 4 51 Q4 56 11 56" fill="none" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+        <path d="M67 49 L93 38 Q97 37 97 41 Q97 45 93 47 L67 56 Z" fill="#b45309" stroke="#1e2230" stroke-width="3" stroke-linejoin="round"/>
+        <rect x="65" y="48" width="9" height="8" rx="2" transform="rotate(-18 69 52)" fill="#94a3b8" stroke="#1e2230" stroke-width="2.4"/>
+        <path d="M10 47 H70 C70 72 56 80 40 80 C24 80 10 72 10 47 Z" fill="#334155" stroke="#1e2230" stroke-width="3.2"/>
+        <ellipse cx="40" cy="47" rx="30" ry="10.5" fill="#475569" stroke="#1e2230" stroke-width="3.2"/>
+        <ellipse cx="40" cy="47.5" rx="23" ry="6.5" fill="#1e293b"/>
+        <path d="M23 47 Q34 43 49 45" fill="none" stroke="#94a3b8" stroke-width="2.6" stroke-linecap="round" opacity="0.75"/>
+        <path d="M21 63 Q27 72 39 74" fill="none" stroke="#64748b" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+      </svg>`
+    };
+
+    function renderVisual(item, size = 88) {
+      if (item && item.svg && SVG_ICONS[item.svg]) {
+        return `<span style="display:inline-flex;width:${size}px;height:${size}px;align-items:center;justify-content:center;">${SVG_ICONS[item.svg]}</span>`;
+      }
+      return item ? item.emoji : '';
+    }
+
+    // ===================== DATA BANK (Aligned to 115 IEP Goals & Teaching Logs) =====================
+    const DATA = {
+      w1_birthday: [
+        { id: 'b1', word: '蛋糕', ruby: [['蛋','ㄉㄢˋ'],['糕','ㄍㄠ']], emoji: '🎂', sounds: ['ㄍ'], cue: '擴展法：若說「吃/吹」，回應「對！生日要吃『蛋糕』！」' },
+        { id: 'b2', word: '蠟燭', ruby: [['蠟','ㄌㄚˋ',1],['燭','ㄓㄨˊ']], emoji: '🕯️', sounds: ['ㄌ'], cue: '目標音 ㄌ：提醒舌尖輕頂上牙齦「ㄌㄚˋ」；若說「火/吹」，擴展「吹『蠟燭』！」' },
+        { id: 'b3', word: '氣球', ruby: [['氣','ㄑㄧˋ',1],['球','ㄑㄧㄡˊ',1]], emoji: '🎈', sounds: ['ㄑ'], cue: '目標音 ㄑ：送氣舌面音「ㄑㄧˋ ㄑㄧㄡˊ」，防範舌尖化成 ㄉ。' },
+        { id: 'b4', word: '禮物', ruby: [['禮','ㄌㄧˇ',1],['物','ㄨˋ']], emoji: '🎁', sounds: ['ㄌ'], cue: '目標音 ㄌ：可搭「瑪利歐送『禮物』給碧姬公主」。' },
+        { id: 'b5', word: '派對帽', ruby: [['派','ㄆㄞˋ'],['對','ㄉㄨㄟˋ'],['帽','ㄇㄠˋ']], emoji: '🥳', sounds: ['ㄆ'], cue: '若說「帽子」，擴展：「對！生日戴的『派對帽』！」' },
+        { id: 'b6', word: '許願', ruby: [['許','ㄒㄩˇ'],['願','ㄩㄢˋ']], emoji: '🙏', sounds: ['ㄒ'], cue: '動作連結：雙手合十閉眼睛「許願」！' },
+        { id: 'b7', word: '切蛋糕', ruby: [['切','ㄑㄧㄝ',1],['蛋','ㄉㄢˋ'],['糕','ㄍㄠ',1]], emoji: '🍰', sounds: ['ㄑ','ㄍ'], cue: '活動詞彙＋目標音 ㄑ、ㄍ，配合手切動作示範。' },
+        { id: 'b8', word: '拍手唱歌', ruby: [['拍','ㄆㄞ'],['手','ㄕㄡˇ'],['唱','ㄔㄤˋ'],['歌','ㄍㄜ',1]], emoji: '👏', sounds: ['ㄍ'], cue: '生日活動詞彙：引導說出唱「生日快樂歌」。' }
+      ],
+      w1_cny: [
+        { id: 'c1', word: '紅包', ruby: [['紅','ㄏㄨㄥˊ'],['包','ㄅㄠ']], emoji: '🧧', sounds: ['ㄏ'], cue: '若說「錢」，擴展：「對！裡面裝壓歲錢的『紅包』！」' },
+        { id: 'c2', word: '燈籠', ruby: [['燈','ㄉㄥ'],['籠','ㄌㄨㄥˊ',1]], emoji: '🏮', sounds: ['ㄌ'], cue: '目標音 ㄌ：注意「籠」ㄌㄨㄥˊ 清晰度。' },
+        { id: 'c3', word: '鞭炮', ruby: [['鞭','ㄅㄧㄢ'],['炮','ㄆㄠˋ']], emoji: '🧨', sounds: ['ㄆ'], cue: '防範 ㄆ 不送氣成 ㄅ（呼應期初「跑」偏誤），手放嘴前感覺送氣。' },
+        { id: 'c4', word: '春聯', ruby: [['春','ㄔㄨㄣ'],['聯','ㄌㄧㄢˊ',1]], emoji: '🧧', svg: 'springCouplet', sounds: ['ㄌ'], cue: '目標音 ㄌ：貼在門上的紅色「春聯」。' },
+        { id: 'c5', word: '舞獅', ruby: [['舞','ㄨˇ'],['獅','ㄕ']], emoji: '🦁', svg: 'lionDance', sounds: ['ㄕ'], cue: '區辨動物園「獅子」與過年跳躍舞動的「舞獅」。' },
+        { id: 'c6', word: '圍爐', ruby: [['圍','ㄨㄟˊ'],['爐','ㄌㄨˊ',1]], emoji: '🍲', svg: 'weilu', sounds: ['ㄌ'], cue: '目標音 ㄌ：全家人過年一起圍在圓桌吃火鍋叫「圍爐」。' },
+        { id: 'c7', word: '橘子', ruby: [['橘','ㄐㄩˊ',1],['子','ㄗ˙']], emoji: '🍊', sounds: ['ㄐ'], cue: '目標音 ㄐ：過年吃「橘子」大吉大利！（避免說成水果/柳丁）' },
+        { id: 'c8', word: '拜年', ruby: [['拜','ㄅㄞˋ'],['年','ㄋㄧㄢˊ']], emoji: '🏮', svg: 'bainian', sounds: ['ㄅ'], cue: '動作連結：雙手拱手抱拳說「恭喜發財」，這個動作叫「拜年」。' }
+      ],
+      w1_sentences: [
+        { id: 's1', text: '碧姬公主吹蠟燭。', ruby: [['碧','ㄅㄧˋ'],['姬','ㄐㄧ',1],['公','ㄍㄨㄥ',1],['主','ㄓㄨˇ'],['吹','ㄔㄨㄟ'],['蠟','ㄌㄚˋ',1],['燭','ㄓㄨˊ'],['。','']], emoji: '👑🕯️', sounds: ['ㄐ','ㄍ','ㄌ'], cue: '視覺看圖唸句（目標 1-2）：先指圖說主角與動作，再完整唸讀。' },
+        { id: 's2', text: '大家一起切蛋糕。', ruby: [['大','ㄉㄚˋ'],['家','ㄐㄧㄚ',1],['一','ㄧˋ'],['起','ㄑㄧˇ',1],['切','ㄑㄧㄝ',1],['蛋','ㄉㄢˋ'],['糕','ㄍㄠ',1],['。','']], emoji: '🎂🔪', sounds: ['ㄐ','ㄑ','ㄍ'], cue: '連續 ㄑ（起、切）檢核，節奏放慢分段唸讀。' },
+        { id: 's3', text: '打開禮物好開心。', ruby: [['打','ㄉㄚˇ'],['開','ㄎㄞ',1],['禮','ㄌㄧˇ',1],['物','ㄨˋ'],['好','ㄏㄠˇ'],['開','ㄎㄞ',1],['心','ㄒㄧㄣ'],['。','']], emoji: '🎁😊', sounds: ['ㄎ','ㄌ'], cue: '目標音 ㄎ、ㄌ，提醒清楚唸出「禮物」。' },
+        { id: 's4', text: '過年發紅包、放鞭炮。', ruby: [['過','ㄍㄨㄛˋ',1],['年','ㄋㄧㄢˊ'],['發','ㄈㄚ',1],['紅','ㄏㄨㄥˊ'],['包','ㄅㄠ'],['、',''],['放','ㄈㄤˋ',1],['鞭','ㄅㄧㄢ'],['炮','ㄆㄠˋ'],['。','']], emoji: '🧧🧨', sounds: ['ㄍㄨㄛˋ','ㄈ','ㄆ'], cue: '唇齒擦音 ㄈ（發、放）咬下唇吹氣＋介音 ㄍㄨㄛˋ。' },
+        { id: 's5', text: '貼春聯、掛燈籠。', ruby: [['貼','ㄊㄧㄝ',1],['春','ㄔㄨㄣ'],['聯','ㄌㄧㄢˊ',1],['、',''],['掛','ㄍㄨㄚˋ',1],['燈','ㄉㄥ'],['籠','ㄌㄨㄥˊ',1],['。','']], emoji: '🏮', svg: 'springCouplet', sounds: ['ㄊ','ㄌ','ㄍㄨㄚˋ'], cue: '注意介音 ㄨ（掛 ㄍㄨㄚˋ）與兩個 ㄌ 音清晰度。' },
+        { id: 's6', text: '大家去拜年、吃橘子。', ruby: [['大','ㄉㄚˋ'],['家','ㄐㄧㄚ',1],['去','ㄑㄩˋ',1],['拜','ㄅㄞˋ'],['年','ㄋㄧㄢˊ'],['、',''],['吃','ㄔ'],['橘','ㄐㄩˊ',1],['子','ㄗ˙'],['。','']], emoji: '🍊', svg: 'bainian', sounds: ['ㄐ','ㄑ'], cue: '舌面音 ㄐ、ㄑ 精熟鞏固句。' }
+      ],
+
+      w2_zoo: [
+        { id: 'z1', word: '大象', sentence: '我想看大象。', ruby: [['大','ㄉㄚˋ'],['象','ㄒㄧㄤˋ']], emoji: '🐘', sounds: ['ㄒ'], cue: '口頭提示（O）：「到動物園，你想看什麼？用『我想看…』試著說！」' },
+        { id: 'z2', word: '長頸鹿', sentence: '我想看長頸鹿。', ruby: [['長','ㄔㄤˊ'],['頸','ㄐㄧㄥˇ',1],['鹿','ㄌㄨˋ',1]], emoji: '🦒', sounds: ['ㄐ','ㄌ'], cue: '注意 ㄐ、ㄌ，並留意音量清楚宏亮。' },
+        { id: 'z3', word: '駱駝', sentence: '我想看駱駝。', ruby: [['駱','ㄌㄨㄛˋ',1],['駝','ㄊㄨㄛˊ',1]], emoji: '🐪', sounds: ['ㄌ','ㄊㄨㄛˊ'], must: true, cue: '⭐ 10/07 未熟詞＋11/25 ㄊㄨㄛ 介音複習！背上有駝峰的是「駱駝」。' },
+        { id: 'z4', word: '企鵝', sentence: '我想看企鵝。', ruby: [['企','ㄑㄧˋ',1],['鵝','ㄜˊ']], emoji: '🐧', sounds: ['ㄑ'], cue: '目標音 ㄑ：確認不說成「ㄉㄧˋ ㄜˊ」。' },
+        { id: 'z5', word: '貓熊', sentence: '我想看貓熊。', ruby: [['貓','ㄇㄠ'],['熊','ㄒㄩㄥˊ']], emoji: '🐼', sounds: ['ㄇ'], cue: '黑白愛吃竹子的是「貓熊」（熊貓亦可，重點在完整句型）。' },
+        { id: 'z6', word: '獅子', sentence: '我想看獅子。', ruby: [['獅','ㄕ'],['子','ㄗ˙']], emoji: '🦁', sounds: ['ㄕ'], cue: '鼓勵用清楚音量說出完整句「我想看獅子！」。' }
+      ],
+      w2_park: [
+        { id: 'p1', word: '摩天輪', sentence: '我要玩摩天輪。', ruby: [['摩','ㄇㄛˊ'],['天','ㄊㄧㄢ',1],['輪','ㄌㄨㄣˊ',1]], emoji: '🎡', sounds: ['ㄊ','ㄌ'], cue: '口頭提示（O）：「在遊樂園轉高空看風景的是什麼？用『我要玩…』說！」' },
+        { id: 'p2', word: '旋轉木馬', sentence: '我要玩旋轉木馬。', ruby: [['旋','ㄒㄩㄢˊ'],['轉','ㄓㄨㄢˇ'],['木','ㄇㄨˋ'],['馬','ㄇㄚˇ']], emoji: '🎠', sounds: ['ㄇ'], cue: '破除固著：提醒不是「斑馬」，在遊樂園原地旋轉騎的是「旋轉木馬」。' },
+        { id: 'p3', word: '雲霄飛車', sentence: '我要玩雲霄飛車。', ruby: [['雲','ㄩㄣˊ'],['霄','ㄒㄧㄠ'],['飛','ㄈㄟ',1],['車','ㄔㄜ']], emoji: '🎢', sounds: ['ㄈ'], cue: '目標音 ㄈ：清楚咬下唇發出「飛」。' },
+        { id: 'p4', word: '卡丁車', sentence: '我要玩卡丁車。', ruby: [['卡','ㄎㄚˇ',1],['丁','ㄉㄧㄥ'],['車','ㄔㄜ']], emoji: '🚗', sounds: ['ㄆ'], cue: '區辨一般小汽車，互相碰撞玩的叫「卡丁車」。' },
+        { id: 'p5', word: '溜滑梯', sentence: '我要玩溜滑梯。', ruby: [['溜','ㄌㄧㄡ',1],['滑','ㄏㄨㄚˊ'],['梯','ㄊㄧ',1]], emoji: '🛝', sounds: ['ㄌ','ㄊ'], must: true, cue: '⭐ 09/02 紀錄「溜」前字 ㄌ 脫落！提醒舌尖先發「ㄌㄧㄡ」。' },
+        { id: 'p6', word: '海盜船', sentence: '我要玩海盜船。', ruby: [['海','ㄏㄞˇ'],['盜','ㄉㄠˋ'],['船','ㄔㄨㄢˊ']], emoji: '🏴‍☠️', svg: 'pirateShip', sounds: ['ㄔ'], cue: '遊樂園前後盪高空的大船叫「海盜船」，提醒清楚音量說整句。' }
+      ],
+      w2_sentences: [
+        { id: 'ts1', text: '我想看長頸鹿和駱駝。', ruby: [['我','ㄨㄛˇ'],['想','ㄒㄧㄤˇ'],['看','ㄎㄢˋ',1],['長','ㄔㄤˊ'],['頸','ㄐㄧㄥˇ',1],['鹿','ㄌㄨˋ',1],['和','ㄏㄢˋ'],['駱','ㄌㄨㄛˋ',1],['駝','ㄊㄨㄛˊ',1],['。','']], emoji: '🦒🐪', sounds: ['ㄎ','ㄐ','ㄌ','ㄊㄨㄛˊ'], cue: '旅遊長句（目標 1-2）：含兩個 ㄌ 與 ㄊㄨㄛˊ，可分段拍手唸。' },
+        { id: 'ts2', text: '坐摩天輪看風景。', ruby: [['坐','ㄗㄨㄛˋ'],['摩','ㄇㄛˊ'],['天','ㄊㄧㄢ',1],['輪','ㄌㄨㄣˊ',1],['看','ㄎㄢˋ',1],['風','ㄈㄥ',1],['景','ㄐㄧㄥˇ',1],['。','']], emoji: '🎡🌄', sounds: ['ㄊ','ㄌ','ㄎ','ㄈ','ㄐ'], cue: '五個重點音綜合檢核句，先看圖再唸讀。' },
+        { id: 'ts3', text: '我要玩溜滑梯和卡丁車。', ruby: [['我','ㄨㄛˇ'],['要','ㄧㄠˋ'],['玩','ㄨㄢˊ'],['溜','ㄌㄧㄡ',1],['滑','ㄏㄨㄚˊ'],['梯','ㄊㄧ',1],['和','ㄏㄢˋ'],['卡','ㄎㄚˇ',1],['丁','ㄉㄧㄥ'],['車','ㄔㄜ'],['。','']], emoji: '🛝🚗', sounds: ['ㄌ','ㄊ'], cue: '注意「溜」的 ㄌ 不脫落，可拆成「我要玩溜滑梯 / 和卡丁車」。' },
+        { id: 'ts4', text: '搭火車去遊樂園玩。', ruby: [['搭','ㄉㄚ'],['火','ㄏㄨㄛˇ'],['車','ㄔㄜ'],['去','ㄑㄩˋ',1],['遊','ㄧㄡˊ'],['樂','ㄌㄜˋ',1],['園','ㄩㄢˊ'],['玩','ㄨㄢˊ'],['。','']], emoji: '🚂🎠', sounds: ['ㄑ','ㄌ'], cue: '呼應 10/20 城市交通「火車站」複習＋目標音 ㄑ、ㄌ。' },
+        { id: 'ts5', text: '瑪利歐去公園逛街拍照。', ruby: [['瑪','ㄇㄚˇ'],['利','ㄌㄧˋ',1],['歐','ㄡ'],['去','ㄑㄩˋ',1],['公','ㄍㄨㄥ',1],['園','ㄩㄢˊ'],['逛','ㄍㄨㄤˋ',1],['街','ㄐㄧㄝ',1],['拍','ㄆㄞ'],['照','ㄓㄠˋ'],['。','']], emoji: '🧢📸', sounds: ['ㄌ','ㄑ','ㄍㄨㄤˋ','ㄐ'], cue: '⭐ 刻意納入 11/25 待練的「ㄍㄨㄤˋ（逛）」介音 ㄨ！' },
+        { id: 'ts6', text: '搭飛機出門去旅遊。', ruby: [['搭','ㄉㄚ'],['飛','ㄈㄟ',1],['機','ㄐㄧ',1],['出','ㄔㄨ'],['門','ㄇㄣˊ'],['去','ㄑㄩˋ',1],['旅','ㄌㄩˇ',1],['遊','ㄧㄡˊ'],['。','']], emoji: '✈️🧳', sounds: ['ㄈ','ㄐ','ㄑ','ㄌ'], cue: '旅遊情境短句：ㄈ、ㄐ、ㄑ、ㄌ 一次檢核。' }
+      ],
+
+      w3_home: [
+        // 浴室
+        { id: 'h1', room: '浴室', word: '鏡子', ruby: [['鏡','ㄐㄧㄥˋ',1],['子','ㄗ˙']], emoji: '🪞', sounds: ['ㄐ'], must: true, cue: '⭐ 11/10 紀錄生疏必測！引導：「照臉整理頭髮用的『鏡子』」。' },
+        { id: 'h2', room: '浴室', word: '牙刷', ruby: [['牙','ㄧㄚˊ'],['刷','ㄕㄨㄚ']], emoji: '🪥', sounds: ['ㄕ'], cue: '破除功能代稱：若說「刷牙」，擴展「拿『牙刷』刷牙！」' },
+        { id: 'h3', room: '浴室', word: '毛巾', ruby: [['毛','ㄇㄠˊ'],['巾','ㄐㄧㄣ',1]], emoji: '🧺', svg: 'towel', sounds: ['ㄐ'], cue: '若說「擦臉」，擴展「用『毛巾』擦臉！」（搭配口語提示）' },
+        { id: 'h4', room: '浴室', word: '肥皂', ruby: [['肥','ㄈㄟˊ',1],['皂','ㄗㄠˋ']], emoji: '🧼', sounds: ['ㄈ'], cue: '目標音 ㄈ：洗手搓洗雙手用的是「肥皂」。' },
+        // 臥室
+        { id: 'h5', room: '臥室', word: '床', ruby: [['床','ㄔㄨㄤˊ']], emoji: '🛏️', sounds: ['ㄔ'], cue: '晚上在臥室躺著睡覺的是「床」（若說睡覺，擴展「躺在『床』上睡覺！」）。' },
+        { id: 'h6', room: '臥室', word: '枕頭', ruby: [['枕','ㄓㄣˇ'],['頭','ㄊㄡˊ',1]], emoji: '🛏️', svg: 'pillow', sounds: ['ㄊ'], cue: '目標音 ㄊ：睡覺頭靠著柔軟是「枕頭」。' },
+        { id: 'h7', room: '臥室', word: '衣櫃', ruby: [['衣','ㄧ'],['櫃','ㄍㄨㄟˋ',1]], emoji: '👕', svg: 'wardrobe', sounds: ['ㄍ'], cue: '目標音 ㄍ（含介音ㄨ）：掛衣服、收衣服的大櫃子是「衣櫃」。' },
+        { id: 'h8', room: '臥室', word: '鬧鐘', ruby: [['鬧','ㄋㄠˋ'],['鐘','ㄓㄨㄥ']], emoji: '⏰', sounds: ['ㄓ'], cue: '早上清脆響聲叫人起床的是「鬧鐘」。' },
+        // 客廳
+        { id: 'h9', room: '客廳', word: '沙發', ruby: [['沙','ㄕㄚ'],['發','ㄈㄚ',1]], emoji: '🛋️', sounds: ['ㄈ'], cue: '目標音 ㄈ：在客廳坐著看電視柔軟是「沙發」。' },
+        { id: 'h10', room: '客廳', word: '電視', ruby: [['電','ㄉㄧㄢˋ'],['視','ㄕˋ']], emoji: '📺', sounds: ['ㄕ'], cue: '避免說成「卡通」，擴展「用『電視』看瑪利歐卡通！」' },
+        { id: 'h11', room: '客廳', word: '指甲剪', ruby: [['指','ㄓˇ'],['甲','ㄐㄧㄚˇ',1],['剪','ㄐㄧㄢˇ',1]], emoji: '💅', svg: 'nailClipper', sounds: ['ㄐ'], must: true, cue: '⭐ 11/10 生疏＋09/02「剪」音必測！剪指甲用的是「指甲剪」。' },
+        { id: 'h12', room: '客廳', word: '拖鞋', ruby: [['拖','ㄊㄨㄛ',1],['鞋','ㄒㄧㄝˊ']], emoji: '🩴', sounds: ['ㄊㄨㄛ'], must: true, cue: '⭐ 09/02 生疏＋11/25「ㄊㄨㄛ」介音必測！在家穿的是「拖鞋」。' },
+        // 廚房
+        { id: 'h13', room: '廚房', word: '冰箱', ruby: [['冰','ㄅㄧㄥ'],['箱','ㄒㄧㄤ']], emoji: '❄️', svg: 'fridge', sounds: ['ㄅ'], cue: '放牛奶、冰淇淋冰涼大櫃子是「冰箱」。' },
+        { id: 'h14', room: '廚房', word: '湯匙', ruby: [['湯','ㄊㄤ',1],['匙','ㄔˊ']], emoji: '🥄', sounds: ['ㄊ'], cue: '目標音 ㄊ：喝湯、吃飯舀起來用的是「湯匙」。' },
+        { id: 'h15', room: '廚房', word: '叉子', ruby: [['叉','ㄔㄚ'],['子','ㄗ˙']], emoji: '🍴', sounds: ['ㄔ'], must: true, cue: '⭐ 09/02 評估不知詞必測！吃水果、吃麵叉起來用的是「叉子」。' },
+        { id: 'h16', room: '廚房', word: '炒鍋', ruby: [['炒','ㄔㄠˇ'],['鍋','ㄍㄨㄛ',1]], emoji: '🥘', svg: 'wok', sounds: ['ㄍㄨㄛ'], cue: '目標音 ㄍㄨㄛ（含介音ㄨ）：煮菜用的大黑鍋是「炒鍋」。' }
+      ],
+
+      w4_needs: [
+        { id: 'n1', label: '想喝水', sentence: '老師，我想喝水。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['我','ㄨㄛˇ'],['想','ㄒㄧㄤˇ'],['喝','ㄏㄜ'],['水','ㄕㄨㄟˇ'],['。','']], emoji: '💧', cue: '實作（E）／示範（M）：課間放水壺在旁，引導看著老師清楚說出需求。' },
+        { id: 'n2', label: '上廁所', sentence: '老師，我要上廁所。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['我','ㄨㄛˇ'],['要','ㄧㄠˋ'],['上','ㄕㄤˋ'],['廁','ㄘㄜˋ'],['所','ㄙㄨㄛˇ'],['。','']], emoji: '🚻', cue: '實作（E）／示範（M）：模擬下課前或課中舉手，以適當音量表達。' },
+        { id: 'n3', label: '借文具', sentence: '老師，請借我鉛筆。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['請','ㄑㄧㄥˇ',1],['借','ㄐㄧㄝˋ',1],['我','ㄨㄛˇ'],['鉛','ㄑㄧㄢ',1],['筆','ㄅㄧˇ'],['。','']], emoji: '✏️', cue: '故意不放鉛筆／蠟筆在桌上，創造真實溝通需求（含 ㄑ、ㄐ）。' },
+        { id: 'n4', label: '請求幫忙', sentence: '老師，請幫我打開。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['請','ㄑㄧㄥˇ',1],['幫','ㄅㄤ'],['我','ㄨㄛˇ'],['打','ㄉㄚˇ'],['開','ㄎㄞ',1],['。','']], emoji: '🙋', cue: '將瑪利歐圖卡／獎勵盒蓋緊，鼓勵主動開口求助。' },
+        { id: 'n5', label: '休息一下', sentence: '老師，我想休息一下。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['我','ㄨㄛˇ'],['想','ㄒㄧㄤˇ'],['休','ㄒㄧㄡ'],['息','ㄒㄧˊ'],['一','ㄧˊ'],['下','ㄒㄧㄚˋ'],['。','']], emoji: '⏸️', cue: '練完兩關後練習禮貌表達休息需求，強化自我倡議。' },
+        { id: 'n6', label: '完成領獎', sentence: '老師，我完成了！', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['我','ㄨㄛˇ'],['完','ㄨㄢˊ'],['成','ㄔㄥˊ'],['了','ㄌㄜ˙',1],['！','']], emoji: '⭐', cue: '每關通關時大聲清楚向老師報告，領取金幣或瑪利歐印章！' }
+      ],
+
+      w5_life: [
+        { id: 'lf1', word: '蜻蜓', ruby: [['蜻','ㄑㄧㄥ',1],['蜓','ㄊㄧㄥˊ',2]], emoji: '🪰', sounds: ['ㄑ','ㄊ'], must: true, oral: '舌面送氣「ㄑ」接舌尖「ㄊ」，雙音節清楚分明。', cue: '生活詞彙必測複習：池塘邊飛行的昆蟲，四片透明翅膀是「蜻蜓」。' },
+        { id: 'lf2', word: '裙子', ruby: [['裙','ㄑㄩㄣˊ',1],['子','ㄗ˙']], emoji: '👗', sounds: ['ㄑㄩㄣˊ'], must: true, oral: '撮口圓唇送氣發「ㄑㄩㄣˊ」，避免唇形過扁。', cue: '生活詞彙必測複習：下身穿著的服飾是「裙子」。' },
+        { id: 'lf3', word: '鋼琴', ruby: [['鋼','ㄍㄤ',2],['琴','ㄑㄧㄣˊ',1]], emoji: '🎹', sounds: ['ㄍ','ㄑ'], must: true, oral: '舌根「ㄍ」轉換至舌面送氣「ㄑㄧㄣˊ」，手勢提示轉換。', cue: '生活詞彙必測複習：黑白按鍵彈奏音樂的大型樂器是「鋼琴」。' },
+        { id: 'lf4', word: '溫泉', ruby: [['溫','ㄨㄣ'],['泉','ㄑㄩㄢˊ',1]], emoji: '♨️', sounds: ['ㄑㄩㄢˊ'], must: true, oral: '圓唇送氣接結合韻「ㄑㄩㄢˊ」，放慢語速確認清晰。', cue: '生活詞彙必測複習：冬天可以泡熱水放鬆的地方是「溫泉」。' },
+        { id: 'lf5', word: '火車站', ruby: [['火','ㄏㄨㄛˇ'],['車','ㄔㄜ'],['站','ㄓㄢˋ']], emoji: '🚉', sounds: ['ㄏ','ㄔ'], cue: '城市交通易混淆詞對比：搭火車候車的建築是「火車站」。' },
+        { id: 'lf6', word: '公車站', ruby: [['公','ㄍㄨㄥ',2],['車','ㄔㄜ'],['站','ㄓㄢˋ']], emoji: '🚏', sounds: ['ㄍ','ㄔ'], cue: '與「火車站」對比辨識：路邊等公車的站牌是「公車站」。' },
+        { id: 'lf7', word: '停車場', ruby: [['停','ㄊㄧㄥˊ',2],['車','ㄔㄜ'],['場','ㄔㄤˇ']], emoji: '🅿️', sounds: ['ㄊ','ㄔ'], cue: '城市建築複習：專門停放車輛的空間是「停車場」。' },
+        { id: 'lf8', word: '加油站', ruby: [['加','ㄐㄧㄚ',1],['油','ㄧㄡˊ'],['站','ㄓㄢˋ']], emoji: '⛽', sounds: ['ㄐ'], cue: '城市建築複習：汽車與機車補充汽油的地方是「加油站」。' }
+      ],
+
+      w5_l_switch: [
+        { id: 'ls1', syl: 'ㄌㄧ', word: '梨子・禮物', text: '梨子和禮物都在這裡。', ruby: [['梨','ㄌㄧˊ',1],['子','ㄗ˙'],['和','ㄏㄢˋ'],['禮','ㄌㄧˇ',1],['物','ㄨˋ'],['都','ㄉㄡ'],['在','ㄗㄞˋ'],['這','ㄓㄜˋ'],['裡','ㄌㄧˇ',1],['。','']], emoji: '🍐🎁', sounds: ['ㄌㄧ'], oral: '【ㄌㄧ】舌尖輕抵上齒齦、嘴角向兩側展開發「ㄌㄧ」。', cue: 'ㄌㄧ 音節轉換：檢核「梨、禮、裡」連續 ㄌㄧ 清晰不脫落。' },
+        { id: 'ls2', syl: 'ㄌㄚ', word: '蠟燭・辣椒', text: '桌上有蠟燭和紅辣椒。', ruby: [['桌','ㄓㄨㄛ'],['上','ㄕㄤˋ'],['有','ㄧㄡˇ'],['蠟','ㄌㄚˋ',1],['燭','ㄓㄨˊ'],['和','ㄏㄢˋ'],['紅','ㄏㄨㄥˊ'],['辣','ㄌㄚˋ',1],['椒','ㄐㄧㄠ',2],['。','']], emoji: '🕯️🌶️', sounds: ['ㄌㄚ','ㄐ'], oral: '【ㄌㄚ】舌尖抵上齒齦後立刻向下張大嘴巴發「ㄌㄚ」。', cue: 'ㄌㄚ 音節轉換：注意口腔垂直打開，避免含糊。' },
+        { id: 'ls3', syl: 'ㄌㄨ', word: '馬路・小鹿', text: '梅花鹿小心走過馬路。', ruby: [['梅','ㄇㄟˊ'],['花','ㄏㄨㄚ'],['鹿','ㄌㄨˋ',1],['小','ㄒㄧㄠˇ'],['心','ㄒㄧㄣ'],['走','ㄗㄡˇ'],['過','ㄍㄨㄛˋ',2],['馬','ㄇㄚˇ'],['路','ㄌㄨˋ',1],['。','']], emoji: '🦌🛣️', sounds: ['ㄌㄨ','ㄍㄨㄛˋ'], oral: '【ㄌㄨ】舌尖抵上齒齦、雙唇向前噘圓發「ㄌㄨ」。', cue: 'ㄌㄨ 音節轉換：由「鹿」過渡到「路」，留意圓唇維持。' },
+        { id: 'ls4', syl: 'ㄌㄟ', word: '打雷・流淚', text: '外面打雷讓人好想流淚。', ruby: [['外','ㄨㄞˋ'],['面','ㄇㄧㄢˋ'],['打','ㄉㄚˇ'],['雷','ㄌㄟˊ',1],['讓','ㄖㄤˋ'],['人','ㄖㄣˊ'],['好','ㄏㄠˇ'],['想','ㄒㄧㄤˇ'],['流','ㄌㄧㄡˊ',1],['淚','ㄌㄟˋ',1],['。','']], emoji: '⛈️💧', sounds: ['ㄌㄟ','ㄌㄧㄡˊ'], oral: '【ㄌㄟ】舌尖彈開後由「ㄜ」滑向「ㄧ」，氣流平穩。', cue: 'ㄌㄟ 音節轉換：比較「雷」與「淚」，注意韻母滑音完整。' },
+        { id: 'ls5', syl: 'ㄌㄧ→ㄌㄚ', word: '禮物・拉鍊', text: '拉開拉鍊拿出美麗禮物。', ruby: [['拉','ㄌㄚ',1],['開','ㄎㄞ',2],['拉','ㄌㄚ',1],['鍊','ㄌㄧㄢˋ',1],['拿','ㄋㄚˊ'],['出','ㄔㄨ'],['美','ㄇㄟˇ'],['麗','ㄌㄧˋ',1],['禮','ㄌㄧˇ',1],['物','ㄨˋ'],['。','']], emoji: '🧥🎁', sounds: ['ㄌㄚ','ㄌㄧ','ㄎ'], oral: '【ㄌㄚ↔ㄌㄧ】開口大（ㄌㄚ）快速切換為微笑唇（ㄌㄧ）。', cue: '四音節混合轉換：連續 ㄌ 音放慢節拍逐字唸清。' },
+        { id: 'ls6', syl: 'ㄌㄨ→ㄌㄟ', word: '走路・很累', text: '走路去泡溫泉有一點累。', ruby: [['走','ㄗㄡˇ'],['路','ㄌㄨˋ',1],['去','ㄑㄩˋ',2],['泡','ㄆㄠˋ'],['溫','ㄨㄣ'],['泉','ㄑㄩㄢˊ',2],['有','ㄧㄡˇ'],['一','ㄧˋ'],['點','ㄉㄧㄢˇ'],['累','ㄌㄟˋ',1],['。','']], emoji: '🚶♨️', sounds: ['ㄌㄨ','ㄌㄟ','ㄑ'], oral: '【ㄌㄨ↔ㄌㄟ】圓唇（ㄌㄨ）自然展開成滑音（ㄌㄟ），結合「溫泉」複習。', cue: '綜合類化句：同時串聯「溫泉」與「ㄌㄨ→ㄌㄟ」轉換。' }
+      ]
+    };
+
+    const STORAGE_KEY = 'mario_comm_articul_v2_state';
+    const HISTORY_KEY = 'mario_comm_articul_v2_history';
+
+    let state = {
+      world: 'w5',
+      subtab: { w1: 'birthday', w2: 'zoo', w3: '全部', w4: 'needs', w5: 'life' },
+      w3Mode: 'naming',
+      w3QuizTargetId: null,
+      w2SelectedId: { zoo: 'z1', park: 'p1' },
+      scores: {},
+      needChecks: {},
+      studentCode: '',
+      history: [],
+      soundOn: true,
+      showZhuyin: true,
+      showColorCue: true,
+      slowSpeech: false,
+      maskWords: false,
+      revealedIds: {},
+      teacherMode: false
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.scores = parsed.scores || {};
+          state.needChecks = parsed.needChecks || {};
+          state.studentCode = parsed.studentCode || '';
+        }
+        const hRaw = localStorage.getItem(HISTORY_KEY);
+        if (hRaw) state.history = JSON.parse(hRaw) || [];
+      } catch (e) {}
+    }
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          scores: state.scores,
+          needChecks: state.needChecks,
+          studentCode: state.studentCode
+        }));
+      } catch (e) {}
+    }
+    function saveHistoryStore() {
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch (e) {}
+    }
+
+    // ===================== WEB AUDIO 8-BIT MARIO SFX =====================
+    let audioCtx = null;
+    function getCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playTone(freq, startOffset, duration, type = 'square', gainVal = 0.09) {
+      if (!state.soundOn) return;
+      const ctx = getCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime + startOffset;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(gainVal, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration);
+    }
+
+    function playCoin() {
+      playTone(987.77, 0, 0.08, 'square', 0.09);     // B5
+      playTone(1318.51, 0.08, 0.28, 'square', 0.09); // E6
+    }
+
+    function playPowerup() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => playTone(n, i * 0.065, 0.12, 'triangle', 0.11));
+    }
+
+    function playJump() {
+      if (!state.soundOn) return;
+      const ctx = getCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(300, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+      g.gain.setValueAtTime(0.07, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.16);
+    }
+
+    function playBump() {
+      playTone(180, 0, 0.12, 'triangle', 0.1);
+      playTone(140, 0.09, 0.14, 'triangle', 0.08);
+    }
+
+    function playVictoryFanfare() {
+      const seq = [
+        [392.0, 0.00, 0.11], [523.25, 0.11, 0.11], [659.25, 0.22, 0.11], [783.99, 0.33, 0.16],
+        [659.25, 0.50, 0.11], [783.99, 0.62, 0.36]
+      ];
+      seq.forEach(([f, t, d]) => playTone(f, t, d, 'square', 0.09));
+      showToast('🎺 太棒了！瑪利歐通關勝利號角！');
+    }
+
+    // ===================== WEB SPEECH TTS (zh-TW, Android/Samsung Optimized) =====================
+    let cachedZhVoice = null;
+    let audioUnlocked = false;
+
+    function pickZhTwVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (!voices.length) return null;
+      cachedZhVoice =
+        voices.find(v => /zh[-_]TW/i.test(v.lang) && /Google|Samsung|Yating|Hanhan|Mei/i.test(v.name)) ||
+        voices.find(v => /zh[-_]TW/i.test(v.lang)) ||
+        voices.find(v => /zh[-_]Hant/i.test(v.lang)) ||
+        voices.find(v => /^zh/i.test(v.lang)) ||
+        null;
+      return cachedZhVoice;
+    }
+
+    if ('speechSynthesis' in window) {
+      pickZhTwVoice();
+      window.speechSynthesis.onvoiceschanged = pickZhTwVoice;
+    }
+
+    function unlockAudioOnGesture() {
+      if (audioUnlocked) return;
+      audioUnlocked = true;
+      try { getCtx(); } catch (e) {}
+      if ('speechSynthesis' in window) {
+        pickZhTwVoice();
+        try {
+          const u = new SpeechSynthesisUtterance('');
+          u.volume = 0;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+    }
+    window.addEventListener('pointerdown', unlockAudioOnGesture, { once: true, passive: true });
+    window.addEventListener('touchstart', unlockAudioOnGesture, { once: true, passive: true });
+
+    function speak(text) {
+      if (!('speechSynthesis' in window)) {
+        showToast('此瀏覽器不支援語音朗讀，請由教師示範唸讀');
+        return;
+      }
+      unlockAudioOnGesture();
+      const voice = cachedZhVoice || pickZhTwVoice();
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-TW';
+      if (voice) u.voice = voice;
+      u.rate = state.slowSpeech ? 0.65 : 0.92;
+      u.pitch = 1.03;
+      setTimeout(() => {
+        try { window.speechSynthesis.speak(u); } catch (e) {}
+      }, 40);
+    }
+
+    // ===================== HELPERS =====================
+    function renderRuby(rubyArr) {
+      return rubyArr.map(([ch, zy, hl]) => {
+        if (!zy) return `<span class="zy-punct">${ch}</span>`;
+        const cls = hl === 2 ? ' target-sound-b' : (hl ? ' target-sound' : '');
+        const hasDot = zy.includes('˙');
+        const toneMatch = zy.match(/[ˊˇˋ]/);
+        const tone = toneMatch ? toneMatch[0] : '';
+        const syms = zy.replace(/[˙ˊˇˋ]/g, '').split('');
+        const symsHtml = syms.map(s => `<span>${s}</span>`).join('');
+        return `<span class="zy-char${cls}"><span class="zy-han">${ch}</span><span class="zy-bpmf"><span class="zy-col">${hasDot ? '<span class="zy-dot">˙</span>' : ''}<span class="zy-syms">${symsHtml}</span></span>${tone ? `<span class="zy-tone">${tone}</span>` : ''}</span></span>`;
+      }).join('');
+    }
+
+    function popCoinAt(ev, txt = '+1 🪙') {
+      const el = document.createElement('div');
+      el.className = 'coin-pop';
+      el.textContent = txt;
+      const x = ev && ev.clientX ? ev.clientX : window.innerWidth / 2;
+      const y = ev && ev.clientY ? ev.clientY : 160;
+      el.style.left = x + 'px';
+      el.style.top = y + 'px';
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 920);
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function getAllItems() {
+      return [
+        ...DATA.w1_birthday,
+        ...DATA.w1_cny,
+        ...DATA.w1_sentences,
+        ...DATA.w2_zoo,
+        ...DATA.w2_park,
+        ...DATA.w2_sentences,
+        ...DATA.w3_home,
+        ...DATA.w4_needs,
+        ...DATA.w5_life,
+        ...DATA.w5_l_switch
+      ];
+    }
+
+    function calcStats(items) {
+      let ok = 0, hint = 0, retry = 0;
+      const retryWords = [];
+      items.forEach(it => {
+        const s = state.scores[it.id];
+        if (s === 'ok') ok++;
+        else if (s === 'hint') hint++;
+        else if (s === 'retry') {
+          retry++;
+          retryWords.push(it.word || it.label || it.text);
+        }
+      });
+      const done = ok + hint + retry;
+      const passCount = ok + hint; // 依 IEP 支持策略（視覺V/口頭O/示範M），提示下正確屬達標
+      const rate = done > 0 ? Math.round((passCount / done) * 100) : null;
+      const indepRate = done > 0 ? Math.round((ok / done) * 100) : null;
+      return { total: items.length, done, ok, hint, retry, passCount, rate, indepRate, retryWords };
+    }
+
+    function iepScoreLevel(rate) {
+      if (rate === null) return { level: '未評', cls: 'none', text: '尚未測驗' };
+      if (rate >= 91) return { level: '5 分', cls: 'pass', text: '5分（91-100%）✅ 達標' };
+      if (rate >= 81) return { level: '4 分', cls: 'pass', text: '4分（81-90%）✅ 達標' };
+      if (rate >= 71) return { level: '3 分', cls: 'mid', text: '3分（71-80%）🟡 接近' };
+      if (rate >= 60) return { level: '2 分', cls: 'low', text: '2分（60-70%）🟠 加強' };
+      return { level: '1 分', cls: 'low', text: '1分（59%以下）🔴 加強' };
+    }
+
+    function setScore(id, val, ev) {
+      if (state.scores[id] === val) {
+        delete state.scores[id];
+      } else {
+        const beforeCoins = calcStats(getAllItems()).passCount;
+        state.scores[id] = val;
+        const afterCoins = calcStats(getAllItems()).passCount;
+        const unlockedNow = STICKER_MILESTONES.find(m => beforeCoins < m.req && afterCoins >= m.req);
+        if (unlockedNow) {
+          playVictoryFanfare();
+          popCoinAt(ev, `🏆 解鎖${unlockedNow.name}！`);
+          showToast(`🎉 集滿 ${unlockedNow.req} 枚金幣！已解鎖【${unlockedNow.name}】！`);
+        } else if (val === 'ok') {
+          playCoin(); popCoinAt(ev, '+1 🪙 太棒了！');
+        } else if (val === 'hint') {
+          playPowerup(); popCoinAt(ev, '+1 🍄 提示答對！');
+        } else {
+          playBump();
+        }
+      }
+      saveState();
+      renderAll();
+    }
+
+    function toggleNeedCheck(id, field) {
+      if (!state.needChecks[id]) state.needChecks[id] = { clear: false, volume: false };
+      state.needChecks[id][field] = !state.needChecks[id][field];
+      if (state.needChecks[id].clear && state.needChecks[id].volume && !state.scores[id]) {
+        state.scores[id] = 'ok';
+        playCoin();
+      }
+      saveState();
+      renderAll();
+    }
+
+    // ===================== CONTROLS =====================
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      const b = document.getElementById('btnSound');
+      b.classList.toggle('active', state.soundOn);
+      b.textContent = state.soundOn ? '🔊 瑪利歐音效：開' : '🔇 瑪利歐音效：關';
+      if (state.soundOn) playCoin();
+    }
+
+    function toggleZhuyin() {
+      state.showZhuyin = !state.showZhuyin;
+      document.body.classList.toggle('hide-zhuyin', !state.showZhuyin);
+      const b = document.getElementById('btnZhuyin');
+      b.classList.toggle('active', state.showZhuyin);
+      b.textContent = state.showZhuyin ? 'ㄅ 注音提示：開' : 'ㄅ 注音提示：關';
+    }
+
+    function toggleColorCue() {
+      state.showColorCue = !state.showColorCue;
+      document.body.classList.toggle('hide-color-cue', !state.showColorCue);
+      const b = document.getElementById('btnColorCue');
+      b.classList.toggle('active', state.showColorCue);
+      b.textContent = state.showColorCue ? '🎨 色彩提示：開' : '🎨 色彩提示：關';
+    }
+
+    function toggleSpeed() {
+      state.slowSpeech = !state.slowSpeech;
+      const b = document.getElementById('btnSpeed');
+      b.classList.toggle('active', state.slowSpeech);
+      b.textContent = state.slowSpeech ? '🐢 語速：慢速示範' : '🐢 語速：正常';
+      speak(state.slowSpeech ? '現在是慢速示範模式' : '現在是正常語速');
+    }
+
+    function toggleMask() {
+      state.maskWords = !state.maskWords;
+      state.revealedIds = {};
+      const b = document.getElementById('btnMask');
+      b.classList.toggle('active', state.maskWords);
+      b.textContent = state.maskWords ? '🙈 命名考題遮字：開' : '🙈 命名考題遮字：關';
+      renderStage();
+    }
+
+    function revealWord(id) {
+      state.revealedIds[id] = true;
+      playJump();
+      renderStage();
+    }
+
+    function toggleTeacher() {
+      state.teacherMode = !state.teacherMode;
+      document.body.classList.toggle('teacher-mode', state.teacherMode);
+      const b = document.getElementById('btnTeacher');
+      b.classList.toggle('teacher-on', state.teacherMode);
+      b.textContent = state.teacherMode ? '👩‍🏫 教師提示小抄：開' : '👩‍🏫 教師提示小抄：關';
+    }
+
+    function switchWorld(w) {
+      state.world = w;
+      playJump();
+      renderAll();
+    }
+
+    function switchSubtab(w, tab) {
+      state.subtab[w] = tab;
+      playJump();
+      renderStage();
+    }
+
+    // ===================== RENDER HUD & MAP =====================
+    function renderHUD() {
+      const brandEl = document.getElementById('brandAvatar');
+      if (brandEl && !brandEl.innerHTML) brandEl.innerHTML = CHAR_SVGS.mario;
+
+      const all = getAllItems();
+      const st = calcStats(all);
+      document.getElementById('coinCount').textContent = st.passCount;
+      document.getElementById('doneCount').textContent = st.done;
+      document.getElementById('totalCount').textContent = st.total;
+      document.getElementById('accRate').textContent = st.rate === null ? '--' : `${st.rate}%`;
+      const pill = document.getElementById('accPill');
+      pill.classList.toggle('pass', st.rate !== null && st.rate >= 81);
+
+      const worlds = [
+        { id: 'w5', tag: '⭐ 本週新關', title: '生活詞彙＆ㄌ音節', items: [...DATA.w5_life, ...DATA.w5_l_switch] },
+        { id: 'w1', tag: 'WORLD 1', title: '碧姬派對春節', items: [...DATA.w1_birthday, ...DATA.w1_cny, ...DATA.w1_sentences] },
+        { id: 'w2', tag: 'WORLD 2', title: '耀西動物樂園', items: [...DATA.w2_zoo, ...DATA.w2_park, ...DATA.w2_sentences] },
+        { id: 'w3', tag: 'WORLD 3', title: '瑪利歐的家', items: DATA.w3_home },
+        { id: 'w4', tag: 'WORLD 4', title: '無敵星任務', items: DATA.w4_needs },
+        { id: 'w6', tag: '🏰 庫巴城堡', title: '徽章與總報告', items: [], isReport: true }
+      ];
+
+      let clearedCount = 0;
+      const trackHtml = worlds.map(w => {
+        const wst = w.isReport ? null : calcStats(w.items);
+        const isCleared = wst && wst.done > 0 && wst.rate >= 81 && wst.done >= Math.ceil(wst.total * 0.5);
+        if (isCleared) clearedCount++;
+        const cls = [
+          'map-node',
+          state.world === w.id ? 'current' : '',
+          isCleared ? 'cleared' : '',
+          w.isReport ? 'report-node' : ''
+        ].join(' ');
+        const progText = w.isReport
+          ? `徽章 ${STICKER_MILESTONES.filter(m => st.passCount >= m.req).length}/5`
+          : `${wst.done}/${wst.total}題${wst.rate !== null ? ` (${wst.rate}%)` : ''}`;
+        return `
+          <div class="${cls}" onclick="switchWorld('${w.id}')">
+            ${state.world === w.id ? `<span class="mario-runner" title="瑪利歐目前位置">${CHAR_SVGS.marioMini}</span>` : ''}
+            <span class="w-tag">${isCleared ? '🚩 ' : ''}${w.tag}</span>
+            <span class="w-title">${w.title}</span>
+            <span class="w-progress">${progText}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('mapTrack').innerHTML = trackHtml;
+      const nextMilestone = STICKER_MILESTONES.find(m => st.passCount < m.req);
+      document.getElementById('mapStatusText').textContent =
+        clearedCount === 5
+          ? '🏆 五大關卡全部達標！快去庫巴城堡領取全部角色徽章！'
+          : (nextMilestone
+              ? `已集 ${st.passCount} 枚金幣｜再拿 ${nextMilestone.req - st.passCount} 枚解鎖【${nextMilestone.name}】！`
+              : `🏆 已解鎖全部 5 枚角色徽章！瑪利歐超強！`);
+    }
+
+    // ===================== RENDER CARD COMPONENTS =====================
+    function cardHtml(item, extraBadge = '') {
+      const sc = state.scores[item.id] || '';
+      const cls = sc ? `scored-${sc}` : '';
+      const badgeIcon = sc === 'ok' ? '🪙' : sc === 'hint' ? '🍄' : sc === 'retry' ? '🐢' : '';
+      const revealed = !state.maskWords || !!sc || !!state.revealedIds[item.id];
+      const wordDisplay = revealed
+        ? `<div class="word-title">${renderRuby(item.ruby)}</div>`
+        : `<div class="word-title masked" onclick="revealWord('${item.id}')">❓ 點我看答案</div>`;
+
+      return `
+        <article class="flashcard ${cls}">
+          ${item.must ? '<span class="card-tag must">⭐ 必測複習</span>' : (extraBadge ? `<span class="card-tag">${extraBadge}</span>` : '')}
+          <span class="card-score-badge">${badgeIcon}</span>
+          <div class="visual-box" onclick="speak('${item.word}'); playJump();" title="點圖聽發音">
+            ${renderVisual(item, 86)}
+          </div>
+          ${wordDisplay}
+          <button class="qblock-btn" onclick="speak('${item.word}')">🔊 聽發音</button>
+          ${item.oral ? `<div class="oral-scaffold">👄 ${item.oral}</div>` : ''}
+          <div class="teacher-cue">💡 ${item.cue}</div>
+          <div class="score-row">
+            <button class="s-btn ok ${sc==='ok'?'selected':''}" onclick="setScore('${item.id}','ok',event)">⭐ 獨立正確</button>
+            <button class="s-btn hint ${sc==='hint'?'selected':''}" onclick="setScore('${item.id}','hint',event)">💡 提示正確</button>
+            <button class="s-btn retry ${sc==='retry'?'selected':''}" onclick="setScore('${item.id}','retry',event)">🔄 再練一次</button>
+          </div>
+        </article>
+      `;
+    }
+
+    function sentenceCardHtml(item) {
+      const sc = state.scores[item.id] || '';
+      const cls = sc ? `scored-${sc}` : '';
+      const chips = (item.sounds || []).map(s => `<span class="sound-chip">目標音：${s}</span>`).join('');
+      return `
+        <article class="sentence-card ${cls}">
+          <div class="sentence-top">
+            <div class="sentence-emoji" onclick="speak('${item.text}')" style="cursor:pointer" title="點圖聽示範">${renderVisual(item, 56)}</div>
+            <div>
+              <div class="sentence-text">${renderRuby(item.ruby)}</div>
+              <div class="sound-chips">${chips}</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <button class="qblock-btn" style="margin:0" onclick="speak('${item.text}')">❓ 聽句子示範</button>
+            <span style="font-size:0.82rem; font-weight:800; color:#475569;">${sc==='ok'?'🪙 獨立清晰':sc==='hint'?'🍄 提示後正確':sc==='retry'?'🐢 需再練一次':'尚未評分'}</span>
+          </div>
+          ${item.oral ? `<div class="oral-scaffold" style="margin:0">👄 ${item.oral}</div>` : ''}
+          <div class="teacher-cue" style="margin-bottom:0">💡 ${item.cue}</div>
+          <div class="score-row">
+            <button class="s-btn ok ${sc==='ok'?'selected':''}" onclick="setScore('${item.id}','ok',event)">⭐ 獨立正確</button>
+            <button class="s-btn hint ${sc==='hint'?'selected':''}" onclick="setScore('${item.id}','hint',event)">💡 提示正確</button>
+            <button class="s-btn retry ${sc==='retry'?'selected':''}" onclick="setScore('${item.id}','retry',event)">🔄 再練一次</button>
+          </div>
+        </article>
+      `;
+    }
+
+    // ===================== RENDER WORLDS =====================
+    function renderWorld1() {
+      const tab = state.subtab.w1;
+      let content = '';
+      if (tab === 'birthday') {
+        content = `<div class="card-grid">${DATA.w1_birthday.map(it => cardHtml(it, '生日派對')).join('')}</div>`;
+      } else if (tab === 'cny') {
+        content = `<div class="card-grid">${DATA.w1_cny.map(it => cardHtml(it, '春節過年')).join('')}</div>`;
+      } else {
+        content = `<div class="sentence-list">${DATA.w1_sentences.map(sentenceCardHtml).join('')}</div>`;
+      }
+
+      return `
+        <div class="world-banner w1">
+          <div class="banner-main">
+            <div class="hero-avatar" title="關主：碧姬公主">${CHAR_SVGS.peach}</div>
+            <div>
+              <h2>World 1：碧姬公主的派對與春節城堡</h2>
+              <p>碧姬公主邀你認識生日派對與春節詞彙，並練習看圖唸出目標音句子！</p>
+            </div>
+          </div>
+          <div class="iep-pill">🎯 IEP 目標 2-2（詞彙）＋ 1-2（節慶唸句）｜標準 4（81-90%）</div>
+        </div>
+        <div class="subtabs">
+          <button class="subtab ${tab==='birthday'?'active':''}" onclick="switchSubtab('w1','birthday')">🎂 1A 生日派對（8詞）</button>
+          <button class="subtab ${tab==='cny'?'active':''}" onclick="switchSubtab('w1','cny')">🧧 1B 春節過年（8詞）</button>
+          <button class="subtab ${tab==='sentences'?'active':''}" onclick="switchSubtab('w1','sentences')">🗣️ 1C 節慶看圖唸句（6句）</button>
+        </div>
+        ${content}
+      `;
+    }
+
+    function selectW2Item(type, id) {
+      state.w2SelectedId[type] = id;
+      const list = type === 'zoo' ? DATA.w2_zoo : DATA.w2_park;
+      const found = list.find(x => x.id === id);
+      if (found) {
+        playJump();
+        speak(found.sentence);
+      }
+      renderStage();
+    }
+
+    function renderWorld2() {
+      const tab = state.subtab.w2;
+      let content = '';
+      if (tab === 'zoo' || tab === 'park') {
+        const isZoo = tab === 'zoo';
+        const list = isZoo ? DATA.w2_zoo : DATA.w2_park;
+        const starter = isZoo ? '我想看' : '我要玩';
+        const selId = state.w2SelectedId[tab];
+        const sel = list.find(x => x.id === selId) || list[0];
+        const sc = state.scores[sel.id] || '';
+
+        content = `
+          <div class="sentence-stage">
+            <div class="builder-buddy">
+              <div class="buddy-pic">${isZoo ? CHAR_SVGS.yoshi : CHAR_SVGS.toad}</div>
+              <div style="text-align:left; font-weight:900; font-size:0.94rem; color:#1e2230;">
+                ${isZoo ? '耀西問你：「來到動物園，你想看什麼？」' : '奇諾比奧問你：「來到遊樂園，你要玩什麼？」'}<br>
+                <span style="font-size:0.82rem; color:#475569;">👇 點下方圖卡拼出句子，大聲說給角色聽！</span>
+              </div>
+            </div>
+            <div class="sentence-blocks">
+              <div class="s-brick starter ${isZoo?'':'play'}">${starter}</div>
+              <div style="font-size:1.6rem; font-weight:900;">＋</div>
+              <div class="s-brick target">${renderVisual(sel, 38)} ${renderRuby(sel.ruby)}</div>
+            </div>
+            <div style="margin:8px 0 10px;">
+              <button class="qblock-btn" onclick="speak('${sel.sentence}')">❓ 聽整句：「${sel.sentence}」</button>
+            </div>
+            <div class="volume-meter">🔊 音量提醒：請用清楚、像上台報告一樣的聲音說出來喔！</div>
+            <div class="teacher-cue" style="margin:12px auto 0; max-width:560px;">💡 ${sel.cue}</div>
+            <div class="score-row" style="max-width:420px; margin:14px auto 0;">
+              <button class="s-btn ok ${sc==='ok'?'selected':''}" onclick="setScore('${sel.id}','ok',event)">🪙 獨立清楚說</button>
+              <button class="s-btn hint ${sc==='hint'?'selected':''}" onclick="setScore('${sel.id}','hint',event)">🍄 口頭提示說</button>
+              <button class="s-btn retry ${sc==='retry'?'selected':''}" onclick="setScore('${sel.id}','retry',event)">🐢 再練習</button>
+            </div>
+          </div>
+
+          <div class="card-grid">
+            ${list.map(it => {
+              const isc = state.scores[it.id] || '';
+              const badge = isc === 'ok' ? '🪙' : isc === 'hint' ? '🍄' : isc === 'retry' ? '🐢' : '';
+              return `
+                <article class="flashcard ${isc?'scored-'+isc:''}" style="${it.id===sel.id?'outline:4px solid #e52521; outline-offset:2px;':''}">
+                  ${it.must ? '<span class="card-tag must">⭐ 必測複習</span>' : `<span class="card-tag">${isZoo?'動物園':'遊樂園'}</span>`}
+                  <span class="card-score-badge">${badge}</span>
+                  <div class="visual-box" onclick="selectW2Item('${tab}','${it.id}')">${renderVisual(it, 86)}</div>
+                  <div class="word-title">${renderRuby(it.ruby)}</div>
+                  <button class="qblock-btn" onclick="selectW2Item('${tab}','${it.id}')">🗣️ 拼成「${starter}…」</button>
+                </article>
+              `;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        content = `<div class="sentence-list">${DATA.w2_sentences.map(sentenceCardHtml).join('')}</div>`;
+      }
+
+      return `
+        <div class="world-banner w2">
+          <div class="banner-main">
+            <div class="hero-avatar duo" title="關主：耀西與奇諾比奧">${CHAR_SVGS.yoshi}${CHAR_SVGS.toad}</div>
+            <div>
+              <h2>World 2：耀西動物園 ＆ 奇諾比奧遊樂園</h2>
+              <p>和耀西、奇諾比奧一起用「我想看…」和「我要玩…」清楚表達想法！</p>
+            </div>
+          </div>
+          <div class="iep-pill">🎯 IEP 目標 3-1（表達想法）＋ 1-2（旅遊唸句）｜標準 4（81-90%）</div>
+        </div>
+        <div class="subtabs">
+          <button class="subtab ${tab==='zoo'?'active':''}" onclick="switchSubtab('w2','zoo')">🦒 2A 動物園「我想看…」（6題）</button>
+          <button class="subtab ${tab==='park'?'active':''}" onclick="switchSubtab('w2','park')">🎡 2B 遊樂園「我要玩…」（6題）</button>
+          <button class="subtab ${tab==='sentences'?'active':''}" onclick="switchSubtab('w2','sentences')">🚂 2C 旅遊看圖唸句（6句）</button>
+        </div>
+        ${content}
+      `;
+    }
+
+    function setW3Mode(mode) {
+      state.w3Mode = mode;
+      playJump();
+      if (mode === 'quiz') nextW3Quiz(false);
+      renderStage();
+    }
+
+    function getFilteredHomeItems() {
+      const room = state.subtab.w3;
+      return room === '全部' ? DATA.w3_home : DATA.w3_home.filter(x => x.room === room);
+    }
+
+    function nextW3Quiz(doSpeak = true) {
+      const items = getFilteredHomeItems();
+      const unDone = items.filter(x => !state.scores[x.id]);
+      const pool = unDone.length > 0 ? unDone : items;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      state.w3QuizTargetId = pick ? pick.id : null;
+      if (pick && doSpeak) {
+        speak(`請在${pick.room}找出，${pick.word}`);
+      }
+      renderStage();
+    }
+
+    function answerW3Quiz(clickedId, ev) {
+      const target = DATA.w3_home.find(x => x.id === state.w3QuizTargetId);
+      if (!target) return;
+      if (clickedId === target.id) {
+        state.scores[target.id] = 'ok';
+        saveState();
+        playCoin();
+        popCoinAt(ev, `+1 🪙 找到${target.word}！`);
+        showToast(`✅ 答對了！這是${target.room}的「${target.word}」！`);
+        setTimeout(() => nextW3Quiz(true), 900);
+        renderHUD();
+      } else {
+        const wrong = DATA.w3_home.find(x => x.id === clickedId);
+        playBump();
+        showToast(`那是「${wrong.word}」喔！我們再找一次「${target.word}」！`);
+        speak(`那是${wrong.word}，請找${target.word}`);
+      }
+    }
+
+    function renderWorld3() {
+      const room = state.subtab.w3;
+      const rooms = ['全部', '浴室', '臥室', '客廳', '廚房'];
+      const items = getFilteredHomeItems();
+      const homeStats = calcStats(DATA.w3_home);
+
+      let quizBox = '';
+      if (state.w3Mode === 'quiz') {
+        if (!state.w3QuizTargetId || !items.some(x => x.id === state.w3QuizTargetId)) {
+          state.w3QuizTargetId = items[0].id;
+        }
+        const t = DATA.w3_home.find(x => x.id === state.w3QuizTargetId);
+        quizBox = `
+          <div class="quiz-banner">
+            <div>
+              <div style="font-size:0.84rem; opacity:0.9; font-weight:800;">🔍 尋寶聽音找一找（點擊正確物品就吃金幣！）</div>
+              <div class="quiz-prompt">請在【${t.room}】找出：「${t.word}」！</div>
+            </div>
+            <div style="display:flex; gap:8px;">
+              <button class="qblock-btn" style="margin:0" onclick="speak('請在${t.room}找出，${t.word}')">🔊 再念一次題目</button>
+              <button class="ctrl-btn" onclick="nextW3Quiz(true)">➡️ 換下一題</button>
+            </div>
+          </div>
+        `;
+      }
+
+      const cards = state.w3Mode === 'quiz'
+        ? `<div class="card-grid">${items.map(it => {
+            const sc = state.scores[it.id] || '';
+            return `
+              <article class="flashcard ${sc?'scored-'+sc:''}" style="cursor:pointer" onclick="answerW3Quiz('${it.id}', event)">
+                <span class="card-tag">${it.room}</span>
+                <span class="card-score-badge">${sc==='ok'?'🪙':''}</span>
+                <div class="visual-box">${renderVisual(it, 86)}</div>
+                <div style="font-size:0.92rem; font-weight:800; color:#475569; margin-top:6px;">點我選擇這張卡！</div>
+              </article>
+            `;
+          }).join('')}</div>`
+        : `<div class="card-grid">${items.map(it => cardHtml(it, it.room)).join('')}</div>`;
+
+      return `
+        <div class="world-banner w3">
+          <div class="banner-main">
+            <div class="hero-avatar" title="關主：瑪利歐">${CHAR_SVGS.mario}</div>
+            <div>
+              <h2>World 3：瑪利歐的家（四空間尋寶檢核）</h2>
+              <p>幫瑪利歐找出浴室、臥室、客廳、廚房共 16 樣物品，穩定說出 ≥10 種即達標！（目前達標：${homeStats.passCount} / 16）</p>
+            </div>
+          </div>
+          <div class="iep-pill">🎯 IEP 目標 2-1（居家四空間 ≥10 種）｜標準 4（81-90%）</div>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
+          <div class="subtabs" style="margin:0;">
+            ${rooms.map(r => `<button class="subtab ${room===r?'active':''}" onclick="switchSubtab('w3','${r}')">${r==='全部'?'🏠 全部 (16)':r==='浴室'?'🛁 浴室 (4)':r==='臥室'?'🛏️ 臥室 (4)':r==='客廳'?'🛋️ 客廳 (4)':'🍳 廚房 (4)'}</button>`).join('')}
+          </div>
+          <div class="mode-switch" style="margin:0;">
+            <button class="${state.w3Mode==='naming'?'active':''}" onclick="setW3Mode('naming')">🗣️ 藏寶箱命名評量</button>
+            <button class="${state.w3Mode==='quiz'?'active':''}" onclick="setW3Mode('quiz')">🔍 聽音指認尋寶</button>
+          </div>
+        </div>
+        ${quizBox}
+        ${cards}
+      `;
+    }
+
+    function renderWorld4() {
+      const cards = DATA.w4_needs.map(it => {
+        const sc = state.scores[it.id] || '';
+        const chk = state.needChecks[it.id] || { clear: false, volume: false };
+        return `
+          <article class="need-card ${sc?'scored-'+sc:''}">
+            <div class="sentence-top">
+              <div class="sentence-emoji" onclick="speak('${it.sentence}')" style="cursor:pointer">${it.emoji}</div>
+              <div>
+                <div style="font-size:0.82rem; font-weight:900; color:#2563eb;">⭐ 情境：${it.label}</div>
+                <div class="sentence-text">${renderRuby(it.ruby)}</div>
+              </div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <button class="qblock-btn" style="margin:0" onclick="speak('${it.sentence}')">❓ 聽示範句</button>
+              <div class="dual-check">
+                <label><input type="checkbox" ${chk.clear?'checked':''} onchange="toggleNeedCheck('${it.id}','clear')"> 發音清晰</label>
+                <label><input type="checkbox" ${chk.volume?'checked':''} onchange="toggleNeedCheck('${it.id}','volume')"> 音量適當</label>
+              </div>
+            </div>
+            <div class="teacher-cue" style="margin-bottom:0">💡 ${it.cue}</div>
+            <div class="score-row">
+              <button class="s-btn ok ${sc==='ok'?'selected':''}" onclick="setScore('${it.id}','ok',event)">🪙 獨立表達</button>
+              <button class="s-btn hint ${sc==='hint'?'selected':''}" onclick="setScore('${it.id}','hint',event)">🍄 示範後表達</button>
+              <button class="s-btn retry ${sc==='retry'?'selected':''}" onclick="setScore('${it.id}','retry',event)">🐢 再練習</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      return `
+        <div class="world-banner w4">
+          <div class="banner-main">
+            <div class="hero-avatar" title="關主：無敵星">${CHAR_SVGS.star}</div>
+            <div>
+              <h2>World 4：無敵星課堂小任務（基本需求表達）</h2>
+              <p>拿到無敵星能量！在課堂中看著老師、用清晰發音與適當音量說出需求！</p>
+            </div>
+          </div>
+          <div class="iep-pill">🎯 IEP 目標 3-2（課堂基本需求 E/M）｜標準 4（81-90%）</div>
+        </div>
+        <div class="sentence-list">${cards}</div>
+      `;
+    }
+
+    function getStageGroups() {
+      return [
+        { key: 'w5a', code: '生活詞彙', name: '生活詞彙複習（蜻蜓/裙子/鋼琴/溫泉/交通）', mode: '視覺圖卡＋構音提示', items: DATA.w5_life },
+        { key: 'w5b', code: 'ㄌ音節轉換', name: 'ㄌ音節轉換（ㄌㄧ/ㄌㄚ/ㄌㄨ/ㄌㄟ）', mode: '雙色對比＋口腔鷹架', items: DATA.w5_l_switch },
+        { key: 'g12', code: '目標 1-2', name: '旅遊與節慶看圖唸長短句', mode: 'B 問答 / V 視覺', items: [...DATA.w1_sentences, ...DATA.w2_sentences] },
+        { key: 'g21', code: '目標 2-1', name: '居家四空間物品命名（≥10種）', mode: 'B 問答 / V 視覺', items: DATA.w3_home },
+        { key: 'g22', code: '目標 2-2', name: '生日派對與春節常用詞彙', mode: 'B 問答 / V 視覺', items: [...DATA.w1_birthday, ...DATA.w1_cny] },
+        { key: 'g31', code: '目標 3-1', name: '動物園／遊樂園句型表達', mode: 'B 問答 / O 口頭', items: [...DATA.w2_zoo, ...DATA.w2_park] },
+        { key: 'g32', code: '目標 3-2', name: '課堂基本需求清楚表達', mode: 'E 實作 / M 示範', items: DATA.w4_needs }
+      ];
+    }
+
+    function build95CharDraft() {
+      const groups = getStageGroups().map(g => ({ ...g, st: calcStats(g.items) })).filter(g => g.st.done > 0);
+      const codePrefix = state.studentCode.trim() ? `${state.studentCode.trim()}：` : '';
+      if (groups.length === 0) {
+        return `${codePrefix}尚未完成任何題卡評分；請於各關卡點選「獨立正確／提示正確／再練一次」，系統將自動排除未測關卡並生成 90～100 字巡迴觀察草稿。`;
+      }
+      const allDone = calcStats(getAllItems());
+      const parts = groups.map(g => `${g.code}獨立${g.st.indepRate}%含提示${g.st.rate}%`);
+      const retryPool = [...new Set(groups.flatMap(g => g.st.retryWords))];
+      let text = `${codePrefix}本日以互動圖卡施測共${allDone.done}題，總獨立正確率${allDone.indepRate}%、含提示達${allDone.rate}%。`;
+      text += parts.slice(0, 3).join('，') + '。';
+      if (retryPool.length > 0) {
+        text += `其中${retryPool.slice(0, 3).join('、')}待加強口型與音節轉換提示，其餘課堂配合度與動機良好。`;
+      } else {
+        text += `整體發音清晰穩定且課堂參與積極，後續可逐步褪除視覺色彩提示以推進獨立類化。`;
+      }
+      if (text.length > 100) {
+        text = `${codePrefix}本日互動施測${allDone.done}題（獨立${allDone.indepRate}%、含提示${allDone.rate}%）；${parts.slice(0, 2).join('，')}。`;
+        text += retryPool.length > 0
+          ? `其中${retryPool.slice(0, 2).join('、')}待加強口型提示，整體專注配合良好。`
+          : `發音清晰穩定，後續逐步褪除提示推進類化。`;
+      }
+      return text;
+    }
+
+    function buildDetailedReport() {
+      const today = new Date();
+      const rocYear = today.getFullYear() - 1911;
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      const label = state.studentCode.trim() ? `${state.studentCode.trim()} ` : '';
+      const tested = getStageGroups().map(g => ({ ...g, st: calcStats(g.items) })).filter(g => g.st.done > 0);
+      if (!tested.length) return `【${rocYear}.${mm}.${dd} ${label}互動評量紀錄】尚未施測。`;
+      const lines = [`【${rocYear}.${mm}.${dd} ${label}互動評量明細】`];
+      tested.forEach(g => {
+        lines.push(`- ${g.code}（${g.name}）：已測 ${g.st.done}/${g.st.total} 題｜獨立 ${g.st.indepRate}%（${g.st.ok}題）｜含提示 ${g.st.rate}%（${g.st.passCount}題）`);
+      });
+      const retryAll = [...new Set(tested.flatMap(g => g.st.retryWords))];
+      if (retryAll.length) lines.push(`- 待複習項目：${retryAll.join('、')}`);
+      lines.push(`\n【90～100 字巡迴紀錄草稿】\n${build95CharDraft()}`);
+      return lines.join('\n');
+    }
+
+    function updateStudentCode(val) {
+      state.studentCode = val;
+      saveState();
+      const box = document.getElementById('draft95Box');
+      if (box) {
+        const draft = build95CharDraft();
+        box.value = draft;
+        const badge = document.getElementById('draftCharBadge');
+        if (badge) {
+          badge.textContent = `${draft.length} 字`;
+          badge.className = 'char-badge' + (draft.length >= 85 && draft.length <= 105 ? '' : ' warn');
+        }
+      }
+      const fullBox = document.getElementById('logExportBox');
+      if (fullBox) fullBox.value = buildDetailedReport();
+    }
+
+    function copyTextToClipboard(txt, okMsg) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => {
+          playCoin();
+          showToast(okMsg);
+        }).catch(() => fallbackCopy(txt, okMsg));
+      } else {
+        fallbackCopy(txt, okMsg);
+      }
+    }
+    function fallbackCopy(txt, okMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      playCoin();
+      showToast(okMsg);
+    }
+
+    function copyDraft95() {
+      copyTextToClipboard(build95CharDraft(), '📋 已複製 90～100 字巡迴觀察草稿！');
+    }
+
+    function copyReport() {
+      copyTextToClipboard(buildDetailedReport(), '📋 已複製完整評量明細與觀察草稿！');
+    }
+
+    function saveSessionRecord() {
+      const all = calcStats(getAllItems());
+      if (all.done === 0) {
+        showToast('⚠️ 目前尚未有評分紀錄可儲存喔！');
+        return;
+      }
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+      const stages = getStageGroups()
+        .map(g => ({ code: g.code, ...calcStats(g.items) }))
+        .filter(x => x.done > 0)
+        .map(x => ({ code: x.code, done: x.done, total: x.total, indepRate: x.indepRate, rate: x.rate }));
+      state.history.unshift({
+        id: Date.now(),
+        date: dateStr,
+        studentCode: state.studentCode.trim() || '未填代稱',
+        totalDone: all.done,
+        indepRate: all.indepRate,
+        passRate: all.rate,
+        stages,
+        draft: build95CharDraft()
+      });
+      saveHistoryStore();
+      playVictoryFanfare();
+      renderTeacherPanel();
+      showToast('💾 已儲存本次紀錄至本機進步歷程！');
+    }
+
+    function exportHistoryTxt() {
+      if (!state.history.length) {
+        showToast('目前尚無已儲存的歷史紀錄可匯出');
+        return;
+      }
+      const content = state.history.map((h, i) => {
+        const stLines = h.stages.map(s => `  - ${s.code}：已測 ${s.done}/${s.total}，獨立 ${s.indepRate}%，含提示 ${s.rate}%`).join('\n');
+        return `【歷程 #${state.history.length - i}｜${h.date}｜代稱：${h.studentCode}】\n總施測：${h.totalDone}題（獨立 ${h.indepRate}%／含提示 ${h.passRate}%）\n${stLines}\n觀察草稿：${h.draft}`;
+      }).join('\n\n----------------------------------------\n\n');
+      const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `構音與溝通訓練歷程_${new Date().toISOString().slice(0,10)}.txt`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('📤 已匯出完整進步歷程檔！');
+    }
+
+    function clearAllHistory() {
+      if (!confirm('確定要刪除本機所有已儲存的歷史紀錄嗎？（此動作無法復原）')) return;
+      state.history = [];
+      saveHistoryStore();
+      renderTeacherPanel();
+      showToast('🗑️ 已清空歷史紀錄');
+    }
+
+    function resetAllScores() {
+      if (!confirm('確定要清除本次全部評分進度、金幣計數、百分比與學生代稱欄位，重新開始新回合嗎？')) return;
+      state.scores = {};
+      state.needChecks = {};
+      state.studentCode = '';
+      state.revealedIds = {};
+      saveState();
+      playBump();
+      renderAll();
+      showToast('🗑️ 已清除本次紀錄，準備開始新課程！');
+    }
+
+    function renderWorld5() {
+      const tab = state.subtab.w5 || 'life';
+      let content = '';
+      if (tab === 'life') {
+        content = `<div class="card-grid">${DATA.w5_life.map(it => cardHtml(it, '生活詞彙')).join('')}</div>`;
+      } else {
+        content = `
+          <div class="syllable-strip">
+            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄧ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖抵上齒齦 → 嘴角展開</div><button class="qblock-btn" onclick="speak('ㄌㄧ，梨子，禮物')">🔊 聽 ㄌㄧ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄚ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖彈開 → 嘴巴張大</div><button class="qblock-btn" onclick="speak('ㄌㄚ，蠟燭，辣椒')">🔊 聽 ㄌㄚ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄨ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖抵上齒齦 → 雙唇噘圓</div><button class="qblock-btn" onclick="speak('ㄌㄨ，馬路，小鹿')">🔊 聽 ㄌㄨ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄟ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖彈開 → 滑向微笑音</div><button class="qblock-btn" onclick="speak('ㄌㄟ，打雷，流淚')">🔊 聽 ㄌㄟ</button></div>
+          </div>
+          <div class="sentence-list">${DATA.w5_l_switch.map(sentenceCardHtml).join('')}</div>
+        `;
+      }
+      return `
+        <div class="world-banner w5life">
+          <div class="banner-main">
+            <div class="hero-avatar" title="本週新關">${CHAR_SVGS.luigi || CHAR_SVGS.mario}</div>
+            <div>
+              <h2>⭐ 本週衝刺關：生活詞彙圖卡 ＆「ㄌ」音節轉換</h2>
+              <p>精準複習「蜻蜓、裙子、鋼琴、溫泉」與城市交通詞彙，強化 ㄌㄧ、ㄌㄚ、ㄌㄨ、ㄌㄟ 轉換清晰度！</p>
+            </div>
+          </div>
+          <div class="iep-pill">🎯 最新進度交辦｜雙色提示可一鍵開關</div>
+        </div>
+        <div class="subtabs">
+          <button class="subtab ${tab==='life'?'active':''}" onclick="switchSubtab('w5','life')">🎹 5A 生活詞彙圖卡（8詞）</button>
+          <button class="subtab ${tab==='lswitch'?'active':''}" onclick="switchSubtab('w5','lswitch')">🗣️ 5B「ㄌ」音節轉換（6句）</button>
+        </div>
+        ${content}
+      `;
+    }
+
+    function renderWorld6() {
+      const rows = getStageGroups().map(g => ({ ...g, stats: calcStats(g.items) }));
+      const trs = rows.map(r => {
+        const lvl = iepScoreLevel(r.stats.rate);
+        return `
+          <tr>
+            <td><strong>${r.code}</strong></td>
+            <td>${r.name}<br><small style="color:#64748b">${r.mode}</small></td>
+            <td>${r.stats.done} / ${r.stats.total}</td>
+            <td>⭐ ${r.stats.ok} ／ 💡 ${r.stats.hint} ／ 🔄 ${r.stats.retry}</td>
+            <td><strong>${r.stats.indepRate === null ? '--' : r.stats.indepRate + '%'}</strong></td>
+            <td><strong>${r.stats.rate === null ? '--' : r.stats.rate + '%'}</strong></td>
+            <td><span class="badge-lvl ${lvl.cls}">${lvl.text}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      const totalCoins = calcStats(getAllItems()).passCount;
+      const stickersHtml = STICKER_MILESTONES.map(m => {
+        const unlocked = totalCoins >= m.req;
+        return `
+          <div class="sticker-card ${unlocked ? 'unlocked' : 'locked'}" onclick="${unlocked ? `playCoin(); showToast('🏆 已獲得【${m.name}】！');` : `playBump(); showToast('再集 ${m.req - totalCoins} 枚金幣就能解鎖【${m.name}】喔！');`}" style="cursor:pointer">
+            <div class="sticker-art">${CHAR_SVGS[m.char]}</div>
+            <div class="sticker-name">${unlocked ? m.name : '？？？'}</div>
+            <div class="sticker-req">${unlocked ? '✅ 已解鎖' : `🪙 需 ${m.req} 枚金幣`}</div>
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <div class="world-banner w6">
+          <div class="banner-main">
+            <div class="hero-avatar" title="通關寶箱">${CHAR_SVGS.bowser}</div>
+            <div>
+              <h2>庫巴城堡通關室：角色徽章牆 ＆ 完整評量總表</h2>
+              <p>每集 5 枚金幣解鎖一枚角色徽章，下方同步統計各關「獨立正確率」與「含提示總達成率」！</p>
+            </div>
+          </div>
+          <div class="iep-pill">🏆 目前金幣：${totalCoins} 枚</div>
+        </div>
+
+        <h3 style="margin:6px 0 8px; font-size:1.05rem;">🏆 金幣獎勵：瑪利歐角色徽章牆（目前 ${totalCoins} 枚金幣）</h3>
+        <div class="sticker-wall">${stickersHtml}</div>
+
+        <div style="overflow-x:auto;">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>關卡／目標</th>
+                <th>評量項目（方式／支持）</th>
+                <th>已測題數</th>
+                <th>獨立 / 提示 / 再練</th>
+                <th>獨立正確率</th>
+                <th>含提示達成率</th>
+                <th>等級判定</th>
+              </tr>
+            </thead>
+            <tbody>${trs}</tbody>
+          </table>
+        </div>
+
+        <h3 style="margin:14px 0 8px; font-size:1.05rem;">📝 完整各關明細文字</h3>
+        <textarea id="logExportBox" class="log-export-box" readonly>${buildDetailedReport()}</textarea>
+        <div class="action-row">
+          <button class="big-btn primary" onclick="copyReport()">📋 複製完整明細</button>
+          <button class="big-btn gold" onclick="window.print()">🖨️ 列印檢核表</button>
+          <button class="big-btn gold" onclick="playVictoryFanfare()">🎺 播放通關慶祝</button>
+        </div>
+      `;
+    }
+
+    function renderTeacherPanel() {
+      const panel = document.getElementById('teacherPanel');
+      if (!panel) return;
+      const groups = getStageGroups().map(g => ({ ...g, st: calcStats(g.items) }));
+      const draft = build95CharDraft();
+      const charOk = draft.length >= 85 && draft.length <= 105;
+
+      const miniCards = groups.map(g => `
+        <div class="mini-stat-card ${g.st.done > 0 ? 'tested' : ''}">
+          <strong>${g.code}</strong>（${g.st.done}/${g.st.total}題）<br>
+          獨立：<strong>${g.st.indepRate === null ? '--' : g.st.indepRate + '%'}</strong> ｜ 含提示：<strong>${g.st.rate === null ? '--' : g.st.rate + '%'}</strong>
+        </div>
+      `).join('');
+
+      const histHtml = state.history.length
+        ? state.history.map((h, i) => `
+            <div class="history-item">
+              <strong>#${state.history.length - i}｜${h.date}｜代稱：${h.studentCode}</strong>（共 ${h.totalDone} 題｜獨立 ${h.indepRate}%／含提示 ${h.passRate}%）<br>
+              <span style="color:#334155;">${h.draft}</span>
+            </div>
+          `).join('')
+        : '<div style="margin-top:8px;font-size:0.85rem;color:#64748b;">尚無已儲存之歷程紀錄，施測完成後可點上方「💾 儲存本次紀錄」。</div>';
+
+      panel.innerHTML = `
+        <div class="teacher-panel-head">
+          <h2>👩‍🏫 教師即時紀錄區（自動排除未測關卡）</h2>
+          <label class="code-input-wrap">
+            學生代稱（選填）：
+            <input type="text" id="studentCodeInput" value="${state.studentCode.replace(/"/g, '&quot;')}" placeholder="空白亦可正常計分" oninput="updateStudentCode(this.value)" />
+          </label>
+        </div>
+
+        <div class="mini-stats-grid">${miniCards}</div>
+
+        <div class="draft-meta">
+          <span>📋 巡迴教學觀察草稿（自動對準 90～100 字格式）</span>
+          <span id="draftCharBadge" class="char-badge ${charOk ? '' : 'warn'}">${draft.length} 字</span>
+        </div>
+        <textarea id="draft95Box" class="log-export-box" style="min-height:96px;" readonly>${draft}</textarea>
+
+        <div class="action-row">
+          <button class="big-btn primary" onclick="copyDraft95()">📋 一鍵複製紀錄</button>
+          <button class="big-btn gold" onclick="saveSessionRecord()">💾 儲存本次紀錄</button>
+          <button class="big-btn danger" onclick="resetAllScores()">🗑️ 清除本次紀錄</button>
+        </div>
+
+        <details class="history-details">
+          <summary>📂 本機進步歷程（已存 ${state.history.length} 筆）— 點擊展開查看／匯出</summary>
+          <div class="action-row" style="margin-top:8px;">
+            <button class="ctrl-btn" onclick="exportHistoryTxt()">📤 匯出完整歷程 (.txt)</button>
+            <button class="ctrl-btn" onclick="clearAllHistory()">🧹 清空本機歷程</button>
+          </div>
+          ${histHtml}
+        </details>
+      `;
+    }
+
+    function renderStage() {
+      const el = document.getElementById('stagePanel');
+      if (state.world === 'w1') el.innerHTML = renderWorld1();
+      else if (state.world === 'w2') el.innerHTML = renderWorld2();
+      else if (state.world === 'w3') el.innerHTML = renderWorld3();
+      else if (state.world === 'w4') el.innerHTML = renderWorld4();
+      else if (state.world === 'w5') el.innerHTML = renderWorld5();
+      else el.innerHTML = renderWorld6();
+    }
+
+    function renderAll() {
+      renderHUD();
+      renderStage();
+      renderTeacherPanel();
+    }
+
+    loadState();
+    renderAll();
+  </script>
+</body>
+</html>
