@@ -1,0 +1,1430 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<script id="tts-audio-shim" data-autoclick="0">
+/* 音效與中文唸讀穩定化：首次點擊才解鎖、Web Audio 合成音效、zh-TW 語音、唸新句前先 cancel() */
+(function () {
+  if (window.__ttsAudioShim) return;
+  window.__ttsAudioShim = true;
+  var autoClick = (document.currentScript && document.currentScript.getAttribute('data-autoclick')) === '1';
+  var unlocked = false, warmed = false, ctxs = [], pending = null, zhVoice = null;
+  var synth = window.speechSynthesis;
+  var AC0 = window.AudioContext || window.webkitAudioContext;
+
+  /* 追蹤所有 AudioContext，方便首次點擊時一併喚醒 */
+  if (AC0) {
+    var Wrapped = function (a, b) {
+      var c = new AC0(a, b);
+      ctxs.push(c);
+      if (unlocked) { try { c.resume(); } catch (e) {} }
+      return c;
+    };
+    Wrapped.prototype = AC0.prototype;
+    window.AudioContext = Wrapped;
+    window.webkitAudioContext = Wrapped;
+  }
+
+  function normLang(l) { return String(l || '').replace('_', '-').toLowerCase(); }
+  function pickVoice() {
+    if (!synth) return null;
+    var vs = synth.getVoices() || [];
+    zhVoice =
+      vs.find(function (v) { return normLang(v.lang) === 'zh-tw'; }) ||
+      vs.find(function (v) { return /zh-(hant|hk)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0 && !/zh-(cn|hans)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0; }) ||
+      null;
+    return zhVoice;
+  }
+
+  if (synth) {
+    pickVoice();
+    try { synth.addEventListener('voiceschanged', pickVoice); } catch (e) {}
+    var origSpeak = synth.speak.bind(synth);
+    var origCancel = synth.cancel.bind(synth);
+    synth.cancel = function () { clearTimeout(pending); pending = null; origCancel(); };
+    synth.speak = function (u) {
+      var hasText = u && String(u.text || '').trim();
+      if (!unlocked && hasText) return;              /* 尚未點擊：不自動發聲 */
+      clearTimeout(pending);
+      origCancel();                                   /* 每次唸新語詞前先中斷上一句 */
+      if (u) {
+        var l = normLang(u.lang);
+        if (!l || l.indexOf('zh') === 0) {
+          u.lang = 'zh-TW';
+          if (!zhVoice) pickVoice();
+          if (zhVoice) u.voice = zhVoice;
+        }
+      }
+      pending = setTimeout(function () { pending = null; try { origSpeak(u); } catch (e) {} }, 60);
+    };
+  }
+
+  /* Web Audio 即時合成音效 */
+  var sfxCtx = null;
+  function getCtx() {
+    if (!AC0) return null;
+    if (!sfxCtx) { try { sfxCtx = new window.AudioContext(); } catch (e) { return null; } }
+    if (sfxCtx.state === 'suspended') { try { sfxCtx.resume(); } catch (e) {} }
+    return sfxCtx;
+  }
+  function tone(freq, start, dur, type, vol) {
+    var c = getCtx(); if (!c || !unlocked) return;
+    var t = c.currentTime + start, o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  window.SFX = {
+    correct: function () { tone(659.25, 0, 0.12, 'triangle'); tone(987.77, 0.11, 0.26, 'triangle'); },
+    wrong: function () { tone(220, 0, 0.16, 'sawtooth', 0.07); tone(164.81, 0.14, 0.24, 'sawtooth', 0.07); },
+    click: function () { tone(740, 0, 0.05, 'sine', 0.06); }
+  };
+
+  /* 首次點擊：喚醒 AudioContext + 預熱語音引擎 */
+  function onGesture(e) {
+    unlocked = true;
+    ctxs.forEach(function (c) { if (c.state !== 'running') { try { c.resume(); } catch (x) {} } });
+    var c = getCtx();
+    if (c && !warmed && e.type !== 'pointerdown') {
+      try {
+        var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+        s.buffer = b; s.connect(c.destination); s.start(0);
+      } catch (x) {}
+    }
+    if (synth && !warmed && e.type !== 'pointerdown') {
+      warmed = true;
+      try {
+        var w = new SpeechSynthesisUtterance(' ');
+        w.volume = 0; w.lang = 'zh-TW';
+        if (!zhVoice) pickVoice();
+        if (zhVoice) w.voice = zhVoice;
+        origSpeak(w);
+      } catch (x) {}
+    }
+    if (warmed) {
+      ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) { window.removeEventListener(n, onGesture, true); });
+    }
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) {
+    window.addEventListener(n, onGesture, { capture: true, passive: true });
+  });
+
+  if (autoClick) {
+    window.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest && e.target.closest('button,[role="button"],.btn,[onclick]');
+      if (t && !t.disabled) window.SFX.click();
+    }, true);
+  }
+})();
+</script>
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>華語構音闖關大冒險</title>
+  <!-- 載入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 載入 Google Fonts Noto Sans TC 與 Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Noto Sans TC', 'Inter', sans-serif;
+      background-color: #F4F8FD;
+      color: #1E293B;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* 台灣繁體直式注音排版模擬 */
+    .bopomofo-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      vertical-align: middle;
+    }
+    .bopomofo-phonetic {
+      display: inline-flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 0.46em;
+      line-height: 1.05;
+      font-weight: 800;
+      color: #475569;
+      position: relative;
+      padding-right: 7px;
+    }
+    .bopomofo-tone {
+      position: absolute;
+      right: -2px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 0.95em;
+    }
+    .bopomofo-tone-top {
+      position: static;
+      transform: none;
+      line-height: 0.6;
+      margin-bottom: 1px;
+    }
+
+    /* 口腔撐開視覺提示儀動畫 */
+    @keyframes mouthOpenPulse {
+      0%, 100% {
+        transform: scaleY(0.6) scaleX(1.08);
+        background-color: #FDA4AF;
+      }
+      50% {
+        transform: scaleY(1.32) scaleX(0.92);
+        background-color: #F43F5E;
+      }
+    }
+    .animate-mouth {
+      animation: mouthOpenPulse 2.4s infinite ease-in-out;
+    }
+
+    @keyframes mouthPracticeActive {
+      0% { transform: scaleY(0.55); background-color: #FDA4AF; }
+      25% { transform: scaleY(1.45); background-color: #E11D48; }
+      75% { transform: scaleY(1.45); background-color: #E11D48; }
+      100% { transform: scaleY(0.65); background-color: #FDA4AF; }
+    }
+    .animate-mouth-active {
+      animation: mouthPracticeActive 3s ease-in-out;
+    }
+
+    /* 隱藏捲軸但保留橫向滑動 */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 平板觸控按鈕按壓回饋 */
+    .btn-press {
+      transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-press:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+  <!-- 頂部導覽與進度看板（介面零代稱） -->
+  <header class="bg-gradient-to-r from-blue-600 via-indigo-600 to-sky-500 text-white shadow-lg sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 py-3 sm:py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/20 backdrop-blur flex items-center justify-center text-3xl shadow-inner border border-white/30">
+          🚀
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl md:text-3xl font-black tracking-wide">
+            華語構音闖關大冒險
+          </h1>
+          <p class="text-xs sm:text-sm text-blue-100 font-bold">
+            「ㄎ、ㄎㄨ」大嘴巴 ‧ 「ㄉ」鞏固 ‧ 「ㄈ＋ㄊ」混合句
+          </p>
+        </div>
+      </div>
+
+      <!-- 右側功能按鈕群：音效開關、語音測試、星星數、一鍵清除 -->
+      <div class="flex flex-wrap items-center gap-2 sm:gap-2.5 ml-auto">
+        <button onclick="toggleSoundEffect()" id="btn-sound-toggle" class="btn-press bg-white/20 hover:bg-white/30 text-white font-extrabold px-3 py-2.5 rounded-2xl text-xs sm:text-sm border border-white/30 flex items-center gap-1" title="開啟或關閉提示音效">
+          <span id="sound-icon">🔔</span>
+          <span id="sound-label" class="hidden md:inline">音效開</span>
+        </button>
+
+        <button onclick="testVoiceSystem()" class="btn-press bg-white/20 hover:bg-white/30 text-white font-extrabold px-3 py-2.5 rounded-2xl text-xs sm:text-sm border border-white/30 flex items-center gap-1" title="測試平板國語語音">
+          <span>🗣️</span>
+          <span class="hidden md:inline">語音測試</span>
+        </button>
+
+        <div class="bg-amber-400 text-slate-950 px-3.5 py-2 rounded-2xl font-black text-sm sm:text-base shadow-md flex items-center gap-1.5 border-2 border-amber-200">
+          <span class="text-lg sm:text-xl">⭐</span>
+          <span>星星：</span>
+          <span id="total-stars" class="text-lg sm:text-xl text-amber-950">0</span>
+        </div>
+
+        <button onclick="openClearModal()" class="btn-press bg-rose-500/90 hover:bg-rose-600 text-white font-extrabold px-3.5 py-2.5 rounded-2xl text-xs sm:text-sm shadow border border-rose-300/50 flex items-center gap-1">
+          <span>🗑️</span>
+          <span>一鍵清除</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 整體作答進度條 -->
+    <div class="bg-indigo-900/40 px-4 py-1.5">
+      <div class="max-w-6xl mx-auto flex items-center gap-3">
+        <span class="text-xs font-extrabold text-blue-100 whitespace-nowrap">
+          闖關進度：<span id="progress-text">0 / 30 題</span>
+        </span>
+        <div class="flex-1 h-2.5 bg-white/20 rounded-full overflow-hidden">
+          <div id="progress-bar" class="h-full bg-amber-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 關卡分頁導覽列 -->
+    <nav class="bg-white/95 backdrop-blur border-b border-slate-200 text-slate-700">
+      <div class="max-w-6xl mx-auto px-2 sm:px-4 py-2 flex overflow-x-auto no-scrollbar gap-2">
+        <button onclick="switchTab(1)" id="tab-btn-1" class="tab-btn btn-press flex-shrink-0 px-4 py-3 rounded-2xl font-extrabold text-sm sm:text-base flex items-center gap-2 bg-blue-600 text-white shadow-md">
+          <span>🦁</span> 關卡一：舌根音「ㄎ、ㄎㄨ」(12題)
+        </button>
+        <button onclick="switchTab(2)" id="tab-btn-2" class="tab-btn btn-press flex-shrink-0 px-4 py-3 rounded-2xl font-extrabold text-sm sm:text-base flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700">
+          <span>🐬</span> 關卡二：舌尖音「ㄉ」鞏固 (10題)
+        </button>
+        <button onclick="switchTab(3)" id="tab-btn-3" class="tab-btn btn-press flex-shrink-0 px-4 py-3 rounded-2xl font-extrabold text-sm sm:text-base flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700">
+          <span>🐰</span> 關卡三：「ㄈ＋ㄊ」混合句 (8題)
+        </button>
+        <button onclick="switchTab(4)" id="tab-btn-4" class="tab-btn btn-press flex-shrink-0 px-4 py-3 rounded-2xl font-extrabold text-sm sm:text-base flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200">
+          <span>📊</span> 教師紀錄區
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== 關卡一：舌根音「ㄎ、ㄎㄨ」大嘴巴挑戰 ==================== -->
+    <section id="section-1" class="tab-section space-y-6">
+      <!-- 互動式口腔撐開視覺提示儀 -->
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-rose-200 flex flex-col md:flex-row items-center gap-6">
+        <div class="flex-shrink-0 flex flex-col items-center justify-center bg-rose-50 rounded-3xl p-4 w-full md:w-64 border border-rose-200">
+          <div class="text-xs font-black text-rose-600 tracking-wider mb-2">👄 口腔撐開視覺提示儀</div>
+          <!-- 模擬口腔垂直張開動畫 -->
+          <div class="w-28 h-28 rounded-full bg-amber-100 border-4 border-amber-300 flex flex-col items-center justify-center relative shadow-inner">
+            <div class="flex gap-5 mb-2">
+              <div class="w-3 h-3 rounded-full bg-slate-800"></div>
+              <div class="w-3 h-3 rounded-full bg-slate-800"></div>
+            </div>
+            <div id="mouth-visual-circle" class="w-12 h-10 rounded-full border-4 border-rose-700 animate-mouth flex items-end justify-center overflow-hidden">
+              <div class="w-7 h-4 bg-pink-300 rounded-t-full"></div>
+            </div>
+          </div>
+
+          <button onclick="triggerMouthGuide()" id="btn-mouth-guide" class="btn-press mt-3 w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-2.5 px-3 rounded-2xl text-sm shadow flex items-center justify-center gap-1.5">
+            <span>👄</span>
+            <span id="mouth-guide-text">點我帶念：張大嘴「啊～」</span>
+          </button>
+        </div>
+
+        <div class="flex-1 space-y-3 text-center md:text-left">
+          <div class="inline-flex items-center gap-2 bg-rose-100 text-rose-800 font-black px-3.5 py-1.5 rounded-full text-sm">
+            🎯 核心突破重點：口腔垂直空間撐開
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-800">
+            關卡一：舌根音「ㄎ、ㄎㄨ」大嘴巴挑戰
+          </h2>
+          <p class="text-base sm:text-lg text-slate-600 font-bold leading-relaxed">
+            念「ㄎㄨ」和三拼音時，<span class="text-rose-600 font-black underline decoration-wavy">先把嘴巴上下張大像打哈欠</span>，舌根往後縮頂住再送氣，不要把嘴巴壓扁擠在一起喔！
+          </p>
+          <div class="flex flex-wrap justify-center md:justify-start gap-2 pt-1">
+            <span class="bg-amber-50 border border-amber-200 text-amber-950 font-extrabold px-3 py-1.5 rounded-xl text-sm">1️⃣ 嘴巴上下張大</span>
+            <span class="bg-amber-50 border border-amber-200 text-amber-950 font-extrabold px-3 py-1.5 rounded-xl text-sm">2️⃣ 舌根往後頂住</span>
+            <span class="bg-amber-50 border border-amber-200 text-amber-950 font-extrabold px-3 py-1.5 rounded-xl text-sm">3️⃣ 送氣噴出「ㄎ～」</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 單拼入門（5題） -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xl sm:text-2xl font-black text-slate-800 flex items-center gap-2">
+            <span class="bg-blue-600 text-white w-8 h-8 rounded-xl inline-flex items-center justify-center text-base">1</span>
+            單拼入門（5題）
+          </h3>
+          <span class="text-sm font-extrabold text-slate-500">先練習張大嘴巴送氣</span>
+        </div>
+        <div id="grid-stage1-a" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- ㄎㄨ及三拼進階（7題） -->
+      <div class="space-y-4 pt-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xl sm:text-2xl font-black text-rose-700 flex items-center gap-2">
+            <span class="bg-rose-600 text-white w-8 h-8 rounded-xl inline-flex items-center justify-center text-base">2</span>
+            「ㄎㄨ」及三拼進階（7題）
+          </h3>
+          <span class="text-sm font-extrabold text-rose-700 bg-rose-50 px-3 py-1 rounded-full border border-rose-200">注意中間「ㄨ」空間要撐開！</span>
+        </div>
+        <div id="grid-stage1-b" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 關卡二：舌尖音「ㄉ」鞏固與結合韻複習 ==================== -->
+    <section id="section-2" class="tab-section hidden space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-sky-200 flex flex-col md:flex-row items-center gap-5">
+        <div class="w-20 h-20 rounded-3xl bg-sky-100 border-2 border-sky-300 flex items-center justify-center text-4xl flex-shrink-0">
+          👅
+        </div>
+        <div class="space-y-2 text-center md:text-left">
+          <div class="inline-flex items-center gap-2 bg-sky-100 text-sky-900 font-black px-3.5 py-1.5 rounded-full text-sm">
+            🎯 易失準韻母與結合韻鞏固
+          </div>
+          <h2 class="text-2xl sm:text-3xl font-black text-slate-800">
+            關卡二：舌尖音「ㄉ」鞏固與結合韻複習
+          </h2>
+          <p class="text-base sm:text-lg text-slate-700 font-bold">
+            口訣：<span class="text-sky-700 font-black">「舌尖輕頂上門牙後面，輕巧彈開！」</span>把每個「ㄉ」的開頭音和後面的韻母都連清楚。
+          </p>
+        </div>
+      </div>
+
+      <!-- 單詞與結合韻（6題） -->
+      <div class="space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xl sm:text-2xl font-black text-slate-800 flex items-center gap-2">
+            <span class="bg-sky-600 text-white w-8 h-8 rounded-xl inline-flex items-center justify-center text-base">1</span>
+            單詞與結合韻鞏固（6題）
+          </h3>
+          <span class="text-sm font-extrabold text-slate-500">重點複習 ㄉㄡ、ㄉㄠ、ㄉㄧㄝ、ㄉㄧㄢ、ㄉㄧㄠ、ㄉㄨㄢ</span>
+        </div>
+        <div id="grid-stage2-words" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+
+      <!-- 「ㄉ」短句類化（4題） -->
+      <div class="space-y-4 pt-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="text-xl sm:text-2xl font-black text-sky-800 flex items-center gap-2">
+            <span class="bg-sky-700 text-white w-8 h-8 rounded-xl inline-flex items-center justify-center text-base">2</span>
+            「ㄉ」短句類化練習（4題）
+          </h3>
+          <span class="text-sm font-extrabold text-sky-700 bg-sky-50 px-3 py-1 rounded-full border border-sky-200">放慢速度，每個字都彈清楚</span>
+        </div>
+        <div id="grid-stage2-sentences" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 關卡三：「ㄈ＋ㄊ」混合句切換挑戰 ==================== -->
+    <section id="section-3" class="tab-section hidden space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-indigo-200 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-2 bg-indigo-100 text-indigo-800 font-black px-3.5 py-1.5 rounded-full text-sm mb-2">
+              🔄 維持期雙音切換與獨立類化
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-800">
+              關卡三：「ㄈ＋ㄊ」混合句切換挑戰（8題）
+            </h2>
+          </div>
+
+          <!-- 隱藏／顯示色彩提示一鍵切換按鈕 -->
+          <button onclick="toggleColorHints()" id="btn-toggle-color" class="btn-press bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-5 py-3.5 rounded-2xl shadow-md flex items-center justify-center gap-2 text-base sm:text-lg">
+            <span id="color-toggle-icon">👁️</span>
+            <span id="color-toggle-text">隱藏色彩提示（測驗獨立念）</span>
+          </button>
+        </div>
+
+        <!-- ㄈ vs ㄊ 動作口訣對比卡片 -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <div class="bg-sky-50 border-2 border-sky-300 rounded-2xl p-4 flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-sky-500 text-white font-black text-3xl flex items-center justify-center flex-shrink-0 shadow">
+              ㄈ
+            </div>
+            <div>
+              <div class="font-black text-sky-950 text-lg">藍色標示：唇齒擦音「ㄈ」</div>
+              <div class="text-sky-800 font-bold text-sm sm:text-base">👄 上齒輕咬下唇吹氣！</div>
+            </div>
+          </div>
+
+          <div class="bg-orange-50 border-2 border-orange-300 rounded-2xl p-4 flex items-center gap-4">
+            <div class="w-14 h-14 rounded-2xl bg-orange-500 text-white font-black text-3xl flex items-center justify-center flex-shrink-0 shadow">
+              ㄊ
+            </div>
+            <div>
+              <div class="font-black text-orange-950 text-lg">橘色標示：舌尖送氣音「ㄊ」</div>
+              <div class="text-orange-800 font-bold text-sm sm:text-base">👅 舌尖頂上齒背送氣！</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 8句生活化混合句 -->
+      <div id="grid-stage3" class="grid grid-cols-1 lg:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== 分頁四：教師紀錄區 ==================== -->
+    <section id="section-4" class="tab-section hidden space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-emerald-200 space-y-6">
+        <!-- 頂部操作列與選填學生代稱欄 -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-slate-200 pb-5">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-black text-slate-800 flex items-center gap-2">
+              <span>📊</span> 教師即時評量統計與紀錄區
+            </h2>
+            <p class="text-slate-600 font-bold text-sm sm:text-base mt-1">
+              系統自動計算已測題目正確率，並排除未施測關卡生成 90～100 字觀察草稿
+            </p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <!-- 選填學生代稱欄位（預設為空） -->
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-300 rounded-2xl px-3.5 py-2">
+              <label for="student-alias-input" class="text-sm font-extrabold text-slate-700 whitespace-nowrap">學生代稱(選填)：</label>
+              <input type="text" id="student-alias-input" placeholder="如：一年級某生" class="w-28 sm:w-32 bg-white border border-slate-200 rounded-xl px-2.5 py-1 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+
+            <button onclick="saveSessionToHistory()" class="btn-press bg-blue-600 hover:bg-blue-700 text-white font-extrabold px-4 py-3 rounded-2xl shadow flex items-center gap-1.5 text-sm sm:text-base">
+              <span>💾</span> 儲存本次成績到歷程
+            </button>
+
+            <button onclick="copyTeacherReport()" class="btn-press bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold px-4 py-3 rounded-2xl shadow flex items-center gap-1.5 text-sm sm:text-base">
+              <span>📋</span> 一鍵複製紀錄草稿
+            </button>
+          </div>
+        </div>
+
+        <!-- 總體統計卡片 -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4" id="summary-cards"></div>
+
+        <!-- 各關卡詳細統計表格 -->
+        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 font-extrabold text-sm sm:text-base border-b border-slate-200">
+                <th class="p-3.5">訓練關卡</th>
+                <th class="p-3.5 text-center">已測 / 總題數</th>
+                <th class="p-3.5 text-center text-amber-700">⭐ 獨立正確</th>
+                <th class="p-3.5 text-center text-sky-700">💡 提示後正確</th>
+                <th class="p-3.5 text-center text-rose-700">🔄 再練一次</th>
+                <th class="p-3.5 text-center text-emerald-700">含提示總達成率</th>
+              </tr>
+            </thead>
+            <tbody id="stats-table-body" class="divide-y divide-slate-200 text-sm sm:text-base font-bold"></tbody>
+          </table>
+        </div>
+
+        <!-- 自動生成 90~100 字行為觀察草稿 -->
+        <div class="bg-emerald-50/80 rounded-2xl p-5 border-2 border-emerald-200 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-lg sm:text-xl font-black text-emerald-950 flex items-center gap-2">
+              <span>✍️</span> 自動生成「行為觀察」紀錄草稿（嚴格 90～100 字）
+            </h3>
+            <span id="draft-char-count" class="bg-emerald-600 text-white text-xs sm:text-sm font-extrabold px-3.5 py-1 rounded-full shadow-sm">
+              目前字數：0 字
+            </span>
+          </div>
+          <textarea id="report-textarea" rows="4" class="w-full p-4 rounded-xl border border-emerald-300 bg-white text-slate-800 font-bold text-base leading-relaxed focus:outline-none focus:ring-2 focus:ring-emerald-500" readonly></textarea>
+          <p class="text-xs sm:text-sm text-emerald-800 font-bold">
+            💡 說明：未施測（已測題數為 0）的關卡會自動排除，不會列入草稿與分母計算。
+          </p>
+        </div>
+
+        <!-- 歷史練習紀錄區（localStorage） -->
+        <div class="space-y-3 pt-2 border-t border-slate-200">
+          <div class="flex items-center justify-between">
+            <h3 class="text-lg sm:text-xl font-black text-slate-800 flex items-center gap-2">
+              <span>🗂️</span> 歷史練習進步紀錄（本機自動保存）
+            </h3>
+            <button onclick="clearHistoryRecords()" class="text-xs sm:text-sm font-extrabold text-slate-500 hover:text-rose-600 underline">
+              清空歷史紀錄
+            </button>
+          </div>
+          <div id="history-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 提示訊息 Toast -->
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 bg-slate-900/95 text-white px-6 py-3.5 rounded-2xl font-extrabold text-base shadow-2xl z-50 transition-all duration-300 opacity-0 pointer-events-none flex items-center gap-2">
+    <span id="toast-icon">✅</span>
+    <span id="toast-msg">訊息提示</span>
+  </div>
+
+  <!-- 自訂一鍵清除確認彈窗（不使用 alert / confirm） -->
+  <div id="clear-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-2 border-slate-200 space-y-5 text-center">
+      <div class="w-16 h-16 rounded-full bg-rose-100 text-rose-600 text-3xl flex items-center justify-center mx-auto">
+        🗑️
+      </div>
+      <h3 class="text-2xl font-black text-slate-800">確定要一鍵清除本次作答嗎？</h3>
+      <p class="text-slate-600 font-bold text-base">
+        清除後，目前的星星數與各題評分標記將會歸零重新開始（已儲存的歷史紀錄會保留）。
+      </p>
+      <div class="flex gap-3 pt-2">
+        <button onclick="closeClearModal()" class="btn-press flex-1 py-3.5 rounded-2xl font-extrabold text-slate-700 bg-slate-100 hover:bg-slate-200 text-base">
+          先不要
+        </button>
+        <button onclick="confirmClearSession()" class="btn-press flex-1 py-3.5 rounded-2xl font-extrabold text-white bg-rose-600 hover:bg-rose-700 text-base shadow-md">
+          確定清除
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== 1. 精準對齊教學目標之題庫資料 ====================
+    const STAGE_DATA = {
+      // 關卡一 A組：單拼入門（5題）
+      stage1A: [
+        { id: 's1a_1', stage: 1, group: 'A', emoji: '☕', word: '咖啡', zhuyin: [['咖', 'ㄎㄚ'], ['啡', 'ㄈㄟ']], target: 'ㄎㄚ', mouthTip: '舌根往後縮、嘴巴上下張大像打哈欠，送氣念「ㄎㄚ」！' },
+        { id: 's1a_2', stage: 1, group: 'A', emoji: '🐸', word: '蝌蚪', zhuyin: [['蝌', 'ㄎㄜ'], ['蚪', 'ㄉㄡˇ']], target: 'ㄎㄜ', mouthTip: '嘴巴自然張開不要扁嘴，舌根發力噴出「ㄎㄜ」！' },
+        { id: 's1a_3', stage: 1, group: 'A', emoji: '😭', word: '哭泣', zhuyin: [['哭', 'ㄎㄨ'], ['泣', 'ㄑㄧˋ']], target: 'ㄎㄨ', mouthTip: '先張大口腔準備空間，再把嘴唇向前圓起來送氣「ㄎㄨ」！' },
+        { id: 's1a_4', stage: 1, group: 'A', emoji: '📖', word: '看書', zhuyin: [['看', 'ㄎㄢˋ'], ['書', 'ㄕㄨ']], target: 'ㄎㄢ', mouthTip: '舌根往後頂住噴氣「ㄎ」，口腔撐開接「ㄢ」音！' },
+        { id: 's1a_5', stage: 1, group: 'A', emoji: '💪', word: '健康', zhuyin: [['健', 'ㄐㄧㄢˋ'], ['康', 'ㄎㄤ']], target: 'ㄎㄤ', mouthTip: '嘴巴上下大開、聲音從喉嚨後方洪亮地送出來「ㄎㄤ」！' }
+      ],
+      // 關卡一 B組：ㄎㄨ及三拼進階（7題）
+      stage1B: [
+        { id: 's1b_1', stage: 1, group: 'B', emoji: '👏', word: '誇獎', zhuyin: [['誇', 'ㄎㄨㄚ'], ['獎', 'ㄐㄧㄤˇ']], target: 'ㄎㄨㄚ', mouthTip: '三拼關鍵：圓唇「ㄨ」之後，嘴巴立刻上下大張「ㄚ」，撐開空間！' },
+        { id: 's1b_2', stage: 1, group: 'B', emoji: '🏃', word: '跨步', zhuyin: [['跨', 'ㄎㄨㄚˋ'], ['步', 'ㄅㄨˋ']], target: 'ㄎㄨㄚˋ', mouthTip: '舌根頂住噴氣，過渡到「ㄨㄚˋ」時下巴往下放低撐開！' },
+        { id: 's1b_3', stage: 1, group: 'B', emoji: '🔍', word: '擴大', zhuyin: [['擴', 'ㄎㄨㄛˋ'], ['大', 'ㄉㄚˋ']], target: 'ㄎㄨㄛˋ', mouthTip: '口腔裡面像含著一顆小湯圓，垂直撐高飽滿念「ㄎㄨㄛˋ」！' },
+        { id: 's1b_4', stage: 1, group: 'B', emoji: '🥢', word: '筷子', zhuyin: [['筷', 'ㄎㄨㄞˋ'], ['子', 'ㄗ˙']], target: 'ㄎㄨㄞˋ', mouthTip: '先圓唇「ㄎㄨ」再張大滑向「ㄞˋ」，嘴型變化要做足！' },
+        { id: 's1b_5', stage: 1, group: 'B', emoji: '🌻', word: '葵花', zhuyin: [['葵', 'ㄎㄨㄟˊ'], ['花', 'ㄏㄨㄚ']], target: 'ㄎㄨㄟˊ', mouthTip: '口腔內部撐高不要壓扁，圓唇平穩滑向微笑「ㄎㄨㄟˊ」！' },
+        { id: 's1b_6', stage: 1, group: 'B', emoji: '🛣️', word: '寬大', zhuyin: [['寬', 'ㄎㄨㄢ'], ['大', 'ㄉㄚˋ']], target: 'ㄎㄨㄢ', mouthTip: '「ㄨ」與「ㄢ」中間要把嘴巴撐開，讓氣流順暢通過！' },
+        { id: 's1b_7', stage: 1, group: 'B', emoji: '🏀', word: '籃框', zhuyin: [['籃', 'ㄌㄢˊ'], ['框', 'ㄎㄨㄤ']], target: 'ㄎㄨㄤ', mouthTip: '下巴往下打開、口腔撐到最大，響亮念出「ㄎㄨㄤ」！' }
+      ],
+      // 關卡二 A組：「ㄉ」單詞與結合韻鞏固（6題）
+      stage2Words: [
+        { id: 's2w_1', stage: 2, group: 'W', emoji: '🫘', word: '豆子', zhuyin: [['豆', 'ㄉㄡˋ'], ['子', 'ㄗ˙']], target: 'ㄉㄡˋ', mouthTip: '舌尖輕頂上門牙後面輕巧彈開，嘴唇順勢收圓「ㄉㄡˋ」！' },
+        { id: 's2w_2', stage: 2, group: 'W', emoji: '🏁', word: '到達', zhuyin: [['到', 'ㄉㄠˋ'], ['達', 'ㄉㄚˊ']], target: 'ㄉㄠˋ', mouthTip: '兩個字都是「ㄉ」！舌尖輕巧彈兩下，嘴巴張大接「ㄠˋ」與「ㄚˊ」！' },
+        { id: 's2w_3', stage: 2, group: 'W', emoji: '🦋', word: '蝴蝶', zhuyin: [['蝴', 'ㄏㄨˊ'], ['蝶', 'ㄉㄧㄝˊ']], target: 'ㄉㄧㄝˊ', mouthTip: '「蝶」是結合韻「ㄉㄧㄝˊ」，舌尖彈開後嘴角向兩旁拉開微笑！' },
+        { id: 's2w_4', stage: 2, group: 'W', emoji: '⚡', word: '閃電', zhuyin: [['閃', 'ㄕㄢˇ'], ['電', 'ㄉㄧㄢˋ']], target: 'ㄉㄧㄢˋ', mouthTip: '舌尖頂住上門牙後面彈開，結合韻「ㄧㄢˋ」連貫念清楚！' },
+        { id: 's2w_5', stage: 2, group: 'W', emoji: '🎣', word: '釣魚', zhuyin: [['釣', 'ㄉㄧㄠˋ'], ['魚', 'ㄩˊ']], target: 'ㄉㄧㄠˋ', mouthTip: '三拼音「ㄉㄧㄠˋ」：舌尖輕彈「ㄉ」，快速滑過「ㄧ」到「ㄠˋ」！' },
+        { id: 's2w_6', stage: 2, group: 'W', emoji: '🩳', word: '短褲', zhuyin: [['短', 'ㄉㄨㄢˇ'], ['褲', 'ㄎㄨˋ']], target: 'ㄉㄨㄢˇ', mouthTip: '三拼音「ㄉㄨㄢˇ」：舌尖彈開接圓唇「ㄨ」再張口「ㄢˇ」！' }
+      ],
+      // 關卡二 B組：「ㄉ」短句類化（4題）
+      stage2Sentences: [
+        {
+          id: 's2s_1', stage: 2, group: 'S', emoji: '👦🫘',
+          plainText: '弟弟愛吃豆子',
+          segments: [
+            { text: '弟', type: 'd', phonetic: 'ㄉㄧˋ' },
+            { text: '弟', type: 'd', phonetic: 'ㄉㄧ˙' },
+            { text: '愛吃', type: 'normal' },
+            { text: '豆', type: 'd', phonetic: 'ㄉㄡˋ' },
+            { text: '子', type: 'normal' }
+          ],
+          mouthTip: '注意「弟弟」和「豆子」的舌尖輕頂上門牙後面彈開動作！'
+        },
+        {
+          id: 's2s_2', stage: 2, group: 'S', emoji: '🦋🌷',
+          plainText: '蝴蝶飛到花園',
+          segments: [
+            { text: '蝴', type: 'normal' },
+            { text: '蝶', type: 'd', phonetic: 'ㄉㄧㄝˊ' },
+            { text: '飛', type: 'normal' },
+            { text: '到', type: 'd', phonetic: 'ㄉㄠˋ' },
+            { text: '花園', type: 'normal' }
+          ],
+          mouthTip: '「蝶(ㄉㄧㄝˊ)」與「到(ㄉㄠˋ)」連續出現，速度放慢把音節念飽滿！'
+        },
+        {
+          id: 's2s_3', stage: 2, group: 'S', emoji: '🚌🚶',
+          plainText: '大家排隊搭車',
+          segments: [
+            { text: '大', type: 'd', phonetic: 'ㄉㄚˋ' },
+            { text: '家排', type: 'normal' },
+            { text: '隊', type: 'd', phonetic: 'ㄉㄨㄟˋ' },
+            { text: '搭', type: 'd', phonetic: 'ㄉㄚ' },
+            { text: '車', type: 'normal' }
+          ],
+          mouthTip: '「大(ㄉㄚˋ)」、「隊(ㄉㄨㄟˋ)」、「搭(ㄉㄚ)」每個舌尖彈開都要到位！'
+        },
+        {
+          id: 's2s_4', stage: 2, group: 'S', emoji: '💡✨',
+          plainText: '電燈打開亮晶晶',
+          segments: [
+            { text: '電', type: 'd', phonetic: 'ㄉㄧㄢˋ' },
+            { text: '燈', type: 'd', phonetic: 'ㄉㄥ' },
+            { text: '打', type: 'd', phonetic: 'ㄉㄚˇ' },
+            { text: '開亮晶晶', type: 'normal' }
+          ],
+          mouthTip: '句首連續三個「ㄉ」：「電燈打」，舌尖輕巧有節奏地彈三下！'
+        }
+      ],
+      // 關卡三：「ㄈ＋ㄊ」混合句切換挑戰（8題）
+      stage3: [
+        {
+          id: 's3_1', stage: 3, emoji: '✈️🏙️',
+          plainText: '爸爸飛到台北去',
+          segments: [
+            { text: '爸爸', type: 'normal' },
+            { text: '飛', type: 'f', phonetic: 'ㄈㄟ' },
+            { text: '到', type: 'normal' },
+            { text: '台', type: 't', phonetic: 'ㄊㄞˊ' },
+            { text: '北去', type: 'normal' }
+          ],
+          mouthTip: '藍色「飛」上齒輕咬下唇吹氣；橘色「台」舌尖頂上齒背送氣！'
+        },
+        {
+          id: 's3_2', stage: 3, emoji: '🏠⚽',
+          plainText: '弟弟在房間踢球',
+          segments: [
+            { text: '弟弟在', type: 'normal' },
+            { text: '房', type: 'f', phonetic: 'ㄈㄤˊ' },
+            { text: '間', type: 'normal' },
+            { text: '踢', type: 't', phonetic: 'ㄊㄧ' },
+            { text: '球', type: 'normal' }
+          ],
+          mouthTip: '「房(咬唇吹氣)」接「踢(舌尖彈開送氣)」，嘴巴動作切換要清楚！'
+        },
+        {
+          id: 's3_3', stage: 3, emoji: '🌬️💇',
+          plainText: '風吹得頭髮亂飛',
+          segments: [
+            { text: '風', type: 'f', phonetic: 'ㄈㄥ' },
+            { text: '吹得', type: 'normal' },
+            { text: '頭', type: 't', phonetic: 'ㄊㄡˊ' },
+            { text: '髮', type: 'f', phonetic: 'ㄈㄚˇ' },
+            { text: '亂', type: 'normal' },
+            { text: '飛', type: 'f', phonetic: 'ㄈㄟ' }
+          ],
+          mouthTip: '連續切換：「風(咬唇) → 頭(舌尖) → 髮(咬唇) → 飛(咬唇)」！'
+        },
+        {
+          id: 's3_4', stage: 3, emoji: '🐰🍮',
+          plainText: '兔子喜歡吃豆腐',
+          segments: [
+            { text: '兔', type: 't', phonetic: 'ㄊㄨˋ' },
+            { text: '子喜歡吃豆', type: 'normal' },
+            { text: '腐', type: 'f', phonetic: 'ㄈㄨˇ' }
+          ],
+          mouthTip: '句首「兔(舌尖送氣)」先彈開，句尾「腐(上齒咬下唇)」不要漏掉！'
+        },
+        {
+          id: 's3_5', stage: 3, emoji: '☀️🪁',
+          plainText: '太陽出來放風箏',
+          segments: [
+            { text: '太', type: 't', phonetic: 'ㄊㄞˋ' },
+            { text: '陽出來', type: 'normal' },
+            { text: '放', type: 'f', phonetic: 'ㄈㄤˋ' },
+            { text: '風', type: 'f', phonetic: 'ㄈㄥ' },
+            { text: '箏', type: 'normal' }
+          ],
+          mouthTip: '「太(舌尖)」彈開後，接「放風(連續兩次上齒輕咬下唇吹氣)」！'
+        },
+        {
+          id: 's3_6', stage: 3, emoji: '🦋🌸',
+          plainText: '蝴蝶停在粉紅花',
+          segments: [
+            { text: '蝴蝶', type: 'normal' },
+            { text: '停', type: 't', phonetic: 'ㄊㄧㄥˊ' },
+            { text: '在', type: 'normal' },
+            { text: '粉', type: 'f', phonetic: 'ㄈㄣˇ' },
+            { text: '紅花', type: 'normal' }
+          ],
+          mouthTip: '「停(舌尖送氣)」切換到「粉(上齒輕咬下唇)」，放慢速度最準確！'
+        },
+        {
+          id: 's3_7', stage: 3, emoji: '👵🥣',
+          plainText: '外婆端出甜湯圓',
+          segments: [
+            { text: '外婆端出', type: 'normal' },
+            { text: '甜', type: 't', phonetic: 'ㄊㄧㄢˊ' },
+            { text: '湯', type: 't', phonetic: 'ㄊㄤ' },
+            { text: '圓', type: 'normal' }
+          ],
+          mouthTip: '連續兩個舌尖送氣音：「甜(ㄊㄧㄢˊ) ＋ 湯(ㄊㄤ)」，舌尖頂上齒背送氣！'
+        },
+        {
+          id: 's3_8', stage: 3, emoji: '✈️🌤️',
+          plainText: '飛機飛過大藍天',
+          segments: [
+            { text: '飛', type: 'f', phonetic: 'ㄈㄟ' },
+            { text: '機', type: 'normal' },
+            { text: '飛', type: 'f', phonetic: 'ㄈㄟ' },
+            { text: '過大藍', type: 'normal' },
+            { text: '天', type: 't', phonetic: 'ㄊㄧㄢ' }
+          ],
+          mouthTip: '前面兩個「飛(咬唇吹氣)」，最後一個字「天(舌尖送氣)」收尾清楚！'
+        }
+      ]
+    };
+
+    const STORAGE_KEY_SESSION = 'articulation_adventure_session_v2';
+    const STORAGE_KEY_HISTORY = 'articulation_adventure_history_v2';
+
+    // ==================== 2. 狀態管理與音效／語音系統 ====================
+    let progressState = {}; // { [itemId]: 'independent' | 'prompted' | 'retry' }
+    let showColorHints = true;
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function loadSavedSession() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_SESSION);
+        if (raw) {
+          progressState = JSON.parse(raw) || {};
+        }
+      } catch (e) {
+        console.warn('讀取本機作答紀錄失敗:', e);
+      }
+    }
+
+    function saveSessionToLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY_SESSION, JSON.stringify(progressState));
+      } catch (e) {
+        console.warn('儲存本機作答紀錄失敗:', e);
+      }
+    }
+
+    function toggleSoundEffect() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-icon').textContent = soundEnabled ? '🔔' : '🔕';
+      document.getElementById('sound-label').textContent = soundEnabled ? '音效開' : '音效關';
+      showToast(soundEnabled ? '已開啟答對獎勵音效' : '已靜音獎勵音效', soundEnabled ? '🔔' : '🔕');
+    }
+
+    // Web Audio API 柔和合成音效（無外部音檔 URL）
+    function playToneSound(type) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+
+        if (type === 'star') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);      // C5
+          osc.frequency.setValueAtTime(659.25, now + 0.09); // E5
+          osc.frequency.setValueAtTime(783.99, now + 0.18); // G5
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.42);
+          osc.start(now);
+          osc.stop(now + 0.42);
+        } else if (type === 'hint') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(554.37, now + 0.11);
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        } else {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(392.00, now);
+          osc.frequency.setValueAtTime(349.23, now + 0.12);
+          gain.gain.setValueAtTime(0.13, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.3);
+        }
+      } catch (e) {
+        console.warn('音效播放略過:', e);
+      }
+    }
+
+    // 雙語速 zh-TW 國語語音示範（1.0x 正常 / 0.7x 慢速）
+    function speakText(text, rate = 1.0) {
+      try {
+        if (!('speechSynthesis' in window)) {
+          showToast('此瀏覽器不支援語音朗讀功能', '⚠️');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'zh-TW';
+        utterance.rate = rate;
+        utterance.pitch = 1.05;
+
+        const voices = window.speechSynthesis.getVoices();
+        const twVoice = voices.find(v => v.lang.includes('zh-TW') || v.lang.includes('zh_TW'))
+                     || voices.find(v => v.lang.includes('zh'));
+        if (twVoice) {
+          utterance.voice = twVoice;
+        }
+
+        window.speechSynthesis.speak(utterance);
+        const speedLabel = rate < 0.9 ? '🐢 慢速示範' : '🔊 正常語速';
+        showToast(`${speedLabel}：「${text}」`, rate < 0.9 ? '🐢' : '🔊');
+      } catch (err) {
+        console.error('語音朗讀失敗:', err);
+      }
+    }
+
+    function testVoiceSystem() {
+      playToneSound('star');
+      speakText('準備好了嗎？我們一起大聲念清楚！', 1.0);
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+    }
+
+    // 互動式「口腔撐開視覺提示儀」觸發動畫與語音引導
+    let mouthTimer = null;
+    function triggerMouthGuide() {
+      const mouthEl = document.getElementById('mouth-visual-circle');
+      const btnText = document.getElementById('mouth-guide-text');
+      mouthEl.classList.remove('animate-mouth');
+      void mouthEl.offsetWidth; // 強制重啟動畫
+      mouthEl.classList.add('animate-mouth-active');
+      btnText.textContent = '嘴巴張大：啊～～（保持3秒）';
+
+      speakText('嘴巴上下張大，啊', 0.75);
+
+      clearTimeout(mouthTimer);
+      mouthTimer = setTimeout(() => {
+        mouthEl.classList.remove('animate-mouth-active');
+        mouthEl.classList.add('animate-mouth');
+        btnText.textContent = '點我帶念：張大嘴「啊～」';
+      }, 3000);
+    }
+
+    // ==================== 3. 注音排版與卡片渲染 ====================
+    function renderBopomofoWord(zhuyinPairs) {
+      return zhuyinPairs.map(([char, phonetic]) => {
+        const toneMatch = phonetic.match(/[ˊˇˋ˙]/);
+        const tone = toneMatch ? toneMatch[0] : '';
+        const symbols = phonetic.replace(/[ˊˇˋ˙]/g, '');
+
+        if (tone === '˙') {
+          return `
+            <span class="bopomofo-box mx-0.5">
+              <span class="text-3xl sm:text-4xl font-black text-slate-800">${char}</span>
+              <span class="bopomofo-phonetic">
+                <span class="bopomofo-tone-top">˙</span>
+                <span>${symbols.split('').join('<br>')}</span>
+              </span>
+            </span>
+          `;
+        }
+        return `
+          <span class="bopomofo-box mx-0.5">
+            <span class="text-3xl sm:text-4xl font-black text-slate-800">${char}</span>
+            <span class="bopomofo-phonetic">
+              <span>${symbols.split('').join('<br>')}</span>
+              ${tone ? `<span class="bopomofo-tone">${tone}</span>` : ''}
+            </span>
+          </span>
+        `;
+      }).join('');
+    }
+
+    function renderRatingButtons(itemId) {
+      const current = progressState[itemId];
+      return `
+        <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100">
+          <button onclick="rateItem('${itemId}', 'independent')"
+            class="btn-press py-3 px-2 rounded-xl font-extrabold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 border-2
+            ${current === 'independent'
+              ? 'bg-amber-400 border-amber-500 text-slate-950 shadow-md scale-[1.02]'
+              : 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-900'}">
+            <span>⭐</span><span>獨立正確</span>
+          </button>
+
+          <button onclick="rateItem('${itemId}', 'prompted')"
+            class="btn-press py-3 px-2 rounded-xl font-extrabold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 border-2
+            ${current === 'prompted'
+              ? 'bg-sky-500 border-sky-600 text-white shadow-md scale-[1.02]'
+              : 'bg-sky-50 hover:bg-sky-100 border-sky-200 text-sky-900'}">
+            <span>💡</span><span>提示後正確</span>
+          </button>
+
+          <button onclick="rateItem('${itemId}', 'retry')"
+            class="btn-press py-3 px-2 rounded-xl font-extrabold text-xs sm:text-sm flex flex-col sm:flex-row items-center justify-center gap-1 border-2
+            ${current === 'retry'
+              ? 'bg-rose-500 border-rose-600 text-white shadow-md scale-[1.02]'
+              : 'bg-rose-50 hover:bg-rose-100 border-rose-200 text-rose-900'}">
+            <span>🔄</span><span>再練一次</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function getCardBorderClass(itemId) {
+      const status = progressState[itemId];
+      if (status === 'independent') return 'border-amber-400 bg-amber-50/30 ring-2 ring-amber-200';
+      if (status === 'prompted') return 'border-sky-400 bg-sky-50/30 ring-2 ring-sky-200';
+      if (status === 'retry') return 'border-rose-400 bg-rose-50/30 ring-2 ring-rose-200';
+      return 'border-slate-200 bg-white';
+    }
+
+    function getStatusBadge(itemId) {
+      const status = progressState[itemId];
+      if (status === 'independent') return '<span class="bg-amber-400 text-slate-950 text-xs font-black px-2.5 py-1 rounded-full">⭐ 獨立過關</span>';
+      if (status === 'prompted') return '<span class="bg-sky-500 text-white text-xs font-black px-2.5 py-1 rounded-full">💡 提示過關</span>';
+      if (status === 'retry') return '<span class="bg-rose-500 text-white text-xs font-black px-2.5 py-1 rounded-full">🔄 繼續加油</span>';
+      return '<span class="bg-slate-100 text-slate-500 text-xs font-bold px-2.5 py-1 rounded-full">待評分</span>';
+    }
+
+    function createWordCardHTML(item, badgeColorClass = 'bg-rose-100 text-rose-800 border-rose-300') {
+      return `
+        <div class="rounded-3xl p-5 shadow-sm border-2 transition-all flex flex-col justify-between space-y-4 ${getCardBorderClass(item.id)}">
+          <div>
+            <!-- 頂部目標聲母高亮框與狀態 -->
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="${badgeColorClass} border font-black px-3 py-1 rounded-xl text-sm">
+                目標音：${item.target}
+              </span>
+              ${getStatusBadge(item.id)}
+            </div>
+
+            <!-- 國字、超大注音與雙語速按鈕 -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-100 space-y-3">
+              <div class="flex items-center justify-center gap-3">
+                <span class="text-4xl sm:text-5xl">${item.emoji}</span>
+                <div>
+                  ${renderBopomofoWord(item.zhuyin)}
+                </div>
+              </div>
+
+              <!-- 雙語速發音示範按鈕 -->
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="speakText('${item.word}', 1.0)" class="btn-press bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-2.5 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5 text-sm">
+                  <span>🔊</span>
+                  <span>正常語速</span>
+                </button>
+                <button onclick="speakText('${item.word}', 0.7)" class="btn-press bg-teal-600 hover:bg-teal-700 text-white font-extrabold py-2.5 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5 text-sm">
+                  <span>🐢</span>
+                  <span>慢速示範</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 口腔動作提示口訣 -->
+            <div class="mt-3 bg-amber-50/90 border border-amber-200 rounded-2xl p-3 text-sm text-amber-950 font-bold flex items-start gap-2">
+              <span class="text-lg leading-none">👄</span>
+              <span>${item.mouthTip}</span>
+            </div>
+          </div>
+
+          ${renderRatingButtons(item.id)}
+        </div>
+      `;
+    }
+
+    function createSentenceCardHTML(item, idx, useColorToggle = false) {
+      const sentenceHTML = item.segments.map(seg => {
+        if (seg.type === 'f') {
+          return (!useColorToggle || showColorHints)
+            ? `<span class="inline-flex flex-col items-center mx-0.5 px-1.5 py-0.5 rounded-xl bg-sky-100 text-sky-700 border-b-4 border-sky-500 font-black">
+                 <span class="text-xs font-extrabold text-sky-600 leading-none mb-0.5">${seg.phonetic}</span>
+                 <span>${seg.text}</span>
+               </span>`
+            : `<span class="font-black text-slate-800 self-end pb-1">${seg.text}</span>`;
+        }
+        if (seg.type === 't') {
+          return (!useColorToggle || showColorHints)
+            ? `<span class="inline-flex flex-col items-center mx-0.5 px-1.5 py-0.5 rounded-xl bg-orange-100 text-orange-700 border-b-4 border-orange-500 font-black">
+                 <span class="text-xs font-extrabold text-orange-600 leading-none mb-0.5">${seg.phonetic}</span>
+                 <span>${seg.text}</span>
+               </span>`
+            : `<span class="font-black text-slate-800 self-end pb-1">${seg.text}</span>`;
+        }
+        if (seg.type === 'd') {
+          return `<span class="inline-flex flex-col items-center mx-0.5 px-1.5 py-0.5 rounded-xl bg-sky-100 text-sky-800 border-b-4 border-sky-500 font-black">
+                    <span class="text-xs font-extrabold text-sky-600 leading-none mb-0.5">${seg.phonetic}</span>
+                    <span>${seg.text}</span>
+                  </span>`;
+        }
+        return `<span class="font-bold text-slate-800 self-end pb-1">${seg.text}</span>`;
+      }).join('');
+
+      return `
+        <div class="rounded-3xl p-5 shadow-sm border-2 transition-all flex flex-col justify-between space-y-4 ${getCardBorderClass(item.id)}">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3">
+              <span class="bg-indigo-600 text-white font-black px-3 py-1 rounded-xl text-sm">
+                第 ${idx + 1} 句 ${item.emoji}
+              </span>
+              ${getStatusBadge(item.id)}
+            </div>
+
+            <!-- 句子顯示區與雙語速按鈕 -->
+            <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+              <div class="text-2xl sm:text-3xl leading-relaxed flex flex-wrap items-end justify-center sm:justify-start">
+                ${sentenceHTML}
+              </div>
+
+              <div class="grid grid-cols-2 gap-2 pt-1">
+                <button onclick="speakText('${item.plainText}', 1.0)" class="btn-press bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold py-2.5 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5 text-sm">
+                  <span>🔊</span>
+                  <span>正常語速</span>
+                </button>
+                <button onclick="speakText('${item.plainText}', 0.7)" class="btn-press bg-teal-600 hover:bg-teal-700 text-white font-extrabold py-2.5 px-3 rounded-xl shadow-sm flex items-center justify-center gap-1.5 text-sm">
+                  <span>🐢</span>
+                  <span>慢速示範</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- 口腔動作提示 -->
+            <div class="mt-3 bg-indigo-50/80 border border-indigo-200 rounded-2xl p-3 text-sm text-indigo-950 font-bold flex items-start gap-2">
+              <span class="text-lg leading-none">👄</span>
+              <span>${item.mouthTip}</span>
+            </div>
+          </div>
+
+          ${renderRatingButtons(item.id)}
+        </div>
+      `;
+    }
+
+    // ==================== 4. 互動邏輯與畫面刷新 ====================
+    function renderAllGrids() {
+      document.getElementById('grid-stage1-a').innerHTML = STAGE_DATA.stage1A
+        .map(item => createWordCardHTML(item, 'bg-orange-100 text-orange-800 border-orange-300')).join('');
+
+      document.getElementById('grid-stage1-b').innerHTML = STAGE_DATA.stage1B
+        .map(item => createWordCardHTML(item, 'bg-rose-100 text-rose-800 border-rose-300')).join('');
+
+      document.getElementById('grid-stage2-words').innerHTML = STAGE_DATA.stage2Words
+        .map(item => createWordCardHTML(item, 'bg-sky-100 text-sky-800 border-sky-300')).join('');
+
+      document.getElementById('grid-stage2-sentences').innerHTML = STAGE_DATA.stage2Sentences
+        .map((item, i) => createSentenceCardHTML(item, i, false)).join('');
+
+      document.getElementById('grid-stage3').innerHTML = STAGE_DATA.stage3
+        .map((item, i) => createSentenceCardHTML(item, i, true)).join('');
+
+      updateStatsAndReport();
+    }
+
+    function rateItem(itemId, status) {
+      progressState[itemId] = status;
+      saveSessionToLocal();
+
+      if (status === 'independent') {
+        playToneSound('star');
+        showToast('太棒了！獲得一顆獨立過關星星 ⭐', '⭐');
+      } else if (status === 'prompted') {
+        playToneSound('hint');
+        showToast('經提示後成功念對囉！💡', '💡');
+      } else {
+        playToneSound('retry');
+        showToast('沒關係，跟著口訣再練一次！🔄', '🔄');
+      }
+      renderAllGrids();
+    }
+
+    function toggleColorHints() {
+      showColorHints = !showColorHints;
+      const btnText = document.getElementById('color-toggle-text');
+      const btnIcon = document.getElementById('color-toggle-icon');
+      const btn = document.getElementById('btn-toggle-color');
+      if (showColorHints) {
+        btnText.textContent = '隱藏色彩提示（測驗獨立念）';
+        btnIcon.textContent = '👁️';
+        btn.className = 'btn-press bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-5 py-3.5 rounded-2xl shadow-md flex items-center justify-center gap-2 text-base sm:text-lg';
+      } else {
+        btnText.textContent = '顯示色彩提示（開啟藍橘提示）';
+        btnIcon.textContent = '🙈';
+        btn.className = 'btn-press bg-slate-700 hover:bg-slate-800 text-white font-extrabold px-5 py-3.5 rounded-2xl shadow-md flex items-center justify-center gap-2 text-base sm:text-lg';
+      }
+      renderAllGrids();
+    }
+
+    function switchTab(tabNum) {
+      document.querySelectorAll('.tab-section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`section-${tabNum}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+        const currentNum = idx + 1;
+        if (currentNum === tabNum) {
+          btn.className = currentNum === 4
+            ? 'tab-btn btn-press flex-shrink-0 px-4 py-3 rounded-2xl font-extrabold text-sm sm:text-base flex items-center gap-2 bg-emerald-600 text-white shadow-md'
+            : 'tab-btn btn-press flex-shrink-0 px-4 py-3 rounded-2xl font-extrabold text-sm sm:text-base flex items-center gap-2 bg-blue-600 text-white shadow-md';
+        } else {
+          btn.className = currentNum === 4
+            ? 'tab-btn btn-press flex-shrink-0 px-4 py-3 rounded-2xl font-extrabold text-sm sm:text-base flex items-center gap-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200'
+            : 'tab-btn btn-press flex-shrink-0 px-4 py-3 rounded-2xl font-extrabold text-sm sm:text-base flex items-center gap-2 bg-slate-100 hover:bg-slate-200 text-slate-700';
+        }
+      });
+
+      if (tabNum === 4) {
+        updateStatsAndReport();
+        renderHistoryList();
+      }
+    }
+
+    // ==================== 5. 統計計算與 90～100 字草稿演算法 ====================
+    function calcGroupStats(items) {
+      const total = items.length;
+      let independent = 0;
+      let prompted = 0;
+      let retry = 0;
+
+      items.forEach(item => {
+        const st = progressState[item.id];
+        if (st === 'independent') independent++;
+        else if (st === 'prompted') prompted++;
+        else if (st === 'retry') retry++;
+      });
+
+      const attempted = independent + prompted + retry;
+      // 以「已施測題數」為分母計算正確率，避免未測題目拉低比例
+      const indPct = attempted > 0 ? Math.round((independent / attempted) * 100) : 0;
+      const promptPct = attempted > 0 ? Math.round((prompted / attempted) * 100) : 0;
+      const totalPassPct = attempted > 0 ? Math.round(((independent + prompted) / attempted) * 100) : 0;
+
+      return { total, attempted, independent, prompted, retry, indPct, promptPct, totalPassPct };
+    }
+
+    function updateStatsAndReport() {
+      const allStage1 = [...STAGE_DATA.stage1A, ...STAGE_DATA.stage1B];
+      const allStage2 = [...STAGE_DATA.stage2Words, ...STAGE_DATA.stage2Sentences];
+      const allStage3 = STAGE_DATA.stage3;
+      const allItems = [...allStage1, ...allStage2, ...allStage3];
+
+      const s1 = calcGroupStats(allStage1);
+      const s2 = calcGroupStats(allStage2);
+      const s3 = calcGroupStats(allStage3);
+      const totalStats = calcGroupStats(allItems);
+
+      // 更新頂部星星數與總進度條
+      const starScore = totalStats.independent + Math.floor(totalStats.prompted * 0.5);
+      document.getElementById('total-stars').textContent = starScore;
+      document.getElementById('progress-text').textContent = `${totalStats.attempted} / ${totalStats.total} 題`;
+      const progressPct = Math.round((totalStats.attempted / totalStats.total) * 100);
+      document.getElementById('progress-bar').style.width = `${progressPct}%`;
+
+      // 更新總體統計卡片
+      document.getElementById('summary-cards').innerHTML = `
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+          <div class="text-xs sm:text-sm font-bold text-slate-500">已評量進度</div>
+          <div class="text-2xl sm:text-3xl font-black text-slate-800 mt-1">${totalStats.attempted} <span class="text-base font-bold text-slate-400">/ ${totalStats.total} 題</span></div>
+        </div>
+        <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200">
+          <div class="text-xs sm:text-sm font-bold text-amber-800">⭐ 已測獨立正確率</div>
+          <div class="text-2xl sm:text-3xl font-black text-amber-600 mt-1">${totalStats.indPct}% <span class="text-sm font-bold">(${totalStats.independent}題)</span></div>
+        </div>
+        <div class="bg-sky-50 rounded-2xl p-4 border border-sky-200">
+          <div class="text-xs sm:text-sm font-bold text-sky-800">💡 已測提示正確率</div>
+          <div class="text-2xl sm:text-3xl font-black text-sky-600 mt-1">${totalStats.promptPct}% <span class="text-sm font-bold">(${totalStats.prompted}題)</span></div>
+        </div>
+        <div class="bg-emerald-50 rounded-2xl p-4 border border-emerald-200">
+          <div class="text-xs sm:text-sm font-bold text-emerald-800">🎯 含提示總達成率</div>
+          <div class="text-2xl sm:text-3xl font-black text-emerald-600 mt-1">${totalStats.totalPassPct}%</div>
+        </div>
+      `;
+
+      // 更新關卡明細表
+      const rows = [
+        { name: '關卡一：舌根音「ㄎ、ㄎㄨ」大嘴巴挑戰', st: s1 },
+        { name: '關卡二：舌尖音「ㄉ」鞏固與結合韻複習', st: s2 },
+        { name: '關卡三：「ㄈ＋ㄊ」混合句切換挑戰', st: s3 }
+      ];
+
+      document.getElementById('stats-table-body').innerHTML = rows.map(r => `
+        <tr class="hover:bg-slate-50">
+          <td class="p-3.5 text-slate-800">${r.name}</td>
+          <td class="p-3.5 text-center">${r.st.attempted} / ${r.st.total}</td>
+          <td class="p-3.5 text-center text-amber-700">${r.st.independent} 題 (${r.st.indPct}%)</td>
+          <td class="p-3.5 text-center text-sky-700">${r.st.prompted} 題 (${r.st.promptPct}%)</td>
+          <td class="p-3.5 text-center text-rose-600">${r.st.retry} 題</td>
+          <td class="p-3.5 text-center text-emerald-700 font-black">${r.st.attempted > 0 ? r.st.totalPassPct + '%' : '未施測'}</td>
+        </tr>
+      `).join('');
+
+      // 自動排除未測關卡，生成精準 90～100 字行為觀察草稿
+      const draft = buildStrict90To100Draft(s1, s2, s3);
+      const textarea = document.getElementById('report-textarea');
+      textarea.value = draft;
+      document.getElementById('draft-char-count').textContent = `目前字數：${draft.length} 字`;
+    }
+
+    // 智慧字數控制演算法：自動排除 attempted === 0 的未測關卡，並確保字數落在 90~100 字
+    function buildStrict90To100Draft(s1, s2, s3) {
+      const activeSegments = [];
+
+      if (s1.attempted > 0) {
+        activeSegments.push(`舌根音「ㄎ、ㄎㄨ」挑戰（${s1.attempted}題）獨立正確率${s1.indPct}%、提示後達${s1.totalPassPct}%，經提醒口腔上下撐開後三拼音質明顯改善`);
+      }
+      if (s2.attempted > 0) {
+        activeSegments.push(`舌尖音「ㄉ」結合韻與短句鞏固（${s2.attempted}題）獨立正確率${s2.indPct}%、提示後達${s2.totalPassPct}%，舌尖彈開穩定度佳`);
+      }
+      if (s3.attempted > 0) {
+        activeSegments.push(`「ㄈ＋ㄊ」混合句切換（${s3.attempted}題）獨立正確率${s3.indPct}%、提示後達${s3.totalPassPct}%，雙音轉換流暢度提升`);
+      }
+
+      if (activeSegments.length === 0) {
+        return '本日運用互動構音闖關網頁進行練習。目前尚未點選各題評分紀錄，請教師於各關卡點選「獨立正確」、「提示後正確」或「再練一次」按鈕，系統將自動排除未測關卡並即時生成九十至一百字行為觀察紀錄草稿。';
+      }
+
+      let draft = `進行互動構音闖關練習。${activeSegments.join('；')}。後續持續強化口腔空間開合與自然語流類化表現。`;
+
+      // 動態微調字數，確保精準落在 90～100 個字之間
+      const fillers = [
+        '課堂上學生配合視覺與語音提示專注投入，',
+        '整體發音清晰度與自我修正意識均有所提升，',
+        '返家後請配合雙語速示範持續複習鞏固，'
+      ];
+
+      let fillerIdx = 0;
+      while (draft.length < 90 && fillerIdx < fillers.length) {
+        draft = draft.replace('進行互動構音闖關練習。', `進行互動構音闖關練習。${fillers[fillerIdx]}`);
+        fillerIdx++;
+      }
+
+      // 若三關全測導致超過 100 字，切換為精煉三關整合模板（精準 94～98 字）
+      if (draft.length > 100) {
+        draft = `進行互動構音練習。「ㄎ、ㄎㄨ」大嘴巴挑戰獨立${s1.indPct}%、提示達${s1.totalPassPct}%；「ㄉ」結合韻與短句鞏固獨立${s2.indPct}%、提示達${s2.totalPassPct}%；「ㄈ＋ㄊ」混合句獨立${s3.indPct}%、提示達${s3.totalPassPct}%。經提醒口腔上下撐開後音質改善，續加強類化。`;
+      }
+
+      // 若仍微幅超出 100 字，修剪尾句贅字
+      if (draft.length > 100) {
+        draft = draft.replace('大嘴巴挑戰', '挑戰').replace('結合韻與短句鞏固', '鞏固');
+      }
+
+      return draft;
+    }
+
+    function copyTeacherReport() {
+      const alias = document.getElementById('student-alias-input').value.trim();
+      const headerTitle = alias ? `【${alias}｜華語構音闖關評量紀錄】` : '【華語構音闖關評量紀錄】';
+
+      const s1 = calcGroupStats([...STAGE_DATA.stage1A, ...STAGE_DATA.stage1B]);
+      const s2 = calcGroupStats([...STAGE_DATA.stage2Words, ...STAGE_DATA.stage2Sentences]);
+      const s3 = calcGroupStats(STAGE_DATA.stage3);
+      const draft = document.getElementById('report-textarea').value;
+
+      const lines = [headerTitle];
+      if (s1.attempted > 0) {
+        lines.push(`1. 舌根音「ㄎ、ㄎㄨ」挑戰（已測${s1.attempted}/${s1.total}題）：獨立 ${s1.independent}題(${s1.indPct}%)、提示 ${s1.prompted}題(${s1.promptPct}%)、總達成率 ${s1.totalPassPct}%`);
+      }
+      if (s2.attempted > 0) {
+        lines.push(`2. 舌尖音「ㄉ」鞏固（已測${s2.attempted}/${s2.total}題）：獨立 ${s2.independent}題(${s2.indPct}%)、提示 ${s2.prompted}題(${s2.promptPct}%)、總達成率 ${s2.totalPassPct}%`);
+      }
+      if (s3.attempted > 0) {
+        lines.push(`3. 「ㄈ＋ㄊ」混合句切換（已測${s3.attempted}/${s3.total}題）：獨立 ${s3.independent}題(${s3.indPct}%)、提示 ${s3.prompted}題(${s3.promptPct}%)、總達成率 ${s3.totalPassPct}%`);
+      }
+      lines.push(`【行為觀察草稿（${draft.length}字）】`);
+      lines.push(draft);
+
+      const fullText = lines.join('\n');
+      const tempInput = document.createElement('textarea');
+      tempInput.value = fullText;
+      document.body.appendChild(tempInput);
+      tempInput.select();
+      try {
+        document.execCommand('copy');
+        showToast(`已複製評量數據與 ${draft.length} 字觀察草稿！`, '📋');
+      } catch (err) {
+        showToast('複製失敗，請手動選取文字框複製', '⚠️');
+      }
+      document.body.removeChild(tempInput);
+    }
+
+    // ==================== 6. localStorage 歷史進步紀錄管理 ====================
+    function saveSessionToHistory() {
+      const s1 = calcGroupStats([...STAGE_DATA.stage1A, ...STAGE_DATA.stage1B]);
+      const s2 = calcGroupStats([...STAGE_DATA.stage2Words, ...STAGE_DATA.stage2Sentences]);
+      const s3 = calcGroupStats(STAGE_DATA.stage3);
+      const totalAttempted = s1.attempted + s2.attempted + s3.attempted;
+
+      if (totalAttempted === 0) {
+        showToast('目前尚未評量任何題目，無法儲存紀錄喔！', '⚠️');
+        return;
+      }
+
+      const alias = document.getElementById('student-alias-input').value.trim();
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      const record = {
+        id: Date.now(),
+        date: dateStr,
+        alias: alias || '未填代稱',
+        draft: document.getElementById('report-textarea').value,
+        summary: [
+          s1.attempted > 0 ? `ㄎㄎㄨ:${s1.indPct}%(含提示${s1.totalPassPct}%)` : null,
+          s2.attempted > 0 ? `ㄉ鞏固:${s2.indPct}%(含提示${s2.totalPassPct}%)` : null,
+          s3.attempted > 0 ? `ㄈㄊ句:${s3.indPct}%(含提示${s3.totalPassPct}%)` : null
+        ].filter(Boolean).join(' ｜ ')
+      };
+
+      try {
+        const existing = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+        existing.unshift(record);
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(existing.slice(0, 30)));
+        renderHistoryList();
+        showToast('已將本次評量成績存入本機進步歷程！', '💾');
+      } catch (e) {
+        showToast('儲存歷程失敗，請確認瀏覽器儲存空間', '⚠️');
+      }
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('history-list');
+      try {
+        const list = JSON.parse(localStorage.getItem(STORAGE_KEY_HISTORY) || '[]');
+        if (list.length === 0) {
+          container.innerHTML = '<div class="text-sm font-bold text-slate-400 bg-slate-50 rounded-2xl p-4 text-center border border-slate-200">尚無已儲存的歷史練習紀錄</div>';
+          return;
+        }
+        container.innerHTML = list.map(item => `
+          <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm font-extrabold text-slate-600">
+              <span>📅 ${item.date} ｜ 對象：${item.alias}</span>
+              <span class="text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-lg">${item.summary}</span>
+            </div>
+            <p class="text-sm font-bold text-slate-800 leading-relaxed">${item.draft}</p>
+          </div>
+        `).join('');
+      } catch (e) {
+        container.innerHTML = '';
+      }
+    }
+
+    function clearHistoryRecords() {
+      localStorage.removeItem(STORAGE_KEY_HISTORY);
+      renderHistoryList();
+      showToast('已清空本機歷史進步紀錄', '🗑️');
+    }
+
+    // ==================== 7. 彈窗與提示控制 ====================
+    let toastTimer = null;
+    function showToast(msg, icon = '✅') {
+      const toast = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function openClearModal() {
+      const modal = document.getElementById('clear-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeClearModal() {
+      const modal = document.getElementById('clear-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function confirmClearSession() {
+      progressState = {};
+      saveSessionToLocal();
+      closeClearModal();
+      renderAllGrids();
+      showToast('已一鍵清除本次作答進度，重新開始吧！', '🗑️');
+    }
+
+    // 頁面載入後初始化
+    window.onload = function () {
+      loadSavedSession();
+      renderAllGrids();
+      renderHistoryList();
+    };
+  </script>
+</body>
+</html>

@@ -1,0 +1,1466 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<script id="tts-audio-shim" data-autoclick="1">
+/* 音效與中文唸讀穩定化：首次點擊才解鎖、Web Audio 合成音效、zh-TW 語音、唸新句前先 cancel() */
+(function () {
+  if (window.__ttsAudioShim) return;
+  window.__ttsAudioShim = true;
+  var autoClick = (document.currentScript && document.currentScript.getAttribute('data-autoclick')) === '1';
+  var unlocked = false, warmed = false, ctxs = [], pending = null, zhVoice = null;
+  var synth = window.speechSynthesis;
+  var AC0 = window.AudioContext || window.webkitAudioContext;
+
+  /* 追蹤所有 AudioContext，方便首次點擊時一併喚醒 */
+  if (AC0) {
+    var Wrapped = function (a, b) {
+      var c = new AC0(a, b);
+      ctxs.push(c);
+      if (unlocked) { try { c.resume(); } catch (e) {} }
+      return c;
+    };
+    Wrapped.prototype = AC0.prototype;
+    window.AudioContext = Wrapped;
+    window.webkitAudioContext = Wrapped;
+  }
+
+  function normLang(l) { return String(l || '').replace('_', '-').toLowerCase(); }
+  function pickVoice() {
+    if (!synth) return null;
+    var vs = synth.getVoices() || [];
+    zhVoice =
+      vs.find(function (v) { return normLang(v.lang) === 'zh-tw'; }) ||
+      vs.find(function (v) { return /zh-(hant|hk)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0 && !/zh-(cn|hans)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0; }) ||
+      null;
+    return zhVoice;
+  }
+
+  if (synth) {
+    pickVoice();
+    try { synth.addEventListener('voiceschanged', pickVoice); } catch (e) {}
+    var origSpeak = synth.speak.bind(synth);
+    var origCancel = synth.cancel.bind(synth);
+    synth.cancel = function () { clearTimeout(pending); pending = null; origCancel(); };
+    synth.speak = function (u) {
+      var hasText = u && String(u.text || '').trim();
+      if (!unlocked && hasText) return;              /* 尚未點擊：不自動發聲 */
+      clearTimeout(pending);
+      origCancel();                                   /* 每次唸新語詞前先中斷上一句 */
+      if (u) {
+        var l = normLang(u.lang);
+        if (!l || l.indexOf('zh') === 0) {
+          u.lang = 'zh-TW';
+          if (!zhVoice) pickVoice();
+          if (zhVoice) u.voice = zhVoice;
+        }
+      }
+      pending = setTimeout(function () { pending = null; try { origSpeak(u); } catch (e) {} }, 60);
+    };
+  }
+
+  /* Web Audio 即時合成音效 */
+  var sfxCtx = null;
+  function getCtx() {
+    if (!AC0) return null;
+    if (!sfxCtx) { try { sfxCtx = new window.AudioContext(); } catch (e) { return null; } }
+    if (sfxCtx.state === 'suspended') { try { sfxCtx.resume(); } catch (e) {} }
+    return sfxCtx;
+  }
+  function tone(freq, start, dur, type, vol) {
+    var c = getCtx(); if (!c || !unlocked) return;
+    var t = c.currentTime + start, o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  window.SFX = {
+    correct: function () { tone(659.25, 0, 0.12, 'triangle'); tone(987.77, 0.11, 0.26, 'triangle'); },
+    wrong: function () { tone(220, 0, 0.16, 'sawtooth', 0.07); tone(164.81, 0.14, 0.24, 'sawtooth', 0.07); },
+    click: function () { tone(740, 0, 0.05, 'sine', 0.06); }
+  };
+
+  /* 首次點擊：喚醒 AudioContext + 預熱語音引擎 */
+  function onGesture(e) {
+    unlocked = true;
+    ctxs.forEach(function (c) { if (c.state !== 'running') { try { c.resume(); } catch (x) {} } });
+    var c = getCtx();
+    if (c && !warmed && e.type !== 'pointerdown') {
+      try {
+        var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+        s.buffer = b; s.connect(c.destination); s.start(0);
+      } catch (x) {}
+    }
+    if (synth && !warmed && e.type !== 'pointerdown') {
+      warmed = true;
+      try {
+        var w = new SpeechSynthesisUtterance(' ');
+        w.volume = 0; w.lang = 'zh-TW';
+        if (!zhVoice) pickVoice();
+        if (zhVoice) w.voice = zhVoice;
+        origSpeak(w);
+      } catch (x) {}
+    }
+    if (warmed) {
+      ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) { window.removeEventListener(n, onGesture, true); });
+    }
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) {
+    window.addEventListener(n, onGesture, { capture: true, passive: true });
+  });
+
+  if (autoClick) {
+    window.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest && e.target.closest('button,[role="button"],.btn,[onclick]');
+      if (t && !t.disabled) window.SFX.click();
+    }, true);
+  }
+})();
+</script>
+
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>聽記聽理解互動教材（獨立版）</title>
+<style>
+:root{
+  --bg:#eef3f6; --card:#ffffff; --ink:#17313d; --muted:#5b7280; --line:#d5e0e7;
+  --brand:#0e6e7e; --brand-ink:#ffffff; --brand-soft:#e0f0f2;
+  --ok:#1c7c4d; --ok-soft:#e2f3e9; --bad:#b3372f; --bad-soft:#fbe9e7;
+  --warn:#96660a; --warn-soft:#fdf3dc; --accent:#e8873a;
+  --radius:16px; --shadow:0 2px 10px rgba(20,50,65,.08);
+}
+@media (prefers-color-scheme:dark){
+  :root{ --bg:#101a1f; --card:#1a272e; --ink:#e6f0f4; --muted:#9db4bf; --line:#2e4049;
+    --brand:#2a9db3; --brand-ink:#06222a; --brand-soft:#17363e;
+    --ok:#4cc38a; --ok-soft:#173528; --bad:#ff8a80; --bad-soft:#3d2220;
+    --warn:#e5b95c; --warn-soft:#38300f; --accent:#f0a35e; --shadow:none; }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;
+  font-size:17px;line-height:1.55;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));}
+.wrap{max-width:960px;margin:0 auto;padding:14px 14px 48px}
+h1{font-size:1.35rem;margin:.2em 0 .1em}
+h2{font-size:1.15rem;margin:1.1em 0 .5em}
+h3{font-size:1rem;margin:1em 0 .4em}
+p{margin:.45em 0}
+.muted{color:var(--muted)} .small{font-size:.88rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  box-shadow:var(--shadow);padding:18px;margin:14px 0}
+.tabs{display:flex;gap:8px;position:sticky;top:0;z-index:20;background:var(--bg);
+  padding:10px 0 8px;flex-wrap:wrap}
+.tabs button{flex:1 1 auto;min-height:52px;font-size:1.05rem;font-weight:700;
+  border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+button{font-family:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:54px;
+  padding:10px 20px;font-size:1.05rem;font-weight:700;border-radius:14px;cursor:pointer;
+  border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.btn.accent{background:var(--accent);border-color:var(--accent);color:#2a1602}
+.btn.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.btn.bad{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btnrow{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.btnrow .btn{flex:1 1 160px}
+label.flabel{display:block;font-weight:700;margin:16px 0 8px}
+input[type=text],input[type=url],select,textarea{width:100%;min-height:54px;font-size:1.1rem;
+  padding:10px 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-family:inherit}
+textarea{min-height:64px;resize:vertical}
+.seg{display:flex;gap:8px;flex-wrap:wrap}
+.seg button{flex:1 1 120px;min-height:54px;font-size:1.05rem;font-weight:700;border-radius:12px;
+  border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;padding:8px}
+.seg button[aria-pressed="true"]{background:var(--brand-soft);border-color:var(--brand);color:var(--brand)}
+.seg button small{display:block;font-weight:400;font-size:.82rem;color:var(--muted)}
+.checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.checks label{display:flex;gap:10px;align-items:flex-start;border:2px solid var(--line);
+  border-radius:12px;padding:12px;cursor:pointer;background:var(--card);min-height:54px}
+.checks label:has(input:checked){border-color:var(--brand);background:var(--brand-soft)}
+.checks input{width:26px;height:26px;flex:none;margin-top:2px;accent-color:var(--brand)}
+.checks b{display:block}
+.checks span{font-size:.86rem;color:var(--muted)}
+.progress{height:12px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0}
+.progress i{display:block;height:100%;background:var(--brand);border-radius:99px;transition:width .3s}
+.qmeta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tag{display:inline-block;padding:3px 12px;border-radius:99px;background:var(--brand-soft);
+  color:var(--brand);font-weight:700;font-size:.92rem}
+.tag.grey{background:var(--bg);color:var(--muted)}
+.promptbox{border:2px dashed var(--line);border-radius:14px;padding:16px;margin:14px 0;background:var(--bg)}
+.promptbox .ptext{font-size:1.3rem;font-weight:700;line-height:1.7}
+.promptbox.hidden-text .ptext{filter:blur(9px);user-select:none}
+.qtext{font-size:1.25rem;font-weight:700;margin:12px 0}
+.opts{display:grid;gap:12px;margin:14px 0}
+.opts button{min-height:64px;font-size:1.2rem;font-weight:700;text-align:left;padding:12px 18px;
+  border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer}
+.opts button.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.opts button.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.opts button:disabled{opacity:.85;cursor:default}
+.feedback{border-radius:14px;padding:14px 16px;margin:14px 0;font-size:1.1rem;font-weight:700}
+.feedback.ok{background:var(--ok-soft);color:var(--ok)}
+.feedback.bad{background:var(--bad-soft);color:var(--bad)}
+.feedback .ans{display:block;font-weight:400;color:var(--ink);margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:14px 0}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;text-align:center}
+.stat b{display:block;font-size:1.7rem;line-height:1.2}
+.stat span{color:var(--muted);font-size:.9rem}
+.bar-row{display:grid;grid-template-columns:minmax(120px,1.2fr) 2fr 64px;gap:10px;align-items:center;margin:8px 0}
+.bar{height:16px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--brand)}
+.rec{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:10px 0;background:var(--card)}
+.rec .top{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rec .mark{font-weight:800}
+.rec .mark.ok{color:var(--ok)} .rec .mark.bad{color:var(--bad)}
+pre.code{background:#10222b;color:#d9edf3;border-radius:14px;padding:16px;overflow:auto;
+  font-size:.82rem;line-height:1.5;max-height:420px;white-space:pre-wrap;word-break:break-word}
+ol.steps li{margin:.55em 0}
+.notice{border-radius:14px;padding:14px 16px;margin:14px 0;background:var(--warn-soft);color:var(--ink)}
+.notice.okn{background:var(--ok-soft)}
+.hidden{display:none!important}
+.big-score{font-size:2.6rem;font-weight:800;text-align:center;margin:.2em 0}
+.rate-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:16px 0}
+.rate-row button{min-height:84px;font-size:1.2rem;font-weight:800;border-radius:16px;cursor:pointer;padding:12px 8px}
+.rate-row button small{display:block;font-weight:400;font-size:.85rem;margin-top:4px}
+.rate-ok{background:var(--ok-soft);border:2px solid var(--ok);color:var(--ok)}
+.rate-mid{background:var(--warn-soft);border:2px solid var(--warn);color:var(--warn)}
+.rate-bad{background:var(--bad-soft);border:2px solid var(--bad);color:var(--bad)}
+.profile{border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0;background:var(--bg)}
+.profile h3{margin:0 0 6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-block;padding:4px 14px;border-radius:99px;background:var(--brand);color:var(--brand-ink);font-weight:800;font-size:.95rem}
+.badge.soft{background:var(--warn-soft);color:var(--warn)}
+.criterion{border:2px dashed var(--line);border-radius:14px;padding:14px 16px;margin:12px 0;background:var(--brand-soft)}
+@media (max-width:560px){.rate-row{grid-template-columns:1fr}.rate-row button{min-height:68px}}
+@media (max-width:560px){
+  body{font-size:16px}
+  .promptbox .ptext{font-size:1.18rem}
+  .bar-row{grid-template-columns:1fr 52px}
+  .bar-row .bar{grid-column:1/-1;order:3}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>聽記・聽理解練習</h1>
+  <p class="muted" style="margin-top:0">溝通訓練初階 sP／進階 sA 練習與能力檢測。學生只用代號（例：學生A），不要輸入真名。</p>
+
+  <nav class="tabs" role="tablist" aria-label="主要功能">
+    <button role="tab" data-view="practice" aria-selected="true">練習</button>
+    <button role="tab" data-view="assess" aria-selected="false">能力檢測</button>
+    <button role="tab" data-view="records" aria-selected="false">紀錄</button>
+    <button role="tab" data-view="sync" aria-selected="false">同步設定</button>
+    <button role="tab" data-view="help" aria-selected="false">使用說明</button>
+  </nav>
+
+  <!-- ===== 練習 ===== -->
+  <section id="view-practice">
+    <div id="setupView" class="card">
+      <label class="flabel" for="studentCode">學生代號</label>
+      <input type="text" id="studentCode" list="codeList" placeholder="例：學生A（不要寫真名）" autocomplete="off">
+      <datalist id="codeList"></datalist>
+
+      <label class="flabel">階段</label>
+      <div class="seg" id="levelSeg">
+        <button data-level="sP" aria-pressed="true">初階 sP<small>一步／兩步指令、記憶廣度、短句、短故事</small></button>
+        <button data-level="sA" aria-pressed="false">進階 sA<small>三步先後、工作記憶、故事說明、多重訊息</small></button>
+        <button data-level="all" aria-pressed="false">全部<small>初階＋進階混合</small></button>
+      </div>
+
+      <label class="flabel">練習部分（可多選）</label>
+      <div class="checks" id="sectionChecks"></div>
+
+      <label class="flabel">題數</label>
+      <div class="seg" id="countSeg">
+        <button data-count="5" aria-pressed="false">5 題</button>
+        <button data-count="10" aria-pressed="true">10 題</button>
+        <button data-count="15" aria-pressed="false">15 題</button>
+        <button data-count="0" aria-pressed="false">全部題目</button>
+      </div>
+
+      <label class="flabel">出題方式</label>
+      <div class="seg" id="modeSeg">
+        <button data-mode="teacher" aria-pressed="true">教師唸題<small>畫面顯示題目，由你照著唸</small></button>
+        <button data-mode="tts" aria-pressed="false">語音唸題<small>裝置朗讀，題目文字先遮住</small></button>
+      </div>
+      <p class="small muted" id="poolInfo"></p>
+      <div class="btnrow"><button class="btn primary" id="startBtn">開始練習</button></div>
+      <p class="small muted" id="syncHint"></p>
+    </div>
+
+    <div id="quizView" class="card hidden">
+      <div class="qmeta">
+        <span class="tag" id="qSection"></span>
+        <span class="tag grey" id="qStudent"></span>
+        <span class="tag grey" id="qProgressText"></span>
+        <span style="flex:1"></span>
+        <button class="btn" id="quitBtn" style="min-height:44px;padding:6px 14px">結束練習</button>
+      </div>
+      <div class="progress"><i id="qBar" style="width:0%"></i></div>
+
+      <div class="promptbox" id="promptBox">
+        <div class="small muted" id="promptLabel">題目（教師唸）</div>
+        <div class="ptext" id="promptText"></div>
+      </div>
+      <div class="btnrow" style="margin-top:0">
+        <button class="btn accent" id="playBtn">▶ 播放語音</button>
+        <button class="btn" id="replayBtn">重唸一次（＋1）</button>
+        <button class="btn" id="toggleTextBtn">遮住題目</button>
+      </div>
+      <p class="small muted" id="replayInfo"></p>
+
+      <div class="qtext" id="questionText"></div>
+      <div id="answerArea"></div>
+      <div id="feedbackArea"></div>
+
+      <label class="flabel">提示程度</label>
+      <div class="seg" id="promptSeg">
+        <button data-p="獨立" aria-pressed="true">獨立<small>只唸一次</small></button>
+        <button data-p="重複一次" aria-pressed="false">重複一次<small>重唸後答對</small></button>
+        <button data-p="視覺提示" aria-pressed="false">視覺提示<small>圖片／手勢／示範</small></button>
+      </div>
+      <label class="flabel" for="noteInput">備註（可留空，例：主動說「請再說一次」）</label>
+      <input type="text" id="noteInput" placeholder="備註">
+      <div class="btnrow" id="nextRow"></div>
+    </div>
+
+    <div id="summaryView" class="card hidden">
+      <h2 style="text-align:center;margin-top:0">練習完成</h2>
+      <div class="big-score" id="sumScore"></div>
+      <p style="text-align:center" class="muted" id="sumDetail"></p>
+      <div id="sumBars"></div>
+      <p class="small muted" id="sumSync"></p>
+      <div class="btnrow">
+        <button class="btn primary" id="againBtn">再練一次</button>
+        <button class="btn" id="goRecordsBtn">看紀錄</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 能力檢測 ===== -->
+  <section id="view-assess" class="hidden">
+    <div id="aSetupView" class="card">
+      <h2 style="margin-top:0">能力檢測</h2>
+      <p>確認學生目前的能力落在哪裡，決定教學從哪裡開始。溝通訓練每向度分開判定初階／進階；輔助科技判定操作獨立程度。</p>
+      <div class="notice">這是<strong>教學起點篩檢</strong>，不是標準化測驗，不能取代正式評估與鑑定。結果會受當日狀態、輔具與環境影響，請搭配課堂觀察一起看。</div>
+      <label class="flabel" for="aStudentCode">學生代號</label>
+      <input type="text" id="aStudentCode" list="codeList" placeholder="例：學生A（不要寫真名）" autocomplete="off">
+      <label class="flabel">檢測項目</label>
+      <div class="seg" id="aTypeSeg">
+        <button data-type="comm" aria-pressed="true">溝通訓練<small>訊息理解／表達／互動交流／合作參與</small></button>
+        <button data-type="at" aria-pressed="false">輔助科技應用<small>認識／選用／正確操作／維護故障排除</small></button>
+      </div>
+      <div id="aCatWrap" class="hidden">
+        <label class="flabel">輔具類別（依學生實際使用的輔具選）</label>
+        <div class="seg" id="aCatSeg">
+          <button data-cat="hearing" aria-pressed="true">聽覺輔具<small>助聽器／電子耳／FM</small></button>
+          <button data-cat="comm" aria-pressed="false">溝通輔具<small>溝通板／溝通App</small></button>
+          <button data-cat="reading" aria-pressed="false">閱讀書寫<small>擴視／朗讀／放大</small></button>
+          <button data-cat="computer" aria-pressed="false">電腦輔具<small>電腦／平板／輸入設備</small></button>
+        </div>
+      </div>
+      <label class="flabel">檢測向度（可多選，預設全測）</label>
+      <div class="checks" id="aDimChecks"></div>
+      <p class="small muted" id="aPoolInfo"></p>
+      <p class="small muted">施測方式：教師照畫面呈現題目，觀察學生表現後點「獨立完成／提示後完成／還不會」。同一向度連續 2 題「還不會」會自動停止該向度，避免學生一直挫折。不適用的題目可跳過。</p>
+      <div class="btnrow"><button class="btn primary" id="aStartBtn">開始檢測</button></div>
+      <p class="small muted" id="aSyncHint"></p>
+    </div>
+
+    <div id="aQuizView" class="card hidden">
+      <div class="qmeta">
+        <span class="tag" id="aDimTag"></span>
+        <span class="tag grey" id="aStudentTag"></span>
+        <span class="tag grey" id="aProgressText"></span>
+        <span style="flex:1"></span>
+        <button class="btn" id="aQuitBtn" style="min-height:44px;padding:6px 14px">結束檢測</button>
+      </div>
+      <div class="progress"><i id="aBar" style="width:0%"></i></div>
+      <h2 id="aTitle" style="margin-bottom:4px"></h2>
+      <div class="promptbox">
+        <div class="small muted">教師呈現（照著做／唸給學生）</div>
+        <div class="ptext" id="aPresent" style="font-size:1.18rem"></div>
+      </div>
+      <div class="qtext" id="aTask"></div>
+      <div class="btnrow" style="margin-top:0">
+        <button class="btn" id="aCriterionBtn">教師看判準</button>
+        <button class="btn" id="aSkipBtn">跳過此題（不適用）</button>
+      </div>
+      <div class="criterion hidden" id="aCriterion"></div>
+      <label class="flabel">學生表現（教師觀察）</label>
+      <div class="rate-row" id="aRateRow">
+        <button class="rate-ok" data-rate="獨立">✓ 獨立完成<small>不用提示就做到</small></button>
+        <button class="rate-mid" data-rate="提示後">△ 提示後完成<small>提醒／示範後做到</small></button>
+        <button class="rate-bad" data-rate="不會">✗ 還不會<small>提示後仍做不到</small></button>
+      </div>
+      <label class="flabel" for="aNoteInput">備註（可留空，例：需重複指令、主動求助）</label>
+      <input type="text" id="aNoteInput" placeholder="備註">
+      <div id="aFeedback"></div>
+      <div class="btnrow" id="aNextRow"></div>
+    </div>
+
+    <div id="aResultView" class="card hidden">
+      <h2 style="text-align:center;margin-top:0">能力剖面</h2>
+      <p style="text-align:center" class="muted" id="aResultMeta"></p>
+      <div id="aProfile"></div>
+      <div class="notice">教學起點篩檢結果，非標準化測驗分數，不能取代正式評估與鑑定。建議搭配課堂觀察，並在教學一段時間後重測比較。</div>
+      <p class="small muted" id="aResultSync"></p>
+      <div class="btnrow">
+        <button class="btn primary" id="aExportBtn">匯出本次結果 CSV</button>
+        <button class="btn" id="aCopyBtn">複製結果摘要</button>
+        <button class="btn" id="aAgainBtn">再測一次</button>
+        <button class="btn" id="aGoRecordsBtn">看紀錄</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 紀錄 ===== -->
+  <section id="view-records" class="hidden">
+    <div class="card">
+      <label class="flabel" for="recFilter" style="margin-top:0">依學生代號查詢</label>
+      <select id="recFilter"><option value="">全部代號</option></select>
+      <div class="stats" id="recStats"></div>
+      <h3>各項目正確率</h3>
+      <div id="recBars"><p class="muted">尚無紀錄。</p></div>
+      <h3>提示程度分布</h3>
+      <p id="recPromptDist" class="muted">—</p>
+      <div class="btnrow">
+        <button class="btn primary" id="syncNowBtn">立即同步</button>
+        <button class="btn" id="exportBtn">匯出 CSV</button>
+        <button class="btn bad" id="clearBtn">清除本機紀錄</button>
+      </div>
+      <p class="small muted" id="recSyncInfo"></p>
+    </div>
+    <div id="recList"></div>
+  </section>
+
+  <!-- ===== 同步設定 ===== -->
+  <section id="view-sync" class="hidden">
+    <div class="card">
+      <h2 style="margin-top:0">Google 試算表同步</h2>
+      <p>紀錄寫進<strong>你自己的</strong> Google 試算表，手機、平板、學校電腦打開這頁、貼上同一個網址，就能看到同一份紀錄。不綁任何帳號服務。</p>
+      <div class="notice" id="syncStatus"></div>
+      <label class="flabel" for="gasUrl">Apps Script 網路應用程式網址</label>
+      <input type="url" id="gasUrl" placeholder="https://script.google.com/macros/s/……/exec" autocomplete="off">
+      <div class="btnrow">
+        <button class="btn primary" id="saveUrlBtn">儲存網址</button>
+        <button class="btn" id="testUrlBtn">測試連線並讀回紀錄</button>
+        <button class="btn bad" id="removeUrlBtn">移除網址</button>
+      </div>
+      <p class="small muted" id="testResult"></p>
+      <h3>把這頁帶著走</h3>
+      <p>下載成單一 HTML 檔，可放雲端硬碟、隨身碟或傳到平板，任何瀏覽器打開都能用；各裝置貼上同一個 Apps Script 網路應用程式網址即同步。</p>
+      <div class="btnrow"><button class="btn accent" id="downloadBtn">下載獨立 HTML 檔</button></div>
+    </div>
+
+    <div class="card">
+      <h2 style="margin-top:0">第一次設定（約 5 分鐘，只做一次）</h2>
+      <ol class="steps">
+        <li>用你的 Google 帳號新增一份 <strong>Google 試算表</strong>，名稱隨意（例：聽記聽理解紀錄）。</li>
+        <li>在試算表上方選單點 <strong>擴充功能 → Apps Script</strong>。</li>
+        <li>把編輯器裡原有的程式碼全部刪掉，貼上下方這段程式碼，按儲存（磁片圖示）。</li>
+        <li>右上角點 <strong>部署 → 新增部署作業</strong>，類型選 <strong>網路應用程式</strong>。</li>
+        <li>「執行身分」選 <strong>我</strong>；「誰可以存取」選 <strong>任何人</strong>。按部署，跳出授權時用你的帳號允許。</li>
+        <li>複製部署後的<strong>網路應用程式網址</strong>（結尾是 <code>/exec</code>），貼回本頁上方欄位，按「儲存網址」再「測試連線」。</li>
+        <li>之後在其他裝置打開這頁，貼上同一個網址即可同步。網址等同鑰匙，不要公開分享；紀錄只放學生代號、不放真名。</li>
+      </ol>
+      <p class="small muted">日後若修改程式碼，要重新「部署 → 管理部署作業 → 編輯 → 新版本」，網址才會更新內容。</p>
+      <div class="btnrow"><button class="btn primary" id="copyCodeBtn">複製 Apps Script 程式碼</button></div>
+      <pre class="code" id="gasCodeView"></pre>
+    </div>
+  </section>
+
+  <!-- ===== 使用說明 ===== -->
+  <section id="view-help" class="hidden">
+    <div class="card">
+      <h2 style="margin-top:0">使用說明</h2>
+      <h3>對應課綱（特殊需求領域・溝通訓練）</h3>
+      <p>初階 sP：特溝1-sP-1 覺察、分辨與理解聲音；特溝1-sP-4 了解日常的溝通訊息；特溝1-sP-5 理解常用指令與基本句型；特溝1-sP-6 理解與他人對話的主題內容。</p>
+      <p>進階 sA：特溝1-sA-1 注意及分辨溝通情境中的多重訊息；特溝1-sA-2 解讀較長或複雜的訊息內容；特溝1-sA-3 理解複雜的指令與句型；特溝1-sA-5 理解與他人對話的內容。亦可搭配特溝3-sA-2 對不明確的訊息請求澄清：學生主動說「請再說一次」屬正向策略，記在備註、不扣分。</p>
+      <h3>施測與教學原則</h3>
+      <ol class="steps">
+        <li>先確認輔具：助聽器／電子耳已配戴、開機、電量足夠，FM 調頻已連線；先用 Ling 六音或日常問句確認聽得到、聽得清，再開始。</li>
+        <li>環境：安靜、面對面、距離約 1 公尺；練噪音情境時再逐步加入背景聲，不要一開始就加。</li>
+        <li>唸法：自然語速、清楚但不要誇張放慢；題目之間停頓 3～5 秒讓學生處理。</li>
+        <li>記分：指令先只唸一次。答對記「獨立」；重複一次後答對記「重複一次」；給圖片、手勢或示範後答對記「視覺提示」。三種都算完成，但分開記才看得出進步。</li>
+        <li>不要邊唸邊指答案位置；學生聽不懂時先讓他練習請求澄清，再重複。</li>
+        <li>一節課選 2～3 個部分即可；連續答錯 3 題就降一級或換部分，避免挫折。智能障礙先從一步指令＋2 項記憶開始並搭配實物；情緒障礙先約定「聽完再回答」、題量減半、答對立即回饋。</li>
+      </ol>
+      <h3>進階調整法</h3>
+      <p>加長（詞彙／數字多加 1 個、故事多加 1 個事件、指令多加 1 步）；加干擾（相似詞、無關細節、背景聲由小到大）；延遲回應（唸完等 5 秒、10 秒再回答）；換順序（倒序複述、先做第二步）；減少提示（視覺提示→重複一次→只唸一次，逐步撤除支持）。</p>
+      <h3>聽指令準備物品</h3>
+      <p>鉛筆、橡皮擦、尺、課本、聯絡簿、水壺、書包、衛生紙、色紙、剪刀（或以圖片代替）。</p>
+      <h3>能力檢測怎麼判</h3>
+      <p>溝通訓練四向度（訊息理解、訊息表達、互動交流、合作參與）各含初階 sP 與進階 sA 題，每向度分開判定，不用總分硬分；輔助科技應用四向度（認識輔具、選用、正確操作、維護與故障排除）依聽覺／溝通／閱讀書寫／電腦輔具出題，判定需協助／部分獨立／獨立。每題教師觀察勾選「獨立完成／提示後完成／還不會」，同一向度連續 2 題「還不會」自動停止該向度。檢測為教學起點篩檢，非標準化測驗，不能取代正式評估與鑑定。</p>
+      <h3>紀錄與隱私</h3>
+      <p>學生只用代號，不輸入姓名、班級座號。未設定試算表同步時，紀錄只存在這台裝置的瀏覽器，可隨時匯出 CSV 備份；設定同步後寫入你自己的 Google 試算表。</p>
+    </div>
+  </section>
+</div>
+
+<script type="text/plain" id="gasCode">// 聽記聽理解紀錄同步：貼到 Google 試算表的 Apps Script，部署為網路應用程式
+var SHEET_NAME = '紀錄';
+var HEADERS = ['id','日期時間','學生代號','階段','項目','題目','作答','正確答案','對錯','重播次數','提示程度','備註'];
+
+function getSheet_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(SHEET_NAME);
+  if (!sh) {
+    sh = ss.insertSheet(SHEET_NAME);
+    sh.appendRow(HEADERS);
+  }
+  return sh;
+}
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var records = data.records || [data];
+    var sh = getSheet_();
+    var existing = {};
+    var last = sh.getLastRow();
+    if (last > 1) {
+      sh.getRange(2, 1, last - 1, 1).getValues().forEach(function (r) { existing[r[0]] = true; });
+    }
+    var added = 0;
+    records.forEach(function (r) {
+      if (!r.id || existing[r.id]) return;
+      sh.appendRow([r.id, r.date, r.student, r.level, r.section, r.item,
+        r.given || '', r.answer || '', r.correct ? '正確' : '錯誤',
+        r.replay || 0, r.promptLevel || '', r.note || '']);
+      existing[r.id] = true;
+      added++;
+    });
+    return json_({ ok: true, added: added });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function doGet(e) {
+  var sh = getSheet_();
+  var last = sh.getLastRow();
+  var out = [];
+  if (last > 1) {
+    var rows = sh.getRange(2, 1, last - 1, HEADERS.length).getValues();
+    rows.forEach(function (r) {
+      if (!r[0]) return;
+      out.push({
+        id: String(r[0]),
+        date: (r[1] instanceof Date) ? r[1].toISOString() : String(r[1]),
+        student: String(r[2]), level: String(r[3]), section: String(r[4]),
+        item: String(r[5]), given: String(r[6]), answer: String(r[7]),
+        correct: (r[8] === '正確' || r[8] === true || r[8] === 1),
+        replay: Number(r[9]) || 0, promptLevel: String(r[10]), note: String(r[11])
+      });
+    });
+  }
+  return json_({ ok: true, records: out });
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+</script>
+
+<script>
+"use strict";
+/* ============ 題庫（聽記聽理解教材・繁中版，全部題目） ============ */
+function A(prompt){return {type:"action",prompt:prompt,q:"聽完指令，請學生做做看。",answer:"（教師觀察判斷）"};}
+function M(prompt,q,opts,ans){return {type:"mc",prompt:prompt,q:q,options:opts,answer:opts[ans],ansIdx:ans};}
+function I(prompt,q,answer,keys,digits){return {type:"input",prompt:prompt,q:q,answer:answer,keys:keys||[answer],digits:!!digits};}
+function O(prompt,q,answer){return {type:"open",prompt:prompt,q:q,answer:answer};}
+
+var story1="小宇早上在公車站等車，等了很久公車都沒來。原來前面修路，公車改走別條路了。小宇趕快跑回家，請爸爸騎機車載他去學校，終於在上課鐘響前到教室。";
+var story2="美玲寫作業時，橡皮擦不見了，找遍鉛筆盒都找不到。她小聲問旁邊的阿哲：「可以借我橡皮擦嗎？」阿哲把橡皮擦借給她，還說：「用完再還我就好。」美玲寫完作業，把橡皮擦還給阿哲，並說謝謝。";
+var story3="上星期五放學前，小萱發現借書證不見了。她回想一整天去過的地方：早上在教室早自習，中午去合作社買牛奶，下午去圖書館還書。她先回教室找抽屜，沒有；又去合作社問阿姨，阿姨搖搖頭。最後她去圖書館，管理員老師笑著拿出她的借書證，說：「你還書的時候夾在書裡了。」小萱鬆了一口氣，謝謝老師，並提醒自己以後要把借書證收進鉛筆盒。";
+var explain1="在學校圖書館借書，先選好想借的書，再把書和借書證一起拿給管理員老師刷條碼。一個人一次最多借三本，借期兩個星期。如果還沒看完，可以在到期前帶著書來續借一次。還書時把書放進還書箱就好，不用排隊。如果書不小心弄濕或弄破，要主動告訴老師，不要自己藏起來。";
+var bc1="各位同學請注意，明天下午兩點，五年級和六年級要到活動中心參加防災演練。請穿運動服、帶水壺，在一點五十分先到教室外走廊排隊。低年級同學留在教室上課，不用參加。";
+var bc2="圖書館通知：本週五中午十二點半，圖書館將舉辦說故事活動，地點在圖書館二樓閱覽區，歡迎一到三年級同學參加。參加的同學請先向班導師報名，名額只有三十個，額滿為止。當天請提早五分鐘到場，不要帶食物進圖書館。";
+
+function wordGroups(n,groups){return groups.map(function(g){return I(g.join("、"),"照順序複述剛才聽到的 "+n+" 個詞。",g.join("、"));});}
+function digitGroups(groups){return groups.map(function(g){return I(g.join("、"),"照順序複述剛才聽到的數字。",g.join("-"),[g.join("")],true);});}
+
+var SECTIONS=[
+ {id:"sPA",level:"sP",code:"初階 sP-A",name:"聽指令",desc:"一步／兩步指令，教師判對錯",groups:[
+  {name:"一步指令",items:[
+   A("把鉛筆放在課本上面。"),A("把橡皮擦放進書包裡面。"),A("把尺放在聯絡簿下面。"),
+   A("把水壺放在桌子旁邊。"),A("拿起衛生紙，擦一擦桌子。"),A("把色紙放在椅子上面。"),
+   A("打開聯絡簿，翻到今天那一頁。"),A("把剪刀放在色紙旁邊。"),A("把課本放進書包裡面。"),
+   A("指一指門，再指一指窗戶。（太難可拆成兩題）")]},
+  {name:"兩步指令",items:[
+   A("先拿鉛筆，再在色紙上畫一個圓圈。"),A("把橡皮擦放進書包，再把書包拉鍊拉起來。"),
+   A("先喝一口水，再把水壺放在桌子旁邊。"),A("把尺放在課本上面，再把課本推到桌子中間。"),
+   A("先站起來，再摸一摸自己的耳朵。"),A("把聯絡簿打開，再指一指今天的日期。"),
+   A("先拍手兩下，再把手放在膝蓋上。"),A("把衛生紙丟進垃圾桶，再回來坐好。"),
+   A("先拿剪刀，再把色紙剪成兩半。（注意安全，可改撕色紙）"),
+   A("把鉛筆和橡皮擦一起放進鉛筆盒，再把鉛筆盒蓋起來。")]}
+ ]},
+ {id:"sPB",level:"sP",code:"初階 sP-B",name:"聽覺記憶廣度",desc:"詞彙／數字複述，輸入檢查",groups:[
+  {name:"詞彙複述 2 個",items:wordGroups(2,[["蘋果","鉛筆"],["書包","牛奶"],["老師","操場"],["雨傘","鞋子"]])},
+  {name:"詞彙複述 3 個",items:wordGroups(3,[["香蕉","橡皮擦","桌子"],["公車","麵包","牙刷"],["貓咪","窗戶","帽子"],["西瓜","剪刀","椅子"]])},
+  {name:"詞彙複述 4 個",items:wordGroups(4,[["鉛筆","蘋果","書包","牛奶"],["牙刷","公車","帽子","桌子"],["雨傘","香蕉","椅子","貓咪"],["麵包","窗戶","鞋子","西瓜"]])},
+  {name:"詞彙複述 5 個",items:wordGroups(5,[["書包","牛奶","老師","操場","雨傘"],["橡皮擦","桌子","香蕉","公車","帽子"],["貓咪","窗戶","西瓜","剪刀","椅子"],["鞋子","麵包","牙刷","蘋果","鉛筆"]])},
+  {name:"數字複述 2 位",items:digitGroups([[3,7],[8,2],[5,9]])},
+  {name:"數字複述 3 位",items:digitGroups([[4,1,6],[7,3,8],[2,9,5]])},
+  {name:"數字複述 4 位",items:digitGroups([[6,2,9,4],[1,8,3,7],[9,5,2,6]])},
+  {name:"數字複述 5 位",items:digitGroups([[3,8,1,6,4],[7,2,9,5,1],[4,6,3,8,2]])},
+  {name:"數字複述 6 位",items:digitGroups([[5,1,8,3,7,2],[9,4,6,2,8,5],[2,7,3,9,1,6]])}
+ ]},
+ {id:"sPC",level:"sP",code:"初階 sP-C",name:"短句聽理解",desc:"聽句子，點選答案",groups:[
+  {name:"短句聽理解",items:[
+   M("小明把紅色的鉛筆放進鉛筆盒。","放進鉛筆盒的是什麼？",["藍色的尺","紅色的鉛筆","黑色的橡皮擦"],1),
+   M("妹妹在操場上跳繩，哥哥在旁邊看書。","誰在跳繩？",["哥哥","老師","妹妹"],2),
+   M("下雨了，媽媽叫我帶雨傘去學校。","為什麼要帶雨傘？",["因為下雨了","因為天氣很熱","因為要去游泳"],0),
+   M("桌上有三顆蘋果，小華吃掉一顆。","還剩幾顆？",["一顆","兩顆","三顆"],1),
+   M("老師把作業寫在黑板上，請大家抄在聯絡簿。","作業要抄在哪裡？",["課本","聯絡簿","色紙"],1),
+   M("小狗聽到門鈴聲，跑到門口搖尾巴。","小狗為什麼跑到門口？",["想吃東西","聽到門鈴聲","想睡覺"],1),
+   M("阿公每天早上先澆花，再去公園散步。","阿公先做什麼？",["去公園散步","吃早餐","澆花"],2),
+   M("書包太重了，因為裡面放了五本課本。","書包為什麼很重？",["放了五本課本","放了一顆西瓜","書包壞掉了"],0),
+   M("小美忘了帶水壺，只好去飲水機裝水喝。","小美忘了帶什麼？",["鉛筆","水壺","帽子"],1),
+   M("校車來了，學生排隊一個一個上車。","學生怎麼上車？",["跑著上車","排隊一個一個上","一起擠上車"],1)
+  ]}
+ ]},
+ {id:"sPD",level:"sP",code:"初階 sP-D",name:"短故事答題",desc:"兩則短故事，口頭回答",groups:[
+  {name:"故事一：遲到的公車",items:[
+   O(story1,"誰在等公車？","小宇"),O(story1,"小宇在哪裡等車？","公車站"),
+   O(story1,"公車為什麼沒來？","前面修路，公車改道"),O(story1,"小宇後來怎麼去學校？","爸爸騎機車載他"),
+   O(story1,"小宇最後有沒有遲到？","沒有，上課鐘響前到")]},
+  {name:"故事二：借橡皮擦",items:[
+   O(story2,"誰的橡皮擦不見了？","美玲"),O(story2,"美玲在哪裡找橡皮擦？","鉛筆盒"),
+   O(story2,"美玲向誰借橡皮擦？","阿哲"),O(story2,"阿哲怎麼說？","用完再還我就好"),
+   O(story2,"美玲最後做了什麼？","還橡皮擦並說謝謝")]}
+ ]},
+ {id:"sAA",level:"sA",code:"進階 sA-A",name:"三步指令與先後概念",desc:"教師判對錯",groups:[
+  {name:"三步指令",items:[
+   A("先把課本打開，再拿鉛筆，最後在聯絡簿上寫下今天的日期。"),
+   A("把水壺放到桌子旁邊，拍手三下，再坐回椅子上。"),
+   A("先指一指窗戶，再摸一摸耳朵，最後把手放在膝蓋上。"),
+   A("把橡皮擦放進鉛筆盒，把鉛筆盒放進書包，再把書包拉鍊拉起來。"),
+   A("先站起來走到門口，再走回來，最後把椅子推好。"),
+   A("拿起色紙，對摺一次，再在上面畫一個三角形。"),
+   A("先喝一口水，把水壺蓋好，再把水壺放回原來的位置。"),
+   A("把尺放在課本下面，把聯絡簿放在課本上面，再用手輕輕拍一拍聯絡簿。")]},
+  {name:"先後概念",items:[
+   A("吃點心之前，先去洗手。"),A("把作業寫完之後，再去操場玩。"),
+   A("先把名字寫好，再開始寫第一題。"),A("離開教室之前，先把椅子推好。"),
+   A("先聽完老師說的話，再舉手回答。"),A("把書包整理好之後，再去排隊放學。"),
+   A("剪色紙之前，先在色紙上畫好線。"),A("先把水壺裝滿水，再回教室上課。")]}
+ ]},
+ {id:"sAB",level:"sA",code:"進階 sA-B",name:"工作記憶",desc:"最後的詞、倒序數字、句子細節",groups:[
+  {name:"聽完回報最後的詞",items:[
+   I("蘋果、公車、鉛筆、帽子","只說最後 2 個詞。","鉛筆、帽子"),
+   I("書包、牛奶、雨傘、桌子、貓咪","只說最後 2 個詞。","桌子、貓咪"),
+   I("牙刷、麵包、窗戶、鞋子","只說最後 2 個詞。","窗戶、鞋子"),
+   I("老師、操場、西瓜、剪刀、椅子","只說最後 2 個詞。","剪刀、椅子"),
+   I("香蕉、橡皮擦、公車、帽子、牛奶","只說最後 3 個詞。","公車、帽子、牛奶"),
+   I("雨傘、書包、蘋果、牙刷、桌子、貓咪","只說最後 3 個詞。","牙刷、桌子、貓咪")]},
+  {name:"倒序數字",items:[
+   I("4、9","倒著說回來。","9-4",["94"],true),I("6、1、8","倒著說回來。","8-1-6",["816"],true),
+   I("2、7、5","倒著說回來。","5-7-2",["572"],true),I("9、3、6、1","倒著說回來。","1-6-3-9",["1639"],true),
+   I("5、8、2、7","倒著說回來。","7-2-8-5",["7285"],true),I("3、6、9、4、1","倒著說回來。","1-4-9-6-3",["14963"],true)]},
+  {name:"聽句子回答細節",items:[
+   I("星期三下午三點，三年級要在禮堂集合看表演。","幾點集合？在哪裡？","三點、禮堂",["三點","禮堂"]),
+   I("小安買了兩枝藍筆和一枝紅筆，一共花了四十五元。","買了幾枝筆？花多少錢？","三枝、四十五元",["三","四十五"]),
+   I("圖書館星期一到星期五開放，假日休息。","星期六可以去嗎？","不行，假日休息",["不行"]),
+   I("媽媽請小文買雞蛋和牛奶，不要買餅乾。","要買什麼？不要買什麼？","雞蛋和牛奶；不要餅乾",["雞蛋","牛奶","餅乾"]),
+   I("校外教學要帶帽子、水壺和午餐，八點在校門口集合。","帶哪三樣？幾點集合？","帽子、水壺、午餐；八點",["帽子","水壺","午餐","八點"]),
+   I("阿哲比小宇高，小宇比美玲高。","誰最高？誰最矮？","阿哲最高、美玲最矮",["阿哲","美玲"]),
+   I("這本書借期兩個星期，星期五之前要還。","最晚什麼時候要還？","星期五之前",["星期五"]),
+   I("弟弟把玩具車放在沙發下面，把球放在桌子上面。","玩具車在哪裡？球在哪裡？","沙發下面；桌子上面",["沙發下面","桌子上面"])]}
+ ]},
+ {id:"sAC",level:"sA",code:"進階 sA-C",name:"故事與說明答題",desc:"敘事＋生活說明，口頭回答",groups:[
+  {name:"敘事：遺失的借書證",items:[
+   O(story3,"小萱遺失了什麼？","借書證"),
+   O(story3,"她依序去哪三個地方找？","教室、合作社、圖書館"),
+   O(story3,"借書證最後在哪裡找到？","夾在還的書裡，在圖書館"),
+   O(story3,"為什麼管理員老師會有她的借書證？","她還書時把證夾在書裡一起還了"),
+   O(story3,"小萱以後打算怎麼做？","把借書證收進鉛筆盒"),
+   O(story3,"用一句話說這個故事在講什麼。","例：小萱找不到借書證，回想去過的地方尋找，最後在圖書館找回來")]},
+  {name:"生活說明：怎麼借書",items:[
+   O(explain1,"借書時要帶哪兩樣東西給老師？","書和借書證"),
+   O(explain1,"一次最多借幾本？借期多久？","三本；兩個星期"),
+   O(explain1,"書還沒看完怎麼辦？","到期前帶書續借一次"),
+   O(explain1,"還書要怎麼做？","放進還書箱，不用排隊"),
+   O(explain1,"書弄濕了應該怎麼做？為什麼不能藏起來？","主動告訴老師；藏起來別人借到會受影響，也無法處理"),
+   O(explain1,"用一句話說明借書的步驟。","例：選書後拿書和借書證給老師刷條碼，最多三本、借兩星期，還書放還書箱")]}
+ ]},
+ {id:"sAD",level:"sA",code:"進階 sA-D",name:"多重訊息",desc:"聽廣播抓重點，口頭回答",groups:[
+  {name:"廣播一",items:[
+   O(bc1,"演練在什麼時候？","明天下午兩點"),O(bc1,"哪些年級要參加？","五年級和六年級"),
+   O(bc1,"在哪裡集合排隊？幾點排隊？","教室外走廊；一點五十分"),
+   O(bc1,"要穿什麼、帶什麼？","運動服、水壺"),O(bc1,"低年級要做什麼？","留在教室上課")]},
+  {name:"廣播二",items:[
+   O(bc2,"活動在什麼時候？","本週五中午十二點半"),O(bc2,"活動在哪裡？","圖書館二樓閱覽區"),
+   O(bc2,"哪些年級可以參加？","一到三年級"),O(bc2,"參加前要先做什麼？","向班導師報名"),
+   O(bc2,"有什麼規定？","名額三十個、提早五分鐘到、不帶食物")]}
+ ]}
+];
+SECTIONS.forEach(function(s){s.items=[];s.groups.forEach(function(g){g.items.forEach(function(it){
+  it.section=s.code+" "+s.name; it.group=g.name; it.level=s.level; s.items.push(it);});});});
+</script>
+
+<script>
+"use strict";
+/* ============ 儲存與同步 ============ */
+var LS_REC="tingji_records_v1", LS_URL="tingji_gas_url", LS_STU="tingji_student";
+function loadRecords(){try{return JSON.parse(localStorage.getItem(LS_REC)||"[]");}catch(e){return[];}}
+function saveRecords(){try{localStorage.setItem(LS_REC,JSON.stringify(records));}catch(e){}}
+var records=loadRecords();
+function gasUrl(){return (localStorage.getItem(LS_URL)||"").trim();}
+function uid(){return Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,9);}
+
+function pushRecords(list){
+  var url=gasUrl(); if(!url||!list.length) return Promise.resolve({skipped:true});
+  return fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},
+    body:JSON.stringify({records:list})})
+    .then(function(r){return r.json();})
+    .then(function(j){
+      if(j&&j.ok){var ids={};list.forEach(function(r){ids[r.id]=1;});
+        records.forEach(function(r){if(ids[r.id])r.synced=true;});saveRecords();}
+      return j;
+    });
+}
+function pullRecords(){
+  var url=gasUrl(); if(!url) return Promise.resolve({skipped:true});
+  return fetch(url).then(function(r){return r.json();}).then(function(j){
+    var remote=(j&&j.records)||[], have={};
+    records.forEach(function(r){have[r.id]=r;});
+    var added=0;
+    remote.forEach(function(r){ if(!have[r.id]){r.synced=true;records.push(r);added++;}
+      else have[r.id].synced=true; });
+    records.sort(function(a,b){return String(a.date)<String(b.date)?-1:1;});
+    saveRecords(); return {ok:true,remote:remote.length,added:added};
+  });
+}
+function syncAll(statusEl){
+  var url=gasUrl();
+  if(!url){ if(statusEl)statusEl.textContent="尚未設定 Apps Script 網路應用程式網址，紀錄只存在這台裝置。可到「同步設定」貼上網址，或匯出 CSV 備份。";
+    return Promise.resolve(); }
+  var pending=records.filter(function(r){return !r.synced;});
+  if(statusEl)statusEl.textContent="同步中…（待上傳 "+pending.length+" 筆）";
+  return pushRecords(pending).then(function(){return pullRecords();}).then(function(res){
+    if(statusEl)statusEl.textContent="同步完成：試算表共 "+res.remote+" 筆，本機新增讀回 "+res.added+" 筆。";
+    refreshRecordsUI(); refreshSyncUI();
+  }).catch(function(err){
+    if(statusEl)statusEl.textContent="同步失敗（"+err.message+"）。紀錄仍保存在本機，檢查網址與網路後再按「立即同步」。";
+  });
+}
+
+/* ============ 分頁 ============ */
+var $=function(id){return document.getElementById(id);};
+document.querySelectorAll(".tabs button").forEach(function(b){
+  b.addEventListener("click",function(){showView(b.dataset.view);});
+});
+function showView(v){
+  document.querySelectorAll(".tabs button").forEach(function(b){
+    b.setAttribute("aria-selected",b.dataset.view===v?"true":"false");});
+  ["practice","assess","records","sync","help"].forEach(function(x){
+    $("view-"+x).classList.toggle("hidden",x!==v);});
+  if(v==="records")refreshRecordsUI();
+  if(v==="sync")refreshSyncUI();
+  window.scrollTo(0,0);
+}
+
+/* ============ 練習設定 ============ */
+var selLevel="sP", selCount=10, selMode="teacher";
+function segWire(id,attr,cb){
+  $(id).querySelectorAll("button").forEach(function(b){
+    b.addEventListener("click",function(){
+      $(id).querySelectorAll("button").forEach(function(x){x.setAttribute("aria-pressed","false");});
+      b.setAttribute("aria-pressed","true"); cb(b.dataset[attr]);});
+  });
+}
+segWire("levelSeg","level",function(v){selLevel=v;renderSectionChecks();});
+segWire("countSeg","count",function(v){selCount=+v;updatePoolInfo();});
+segWire("modeSeg","mode",function(v){selMode=v;});
+function visibleSections(){return SECTIONS.filter(function(s){return selLevel==="all"||s.level===selLevel;});}
+function renderSectionChecks(){
+  var box=$("sectionChecks"); box.innerHTML="";
+  visibleSections().forEach(function(s){
+    var lab=document.createElement("label");
+    lab.innerHTML='<input type="checkbox" value="'+s.id+'" checked><span><b>'+s.code+" "+s.name+
+      "（"+s.items.length+' 題）</b><span>'+s.desc+"</span></span>";
+    lab.querySelector("input").addEventListener("change",updatePoolInfo);
+    box.appendChild(lab);
+  });
+  updatePoolInfo();
+}
+function chosenItems(){
+  var ids={}; $("sectionChecks").querySelectorAll("input:checked").forEach(function(c){ids[c.value]=1;});
+  var out=[]; SECTIONS.forEach(function(s){if(ids[s.id])out=out.concat(s.items);});
+  return out;
+}
+function updatePoolInfo(){
+  var n=chosenItems().length;
+  $("poolInfo").textContent=n?("已選題庫共 "+n+" 題，本次練 "+(selCount&&selCount<n?selCount:n)+" 題（隨機抽題）。"):"請至少勾選一個部分。";
+  $("startBtn").disabled=!n;
+}
+function refreshCodeList(){
+  var codes={}; records.forEach(function(r){if(r.student)codes[r.student]=1;});
+  $("codeList").innerHTML=Object.keys(codes).map(function(c){return '<option value="'+esc(c)+'">';}).join("");
+}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+$("studentCode").value=localStorage.getItem(LS_STU)||"";
+
+/* ============ 練習流程 ============ */
+var queue=[], qIdx=0, session=[], student="", cur=null, curRecord=null;
+var promptPlays=0, teacherReplays=0, promptLevel="獨立", answered=false;
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));
+  var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+$("startBtn").addEventListener("click",function(){
+  student=$("studentCode").value.trim();
+  if(!student){$("studentCode").focus();$("poolInfo").textContent="請先輸入學生代號（例：學生A），不要用真名。";return;}
+  localStorage.setItem(LS_STU,student);
+  var pool=shuffle(chosenItems());
+  queue=selCount?pool.slice(0,selCount):pool;
+  qIdx=0; session=[];
+  $("setupView").classList.add("hidden"); $("summaryView").classList.add("hidden");
+  $("quizView").classList.remove("hidden");
+  showQuestion();
+});
+$("quitBtn").addEventListener("click",function(){finishSession(true);});
+$("againBtn").addEventListener("click",function(){
+  $("summaryView").classList.add("hidden");$("setupView").classList.remove("hidden");refreshSetup();});
+$("goRecordsBtn").addEventListener("click",function(){showView("records");});
+
+function replayCount(){return Math.max(0,promptPlays-1)+teacherReplays;}
+function updateReplayInfo(){
+  $("replayInfo").textContent="已播放／唸題 "+(promptPlays+teacherReplays)+" 次，重播次數記為 "+replayCount()+" 次。"+
+    (selMode==="teacher"?"教師模式：照上方題目唸給學生聽。":"語音模式：按播放朗讀題目。");
+}
+function setPromptLevel(p){
+  promptLevel=p;
+  $("promptSeg").querySelectorAll("button").forEach(function(b){
+    b.setAttribute("aria-pressed",b.dataset.p===p?"true":"false");});
+  if(curRecord){curRecord.promptLevel=p;curRecord.synced=false;saveRecords();}
+}
+$("promptSeg").querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click",function(){setPromptLevel(b.dataset.p);});});
+
+function speak(text){
+  if(!("speechSynthesis" in window))return false;
+  speechSynthesis.cancel();
+  var u=new SpeechSynthesisUtterance(text.replace(/[0-9]/g,function(d){
+    return "零一二三四五六七八九"[+d];}));
+  u.lang="zh-TW"; u.rate=0.92;
+  var v=speechSynthesis.getVoices().filter(function(x){return /^zh/i.test(x.lang);})[0];
+  if(v)u.voice=v;
+  speechSynthesis.speak(u); return true;
+}
+$("playBtn").addEventListener("click",function(){
+  if(!cur)return;
+  var text=cur.prompt+(cur.type==="action"?"":" "+cur.q);
+  if(speak(text)){promptPlays++; if(replayCount()>=1&&promptLevel==="獨立")setPromptLevel("重複一次");}
+  else $("replayInfo").textContent="這台裝置不支援語音朗讀，請改用教師唸題。";
+  updateReplayInfo();
+});
+$("replayBtn").addEventListener("click",function(){
+  teacherReplays++; if(promptLevel==="獨立")setPromptLevel("重複一次"); updateReplayInfo();
+});
+$("toggleTextBtn").addEventListener("click",function(){
+  var box=$("promptBox"), hidden=box.classList.toggle("hidden-text");
+  $("toggleTextBtn").textContent=hidden?"顯示題目（教師）":"遮住題目";
+});
+
+function showQuestion(){
+  cur=queue[qIdx]; curRecord=null; answered=false;
+  promptPlays=0; teacherReplays=0;
+  setPromptLevel("獨立");
+  $("noteInput").value="";
+  $("qSection").textContent=cur.section+"・"+cur.group;
+  $("qStudent").textContent=student;
+  $("qProgressText").textContent="第 "+(qIdx+1)+" / "+queue.length+" 題";
+  $("qBar").style.width=(qIdx/queue.length*100)+"%";
+  $("promptText").textContent=cur.prompt;
+  $("promptLabel").textContent=cur.type==="action"?"指令（教師唸，學生做）":
+    (cur.prompt.length>60?"故事／廣播／說明（教師唸或播放語音）":"題目（教師唸或播放語音）");
+  var hide=selMode==="tts";
+  $("promptBox").classList.toggle("hidden-text",hide);
+  $("toggleTextBtn").textContent=hide?"顯示題目（教師）":"遮住題目";
+  $("questionText").textContent=cur.q;
+  $("feedbackArea").innerHTML=""; $("nextRow").innerHTML="";
+  updateReplayInfo();
+  renderAnswerArea();
+  window.scrollTo(0,0);
+}
+function renderAnswerArea(){
+  var area=$("answerArea"); area.innerHTML="";
+  if(cur.type==="mc"){
+    var opts=document.createElement("div"); opts.className="opts";
+    cur.options.forEach(function(opt,i){
+      var b=document.createElement("button"); b.textContent=opt;
+      b.addEventListener("click",function(){
+        if(answered)return;
+        var ok=i===cur.ansIdx;
+        opts.querySelectorAll("button").forEach(function(x,j){
+          x.disabled=true; if(j===cur.ansIdx)x.classList.add("right");});
+        if(!ok)b.classList.add("wrong");
+        judge(ok,opt);
+      });
+      opts.appendChild(b);
+    });
+    area.appendChild(opts);
+  }else if(cur.type==="input"){
+    area.innerHTML='<input type="text" id="ansInput" placeholder="輸入學生複述／回答的內容" autocomplete="off">'+
+      '<div class="btnrow"><button class="btn primary" id="checkBtn">檢查答案</button></div>';
+    $("checkBtn").addEventListener("click",function(){
+      if(answered)return;
+      var given=$("ansInput").value.trim();
+      judge(checkInput(given,cur),given);
+    });
+    $("ansInput").addEventListener("keydown",function(e){if(e.key==="Enter")$("checkBtn").click();});
+  }else if(cur.type==="open"){
+    area.innerHTML='<textarea id="ansInput" placeholder="學生口頭回答，可記錄回答內容（可留空）"></textarea>'+
+      '<div class="btnrow"><button class="btn" id="showAnsBtn">顯示參考答案</button></div>'+
+      '<div id="refAns"></div>'+
+      '<div class="btnrow"><button class="btn ok" id="judgeOk">✓ 答對了</button>'+
+      '<button class="btn bad" id="judgeBad">✗ 還沒答對</button></div>';
+    $("showAnsBtn").addEventListener("click",function(){
+      $("refAns").innerHTML='<div class="notice okn">參考答案：'+esc(cur.answer)+"</div>";});
+    $("judgeOk").addEventListener("click",function(){if(!answered)judge(true,$("ansInput").value.trim());});
+    $("judgeBad").addEventListener("click",function(){if(!answered)judge(false,$("ansInput").value.trim());});
+  }else{ /* action */
+    area.innerHTML='<div class="btnrow"><button class="btn ok" id="judgeOk">✓ 做對了</button>'+
+      '<button class="btn bad" id="judgeBad">✗ 還沒做到</button></div>';
+    $("judgeOk").addEventListener("click",function(){if(!answered)judge(true,"（教師觀察）");});
+    $("judgeBad").addEventListener("click",function(){if(!answered)judge(false,"（教師觀察）");});
+  }
+}
+function normalize(s,digits){
+  s=String(s||"");
+  if(digits){var map={"零":0,"一":1,"二":2,"兩":2,"三":3,"四":4,"五":5,"六":6,"七":7,"八":8,"九":9};
+    s=s.replace(/[零一二兩三四五六七八九]/g,function(c){return map[c];});}
+  return s.replace(/[\s、，。．・\-—_:：;；「」『』（）()？?！!\/]/g,"");
+}
+function checkInput(given,item){
+  var g=normalize(given,item.digits);
+  if(!g)return false;
+  return item.keys.every(function(k){return g.indexOf(normalize(k,item.digits))>=0;}) &&
+    (item.keys.length>1 || g===normalize(item.keys[0],item.digits) || g.length<=normalize(item.keys[0],item.digits).length+2);
+}
+function judge(ok,given){
+  answered=true;
+  window.SFX && window.SFX[ok ? "correct" : "wrong"]();
+  curRecord={id:uid(),date:new Date().toISOString(),student:student,
+    level:cur.level==="sP"?"初階 sP":"進階 sA",section:cur.section+"・"+cur.group,
+    item:cur.prompt+" → "+cur.q,given:given||"",answer:cur.answer,
+    correct:!!ok,replay:replayCount(),promptLevel:promptLevel,
+    note:$("noteInput").value.trim(),synced:false};
+  records.push(curRecord); session.push(curRecord); saveRecords(); refreshCodeList();
+  if(gasUrl())pushRecords([curRecord]).then(refreshSyncUI).catch(function(){});
+  var fb=document.createElement("div");
+  fb.className="feedback "+(ok?"ok":"bad");
+  fb.innerHTML=(ok?"答對了！":"再想一想。")+
+    (cur.type==="action"?"":'<span class="ans">正確答案：'+esc(cur.answer)+"</span>");
+  $("feedbackArea").appendChild(fb);
+  var row=$("nextRow"); row.innerHTML="";
+  if(cur.type==="input"||cur.type==="open"){
+    var flip=document.createElement("button"); flip.className="btn";
+    flip.textContent=ok?"改判為錯誤":"改判為正確";
+    flip.addEventListener("click",function(){
+      curRecord.correct=!curRecord.correct; curRecord.synced=false; saveRecords();
+      fb.className="feedback "+(curRecord.correct?"ok":"bad");
+      fb.firstChild.textContent=curRecord.correct?"答對了！（教師改判）":"再想一想。（教師改判）";
+      flip.textContent=curRecord.correct?"改判為錯誤":"改判為正確";
+      if(gasUrl())pushRecords([curRecord]).catch(function(){});
+    });
+    row.appendChild(flip);
+  }
+  var next=document.createElement("button"); next.className="btn primary";
+  next.textContent=qIdx+1<queue.length?"下一題":"看結果";
+  next.addEventListener("click",function(){
+    if(curRecord){curRecord.note=$("noteInput").value.trim();
+      curRecord.replay=replayCount(); curRecord.promptLevel=promptLevel; saveRecords();
+      if(gasUrl()&&!curRecord.synced)pushRecords([curRecord]).catch(function(){});}
+    qIdx++;
+    if(qIdx<queue.length)showQuestion(); else finishSession(false);
+  });
+  row.appendChild(next);
+  next.focus();
+}
+function finishSession(early){
+  if("speechSynthesis" in window)speechSynthesis.cancel();
+  $("quizView").classList.add("hidden");
+  if(!session.length){$("setupView").classList.remove("hidden");refreshSetup();return;}
+  var ok=session.filter(function(r){return r.correct;}).length;
+  $("summaryView").classList.remove("hidden");
+  $("sumScore").textContent=ok+" / "+session.length;
+  $("sumDetail").textContent=student+"・正確率 "+Math.round(ok/session.length*100)+"%"+
+    (early?"（提前結束）":"")+"・獨立答對 "+
+    session.filter(function(r){return r.correct&&r.promptLevel==="獨立";}).length+" 題";
+  $("sumBars").innerHTML=barsHTML(session);
+  $("sumSync").textContent=gasUrl()?"紀錄同步到你的 Google 試算表中；未同步的會在「紀錄」頁顯示，可按立即同步。":
+    "尚未設定試算表同步，紀錄存在這台裝置。設定後可跨裝置查看。";
+  if(gasUrl())syncAll($("sumSync"));
+  refreshSetup();
+}
+function barsHTML(list){
+  var by={}; list.forEach(function(r){by[r.section]=by[r.section]||{n:0,ok:0};
+    by[r.section].n++; if(r.correct)by[r.section].ok++;});
+  return Object.keys(by).sort().map(function(k){var v=by[k],pct=Math.round(v.ok/v.n*100);
+    return '<div class="bar-row"><span>'+esc(k)+'</span><span class="bar"><i style="width:'+pct+
+      '%"></i></span><span>'+v.ok+"/"+v.n+"（"+pct+"%）</span></div>";}).join("");
+}
+function refreshSetup(){
+  refreshCodeList();
+  var hint=gasUrl()?"已設定 Google 試算表同步，作答紀錄會自動上傳。":
+    "尚未設定同步：紀錄先存這台裝置，可匯出 CSV；到「同步設定」貼上 Apps Script 網路應用程式網址即可跨裝置同步。";
+  $("syncHint").textContent=hint;
+  if($("aSyncHint"))$("aSyncHint").textContent=hint;
+}
+
+/* ============ 紀錄頁 ============ */
+function refreshRecordsUI(){
+  var codes={}; records.forEach(function(r){codes[r.student]=1;});
+  var sel=$("recFilter"), curVal=sel.value;
+  sel.innerHTML='<option value="">全部代號</option>'+Object.keys(codes).sort().map(function(c){
+    return '<option value="'+esc(c)+'">'+esc(c)+"</option>";}).join("");
+  sel.value=codes[curVal]?curVal:"";
+  var list=records.filter(function(r){return !sel.value||r.student===sel.value;});
+  var ok=list.filter(function(r){return r.correct;}).length;
+  var days={}; list.forEach(function(r){days[String(r.date).slice(0,10)]=1;});
+  $("recStats").innerHTML=
+    '<div class="stat"><b>'+list.length+"</b><span>總題數</span></div>"+
+    '<div class="stat"><b>'+(list.length?Math.round(ok/list.length*100)+"%":"—")+"</b><span>正確率</span></div>"+
+    '<div class="stat"><b>'+Object.keys(days).length+"</b><span>練習天數</span></div>"+
+    '<div class="stat"><b>'+list.filter(function(r){return r.correct&&r.promptLevel==="獨立";}).length+
+    "</b><span>獨立答對</span></div>";
+  $("recBars").innerHTML=list.length?barsHTML(list):'<p class="muted">尚無紀錄，先到「練習」做幾題。</p>';
+  var pd={}; list.forEach(function(r){pd[r.promptLevel]=(pd[r.promptLevel]||0)+1;});
+  $("recPromptDist").textContent=list.length?
+    ["獨立","重複一次","視覺提示","提示後","不會"].map(function(p){return p+" "+(pd[p]||0)+" 題";}).join("・"):"—";
+  var pending=records.filter(function(r){return !r.synced;}).length;
+  $("recSyncInfo").textContent=gasUrl()?
+    ("已設定試算表同步。"+(pending?"尚有 "+pending+" 筆未上傳，按「立即同步」。":"全部紀錄已同步。")):
+    "尚未設定試算表同步，紀錄只存在這台裝置；清除瀏覽器資料會遺失，建議匯出 CSV 或設定同步。";
+  $("recList").innerHTML=list.slice().reverse().slice(0,100).map(function(r){
+    var d=new Date(r.date);
+    return '<div class="rec"><div class="top"><span class="mark '+(r.correct?"ok":"bad")+'">'+
+      (r.correct?"✓ 正確":"✗ 錯誤")+'</span><span class="tag">'+esc(r.student)+'</span>'+
+      '<span class="tag grey">'+esc(r.section)+'</span><span class="muted small">'+
+      (isNaN(d)?esc(r.date):d.toLocaleString("zh-TW"))+"</span>"+
+      (r.synced?'<span class="tag grey">已同步</span>':'<span class="tag grey">本機</span>')+"</div>"+
+      '<div>'+esc(r.item)+"</div>"+
+      '<div class="small muted">作答：'+esc(r.given||"—")+"・答案："+esc(r.answer)+
+      "・重播 "+r.replay+" 次・"+esc(r.promptLevel)+(r.note?"・備註："+esc(r.note):"")+"</div></div>";
+  }).join("")+(list.length>100?'<p class="muted small">只顯示最近 100 筆，完整紀錄請匯出 CSV 或看試算表。</p>':"");
+}
+$("recFilter").addEventListener("change",refreshRecordsUI);
+$("syncNowBtn").addEventListener("click",function(){syncAll($("recSyncInfo"));});
+$("exportBtn").addEventListener("click",function(){
+  var head=["日期時間","學生代號","階段","項目","題目","作答","正確答案","對錯","重播次數","提示程度","備註"];
+  var lines=[head.join(",")].concat(records.map(function(r){
+    return [r.date,r.student,r.level,r.section,r.item,r.given,r.answer,
+      r.correct?"正確":"錯誤",r.replay,r.promptLevel,r.note].map(function(v){
+      return '"'+String(v==null?"":v).replace(/"/g,'""')+'"';}).join(",");}));
+  download(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}),
+    "聽記聽理解紀錄.csv");
+});
+var clearArmed=false;
+$("clearBtn").addEventListener("click",function(){
+  if(!clearArmed){clearArmed=true;$("clearBtn").textContent="確定清除本機紀錄？再按一次";
+    setTimeout(function(){clearArmed=false;$("clearBtn").textContent="清除本機紀錄";},4000);return;}
+  records=[];saveRecords();clearArmed=false;$("clearBtn").textContent="清除本機紀錄";
+  refreshRecordsUI();refreshCodeList();
+  $("recSyncInfo").textContent="本機紀錄已清除。試算表上的紀錄不受影響，按「立即同步」可讀回。";
+});
+function download(blob,name){
+  var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+}
+
+/* ============ 同步設定頁 ============ */
+function refreshSyncUI(){
+  var url=gasUrl();
+  $("gasUrl").value=url;
+  var pending=records.filter(function(r){return !r.synced;}).length;
+  $("syncStatus").className="notice"+(url?" okn":"");
+  $("syncStatus").innerHTML=url?
+    "已設定同步：紀錄會寫入你的 Google 試算表。目前本機 "+records.length+" 筆"+
+    (pending?"，其中 "+pending+" 筆尚未上傳。":"，全部已同步。"):
+    "尚未設定：紀錄只存在這台裝置的瀏覽器，可匯出 CSV。照下方步驟設定一次，即可跨裝置同步。";
+  refreshSetup();
+}
+$("saveUrlBtn").addEventListener("click",function(){
+  var url=$("gasUrl").value.trim();
+  if(url&&!/^https:\/\/script\.google\.com\//.test(url)){
+    $("testResult").textContent="這個網址看起來不像 Apps Script 網路應用程式網址（應以 https://script.google.com/ 開頭、/exec 結尾），請確認後再儲存。";return;}
+  localStorage.setItem(LS_URL,url); refreshSyncUI();
+  $("testResult").textContent=url?"網址已儲存在這台裝置。接著按「測試連線並讀回紀錄」。":"已清除網址。";
+  if(url)syncAll($("testResult"));
+});
+$("removeUrlBtn").addEventListener("click",function(){
+  localStorage.removeItem(LS_URL);refreshSyncUI();$("testResult").textContent="已移除網址，紀錄改存本機。";});
+$("testUrlBtn").addEventListener("click",function(){
+  if(!gasUrl()){$("testResult").textContent="請先貼上並儲存網址。";return;}
+  syncAll($("testResult"));
+});
+$("downloadBtn").addEventListener("click",function(){
+  var html="<!doctype html>\n"+document.documentElement.outerHTML;
+  download(new Blob([html],{type:"text/html;charset=utf-8"}),"聽記聽理解互動教材.html");
+});
+$("gasCodeView").textContent=$("gasCode").textContent.trim();
+$("copyCodeBtn").addEventListener("click",function(){
+  var code=$("gasCode").textContent.trim();
+  function done(){$("copyCodeBtn").textContent="已複製，貼到 Apps Script 即可";
+    setTimeout(function(){$("copyCodeBtn").textContent="複製 Apps Script 程式碼";},3000);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(code).then(done).catch(function(){fallback();});
+  else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=code;document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");done();}catch(e){}ta.remove();}
+});
+
+/* ============ 能力檢測 ============ */
+function AQ(stage,title,present,task,criterion){
+  return {stage:stage,title:title,present:present,task:task,criterion:criterion};}
+var COMM_DIMS=[
+ {id:"understand",name:"訊息理解",desc:"聽懂指令、句型與對話內容",
+  material:"本頁練習：初階 sP-A 聽指令、sP-C 短句聽理解；進階 sA-A 三步指令、sA-D 多重訊息",
+  start:{below:"從一步指令＋實物配對開始，先確認輔具聽得到，再練常用詞彙與日常指令。",
+    basic:"練兩步指令與基本句型理解，逐步減少視覺提示。",
+    bridge:"加入三步指令、否定與條件句，開始練抓廣播重點。",
+    adv:"練多重訊息分辨、長句推論與意圖情緒解讀，加入背景噪音情境。"},
+  items:[
+   AQ("sP","聽指令做動作","桌上放鉛筆、橡皮擦、課本。唸：「把橡皮擦放在課本上面。」只唸一次。","學生聽完把橡皮擦放到課本上面。","位置與物品都正確；重唸或指給他看才做到，記「提示後」。"),
+   AQ("sP","基本句型理解","唸：「小狗追著蝴蝶跑。」再問：「誰追誰？」可給三張圖卡或口頭選項：蝴蝶追小狗／小狗追蝴蝶／小狗追小貓。","學生指出或說出「小狗追蝴蝶」。","主詞與受詞不顛倒。"),
+   AQ("sP","日常訊息理解","唸：「下課先洗手，再吃點心。」問：「先做什麼？後做什麼？」","學生依序說出先洗手、後吃點心。","先後順序正確，兩件事都說到。"),
+   AQ("sP","對話主題理解","唸短對話：「甲：你昨天去哪裡玩？乙：我去公園溜滑梯，還看到小狗。」問：「他們在談什麼？」","學生說出談昨天去公園玩（或溜滑梯）。","能抓主題，不只複述單一詞彙。"),
+   AQ("sA","多重訊息抓重點","唸廣播：「明天上午九點，三年級到活動中心看表演，請帶水壺、穿運動服，八點五十分在教室外排隊。」問時間、地點、要帶什麼。","學生回答九點、活動中心、水壺（與運動服）。","三個重點至少答對兩個；全對且不需重唸為獨立。"),
+   AQ("sA","複雜指令（條件與否定）","桌上放紅筆、藍筆、尺。唸：「不要拿尺；如果老師拍手，就拿藍筆，沒拍手就拿紅筆。」先不拍手，等學生反應後再拍手重測一次。","學生依條件拿對筆，且不拿尺。","兩次都正確為獨立；錯一次經提醒修正記「提示後」。"),
+   AQ("sA","意圖與情緒解讀","唸情境：「同學看著空空的便當盒，皺著眉頭說：『我的午餐呢？』」問：「他怎麼了？他想做什麼？」","學生說出他找不到午餐、著急，想找午餐或求助。","能推論情緒與意圖，不只回答字面意思。"),
+   AQ("sA","複雜句型理解","唸：「阿哲比小宇高，小宇比美玲高。雖然美玲最矮，可是她跑得最快。」問：「誰最高？誰跑最快？」","學生回答阿哲最高、美玲跑最快。","兩問都正確，能分辨比較與轉折訊息。")]},
+ {id:"express",name:"訊息表達",desc:"命名、句型表達、敘事與說明",
+  material:"本頁練習可作聽後表達素材：sP-D 短故事答題、sA-C 故事與說明答題；另建議日常問答與敘事圖卡",
+  start:{below:"從命名常用物品與表達基本需求開始，搭配圖卡或實物，練二至三詞組合。",
+    basic:"練基本句型完整句：誰＋做什麼＋在哪裡，回答日常問題。",
+    bridge:"加入因為／所以、先／後等連接詞，練看圖說三句話。",
+    adv:"練敘事重述、程序說明與表達意見附理由，逐步要求摘要與評論。"},
+  items:[
+   AQ("sP","命名與用途","出示三樣常見物品或圖卡（如牙刷、雨傘、杯子），逐一問：「這是什麼？做什麼用的？」","學生說出名稱與用途。","三樣至少兩樣名稱正確，並能說出一種用途。"),
+   AQ("sP","表達基本需求","情境扮演：告訴學生「你現在很渴，想喝水，可是水壺在老師桌上」，請他向老師說。","學生用完整句表達需求，如「老師，我想喝水，可以拿水壺嗎？」","需求清楚、句子完整；只說單詞或比手勢記「提示後」以下。"),
+   AQ("sP","回答日常問題","依序問：「你今天怎麼來學校？」「和誰一起來？」「早餐吃了什麼？」","學生逐題回答。","三題至少兩題回答切題且完整。"),
+   AQ("sP","看圖描述","出示一張校園或教室情境圖，問：「圖裡有誰？在哪裡？在做什麼？」","學生說出人物、地點、動作三個要素。","三要素齊全為獨立；經追問才補齊記「提示後」。"),
+   AQ("sA","敘事重述","唸短故事（約四句，含起因、經過、結果），或出示四格圖，請學生說一次故事。","學生依序說出起因、經過、結果。","順序正確、三部分齊全；漏一部分經提醒補上記「提示後」。"),
+   AQ("sA","複雜句型表達","問：「為什麼下雨天要帶雨傘？」再請學生用「雖然……但是……」說一句話（可給情境：功課很多）。","學生用因為／所以與雖然／但是正確表達。","兩句都合乎句型與邏輯為獨立。"),
+   AQ("sA","程序說明","請學生說明一件熟悉的事的步驟，如借書、洗手或泡牛奶，至少三步。","學生依序說明步驟。","步驟順序正確且完整，聽者照做能完成。"),
+   AQ("sA","意見與理由","問：「下課時間變長好不好？為什麼？」或依學生經驗換題。","學生表達立場並給出兩個理由。","立場清楚、理由與立場相關；只給一個理由記「提示後」。")]},
+ {id:"interact",name:"互動交流",desc:"回應、起始、輪替、澄清與修補",
+  material:"本頁練習可搭配：sP-D／sA-C 答題時練輪流問答；另建議語用社交情境卡與角色扮演",
+  start:{below:"從回應招呼、被叫名字有反應開始，練用詞彙或圖卡提出需求。",
+    basic:"練主動打招呼、加入遊戲先詢問、簡單問答輪流三回合。",
+    bridge:"拉長對話回合，加入追問與請求澄清句型。",
+    adv:"練溝通修補策略與依對象調整說法，進入主題討論。"},
+  items:[
+   AQ("sP","回應招呼","教師向學生打招呼並問：「你今天好嗎？」","學生回應招呼並回答。","有眼神或口語回應且切題；需提醒才回應記「提示後」。"),
+   AQ("sP","起始對話／提出需求","安排情境：桌上有學生喜歡的貼紙或玩具，教師不主動給，觀察學生如何開口。","學生主動向教師提出需求或開啟話題。","主動且表達清楚為獨立；經眼神或口頭暗示才開口記「提示後」。"),
+   AQ("sP","對話輪流","與學生簡單問答三回合（如喜歡的食物、動物、顏色），觀察是否等對方說完再回答。","學生輪流回答、不搶話。","三回合都等對方說完；提醒一次記「提示後」。"),
+   AQ("sP","加入與結束","情境扮演：教師假裝在玩遊戲，請學生加入；結束時請學生道別。","學生先詢問（如「我可以一起玩嗎？」），結束時說再見。","加入有詢問、結束有道別，兩者齊全為獨立。"),
+   AQ("sA","持續對話與追問","就學生有興趣的主題聊五回合，教師適時停頓，觀察學生是否接話或追問。","學生維持主題對話五回合，並至少追問或補充一次。","不偏題、能接續對方內容。"),
+   AQ("sA","請求澄清","故意給模糊指令：「把那個東西放到那邊。」不指任何物品。","學生主動問清楚，如「哪一個東西？放哪裡？」","主動請求澄清為獨立；猜測亂做或呆住經提醒才問記「提示後」以下。"),
+   AQ("sA","溝通修補","學生表達時教師假裝聽不懂，說：「我聽不懂，你可以再說一次嗎？」","學生換說法、補充說明或用手勢／圖卡輔助。","能調整表達方式讓對方懂；只是原句重複大聲記「提示後」。"),
+   AQ("sA","依對象調整說法","請學生把同一件事（如明天校外教學要帶水壺）分別說給低年級學弟妹和校長聽。","學生依對象調整用詞與禮貌程度。","兩種說法有明顯差異且都合適為獨立。")]},
+ {id:"cooperate",name:"合作參與",desc:"參與團體、分享輪流、分工協調與發表",
+  material:"本頁練習可小組進行：輪流答題、合作抓廣播重點；另建議小組任務與討論活動",
+  start:{below:"從參與團體活動聽規則跟著做開始，安排明確小任務與視覺流程表。",
+    basic:"練分享材料、輪流使用與完成分配任務，遇到困難先求助。",
+    bridge:"進入小組分工，練表達意見與接受不同意見。",
+    adv:"練協調分工、指導同儕與主題討論發表，依同儕理解調整策略。"},
+  items:[
+   AQ("sP","參與團體活動","進行簡單團體活動（如跟著拍手節奏、聽指令做動作），觀察學生是否跟上規則。","學生跟著團體完成活動。","大部分時間跟上；需個別提醒才跟上記「提示後」。"),
+   AQ("sP","分享與輪流","安排與同儕或教師共用一份材料（如一盒色筆），觀察使用情形。","學生輪流使用、不獨占，經要求願意分享。","主動輪流為獨立；提醒後才分享記「提示後」。"),
+   AQ("sP","完成分配任務","分配小任務：「請把這三本作業簿發給三位同學（或放到三個位置）。」","學生完成任務並回報。","全部完成且對象正確。"),
+   AQ("sP","遇到困難求助","給稍微困難的任務（如拼圖缺一片、盒子打不開），觀察反應。","學生主動向教師或同儕求助並說明困難。","能說出卡在哪裡；放棄或情緒爆發記「還不會」。"),
+   AQ("sA","小組分工協調","小組任務情境（實作或口頭模擬）：要做海報，有人想畫圖、有人想寫字，意見不同，請學生參與協調。","學生提出分工或折衷辦法。","辦法可行且顧及他人意見。"),
+   AQ("sA","指導同儕","請學生教教師（扮演不會的同學）完成一個步驟，如摺紙飛機第一步或操作平板開檔案。","學生分步說明並確認對方跟上。","步驟清楚、會檢查對方理解；只自己做給對方看記「提示後」。"),
+   AQ("sA","主題討論發表","給主題（如「班級公約要訂什麼」），學生發表意見並回應一個不同意見。","學生發表並回應他人。","意見清楚且回應切題、不人身攻擊。"),
+   AQ("sA","調整合作策略","情境：小組進度落後，同儕聽不懂分工，請學生想辦法。","學生提出調整，如換簡單說法、重新分工、檢查進度。","策略具體可行；只催促同儕記「提示後」以下。")]}
+];
+var AT_CATS={
+ hearing:{name:"聽覺輔具",device:"助聽器／電子耳／FM 調頻系統",parts:"電池、耳模、開關、音量或 FM 接收器",
+   knowUse:"上課與日常聆聽時配戴，FM 用來把老師的聲音直接送到耳朵",
+   chooseScene:"在吵雜的禮堂聽演講、和在安靜教室寫作業，兩種情境",
+   adjust:"音量大小與 FM 連線",startSteps:"配戴好輔具、開機、確認 FM 已連線",
+   operateTask:"聽教師唸三個詞並複述，確認聽得清楚",
+   adjustTask:"依情境調整音量或重新連線 FM，讓聲音清楚不過大",
+   maintain:"清潔耳模、換電池或充電、放進乾燥盒收納",
+   trouble:"輔具突然沒聲音",troubleSteps:"檢查開關、電池電量、耳模是否塞住、FM 是否連線"},
+ comm:{name:"溝通輔具",device:"溝通板／溝通筆／平板溝通 App",parts:"圖卡、語音輸出、版面分類、充電孔",
+   knowUse:"表達需求、回答問題與參與對話時使用",
+   chooseScene:"想喝水、想上廁所、想加入遊戲三種情境",
+   adjust:"版面分類與常用句位置",startSteps:"拿出溝通輔具、開機、打開常用版面",
+   operateTask:"用輔具組一句完整的話表達需求（如「我想喝水」）",
+   adjustTask:"找到需要的圖卡或句子，必要時切換版面分類",
+   maintain:"充電、擦拭螢幕、檢查圖卡是否齊全、備份版面",
+   trouble:"按了圖卡沒有聲音",troubleSteps:"檢查音量、是否靜音、電量、App 是否當機重開"},
+ reading:{name:"閱讀書寫輔具",device:"放大鏡／擴視機／有聲書／語音朗讀軟體",parts:"鏡頭或鏡片、字體大小、對比、朗讀速度設定",
+   knowUse:"看課本、寫作業與閱讀課外書時使用",
+   chooseScene:"看課本小字、看黑板、聽故事三種情境",
+   adjust:"字體大小、對比與朗讀速度",startSteps:"架好輔具、開機、調整到看得清楚",
+   operateTask:"用輔具讀完一段課文並回答一個問題",
+   adjustTask:"把字體或對比調到適合自己的程度，朗讀速度調順",
+   maintain:"清潔鏡頭或鏡片、充電、收納保護",
+   trouble:"畫面模糊或朗讀沒聲音",troubleSteps:"檢查鏡頭是否髒、對焦、音量、電量與設定"},
+ computer:{name:"電腦輔具",device:"電腦／平板與鍵盤、滑鼠、觸控或開關輸入設備",parts:"電源、鍵盤滑鼠或開關、檔案位置、網路連線",
+   knowUse:"打字交作業、查資料與使用學習軟體時使用",
+   chooseScene:"寫作文、查資料、交作業三種情境",
+   adjust:"字體大小、滑鼠速度或開關掃描速度",startSteps:"開機、登入、打開要用的程式或檔案",
+   operateTask:"輸入一句話並存檔，或完成教師指定的操作任務",
+   adjustTask:"調整字體大小或輸入設定到適合自己的程度",
+   maintain:"充電、清潔鍵盤螢幕、整理檔案、正確關機",
+   trouble:"檔案找不到或網路連不上",troubleSteps:"檢查存檔位置、網路連線、重新整理或重開程式"}
+};
+var AT_DIMS=[
+ {id:"know",name:"認識輔具",desc:"名稱、部位、用途與狀態"},
+ {id:"choose",name:"選用",desc:"依情境選輔具與設定"},
+ {id:"operate",name:"正確操作",desc:"啟動、操作、調整到獨立完成"},
+ {id:"maintain",name:"維護與故障排除",desc:"保養、發現異常、基本排除與求助"}];
+function atItems(dimId,c){
+  if(dimId==="know")return [
+   AQ("at","指認輔具與部位","把學生的"+c.device+"放在面前，問名稱，並請他指出："+c.parts+"。","學生說出名稱並指出部位。","名稱正確、至少指出兩個部位。"),
+   AQ("at","說出用途","問：「這個輔具什麼時候用？幫你什麼？」","學生說明用途。","能說出"+c.knowUse+"的大意。"),
+   AQ("at","分辨自己的輔具與配件","混放學生自己的輔具配件與其他物品，請學生找出屬於自己的一組。","學生正確挑出自己的輔具與配件。","全部挑對、不拿別人的。"),
+   AQ("at","檢查輔具狀態","在安全範圍內呈現未就緒狀態（如未開機、未連線、設定跑掉），請學生檢查。","學生發現哪裡不對並指出。","能指出問題所在；經提醒才發現記「提示後」。")];
+  if(dimId==="choose")return [
+   AQ("at","依情境選輔具／功能","呈現情境："+c.chooseScene+"，逐一問該用什麼輔具或功能。","學生依情境選出合適的輔具或功能。","選擇合適並能簡單說原因。"),
+   AQ("at","選合適設定","問學生"+c.adjust+"應該怎麼設才適合自己，請他實際設定或指出。","學生選出適合自己的設定。","設定後使用順暢、不需教師修正。"),
+   AQ("at","判斷需不需要用","給兩個情境：一個需要輔具、一個不需要（如休息不用配戴、自由活動），問學生判斷。","學生正確判斷何時用、何時不用。","兩情境都判斷正確。"),
+   AQ("at","比較選項說明理由","呈現兩種輔具或設定選項，請學生選一個並說為什麼。","學生做出選擇並說明理由。","理由與自己的需求相關。")];
+  if(dimId==="operate")return [
+   AQ("at","啟動與準備","輔具放在收納位置，請學生自己準備好："+c.startSteps+"。","學生獨立完成準備。","步驟完整、順序正確；提醒一步記「提示後」。"),
+   AQ("at","基本操作完成任務","請學生"+c.operateTask+"。","學生用輔具完成任務。","任務完成且操作正確。"),
+   AQ("at","調整設定","請學生"+c.adjustTask+"。","學生調整到適合狀態。","調整後效果合適、不需代勞。"),
+   AQ("at","完整流程獨立完成","請學生從拿出輔具、使用、到用完收好，完整做一次，教師只觀察不提醒。","學生獨立完成全流程。","全程不需提醒為獨立；提醒一至兩次記「提示後」。")];
+  return [
+   AQ("at","日常維護","請學生示範日常維護："+c.maintain+"。","學生正確示範維護步驟。","步驟正確、不損壞輔具。"),
+   AQ("at","發現異常並描述","呈現或口述情境：「"+c.trouble+"」，問學生哪裡怪、怎麼發現的。","學生描述異常情形。","描述清楚，能說出與平常不同之處。"),
+   AQ("at","基本故障排除","請學生照步驟檢查："+c.troubleSteps+"。","學生依序檢查並嘗試排除。","檢查順序合理；經提醒才想起步驟記「提示後」。"),
+   AQ("at","知道何時求助","問：「自己修不好時找誰？怎麼說？」並確認學生知道不自己拆解輔具。","學生說出求助對象與說法。","對象正確、能描述問題；知道不亂拆。")];
+}
+var AT_START={
+ know:{need:"從認識自己的輔具名稱、部位與用途開始，搭配實物與圖卡。",
+   partial:"加強檢查輔具狀態的習慣：開機、電量、連線逐項確認。",
+   indep:"可進到選用與操作向度，認識部分定期複習即可。"},
+ choose:{need:"用情境卡練「什麼時候用什麼」，先二選一再增加選項。",
+   partial:"練依情境調整設定，並練習說出選擇理由。",
+   indep:"可讓學生自己決定使用時機，教師抽查即可。"},
+ operate:{need:"拆解操作步驟逐項教，搭配流程圖卡，協助逐步撤除。",
+   partial:"減少提醒次數，練完整流程一次做完。",
+   indep:"維持獨立操作，加入新功能或進階設定。"},
+ maintain:{need:"先教日常維護與「有問題找誰」，故障排除由教師示範。",
+   partial:"練基本排除檢查表，照表逐項檢查。",
+   indep:"可負責自己的輔具維護，定期檢查紀錄即可。"}};
+
+var aType="comm", aCat="hearing", aStudent="", aQueue=[], aIdx=0, aSession=[],
+    aStopped={}, aStreak={}, aRated=false, aEarly=false, aSummaryText="", aPlanned={};
+segWire("aTypeSeg","type",function(v){aType=v;$("aCatWrap").classList.toggle("hidden",v!=="at");renderADims();});
+segWire("aCatSeg","cat",function(v){aCat=v;updateAPool();});
+function aDims(){return aType==="comm"?COMM_DIMS:AT_DIMS;}
+function renderADims(){
+  var box=$("aDimChecks");box.innerHTML="";
+  aDims().forEach(function(d){
+    var lab=document.createElement("label");
+    lab.innerHTML='<input type="checkbox" value="'+d.id+'" checked><span><b>'+d.name+
+      "</b><span>"+d.desc+"</span></span>";
+    lab.querySelector("input").addEventListener("change",updateAPool);
+    box.appendChild(lab);});
+  updateAPool();
+}
+function aChosenDims(){
+  var ids={};$("aDimChecks").querySelectorAll("input:checked").forEach(function(c){ids[c.value]=1;});
+  return aDims().filter(function(d){return ids[d.id];});
+}
+function updateAPool(){
+  var dims=aChosenDims(), per=aType==="comm"?8:4, n=dims.length*per;
+  $("aPoolInfo").textContent=n?("共 "+n+" 題（"+(aType==="comm"?"每向度初階 4 題＋進階 4 題":"每向度 4 題，輔具類別："+AT_CATS[aCat].name)+
+    "）。連續 2 題「還不會」自動停止該向度，實際題數會少於 "+n+" 題。"):"請至少勾選一個向度。";
+  $("aStartBtn").disabled=!n;
+}
+$("aStudentCode").value=localStorage.getItem(LS_STU)||"";
+$("aStartBtn").addEventListener("click",function(){
+  aStudent=$("aStudentCode").value.trim();
+  if(!aStudent){$("aStudentCode").focus();$("aPoolInfo").textContent="請先輸入學生代號（例：學生A），不要用真名。";return;}
+  localStorage.setItem(LS_STU,aStudent);$("studentCode").value=aStudent;
+  aQueue=[];aPlanned={};
+  aChosenDims().forEach(function(d){
+    var items=aType==="comm"?d.items:atItems(d.id,AT_CATS[aCat]);
+    items.forEach(function(it){
+      aQueue.push({dimId:d.id,dimName:d.name,stage:it.stage,title:it.title,
+        present:it.present,task:it.task,criterion:it.criterion});
+      var k=d.id+"|"+it.stage;aPlanned[k]=(aPlanned[k]||0)+1;});
+  });
+  aIdx=0;aSession=[];aStopped={};aStreak={};aEarly=false;
+  $("aSetupView").classList.add("hidden");$("aResultView").classList.add("hidden");
+  $("aQuizView").classList.remove("hidden");
+  showAssessQ();
+});
+function aStageLabel(q){
+  return aType==="comm"?(q.stage==="sP"?"初階 sP":"進階 sA"):AT_CATS[aCat].name;}
+function showAssessQ(){
+  while(aIdx<aQueue.length&&aStopped[aQueue[aIdx].dimId])aIdx++;
+  if(aIdx>=aQueue.length){finishAssess();return;}
+  var q=aQueue[aIdx];aRated=false;
+  $("aDimTag").textContent=q.dimName+"・"+aStageLabel(q);
+  $("aStudentTag").textContent=aStudent;
+  var done=aSession.length;
+  $("aProgressText").textContent="已完成 "+done+" 題／最多 "+aQueue.length+" 題";
+  $("aBar").style.width=(done/aQueue.length*100)+"%";
+  $("aTitle").textContent=q.title;
+  $("aPresent").textContent=q.present;
+  $("aTask").textContent=q.task;
+  $("aCriterion").textContent="判準："+q.criterion;
+  $("aCriterion").classList.add("hidden");
+  $("aCriterionBtn").textContent="教師看判準";
+  $("aNoteInput").value="";$("aFeedback").innerHTML="";$("aNextRow").innerHTML="";
+  $("aRateRow").querySelectorAll("button").forEach(function(b){b.disabled=false;});
+  $("aSkipBtn").disabled=false;
+  window.scrollTo(0,0);
+}
+$("aCriterionBtn").addEventListener("click",function(){
+  var el=$("aCriterion"),hid=el.classList.toggle("hidden");
+  $("aCriterionBtn").textContent=hid?"教師看判準":"隱藏判準";});
+$("aSkipBtn").addEventListener("click",function(){
+  if(aRated)return;
+  var q=aQueue[aIdx];
+  aSession.push({dimId:q.dimId,dimName:q.dimName,stage:q.stage,title:q.title,
+    rating:"跳過",score:0,skipped:true,note:$("aNoteInput").value.trim()});
+  aIdx++;showAssessQ();});
+$("aRateRow").querySelectorAll("button").forEach(function(b){
+  b.addEventListener("click",function(){
+    if(aRated)return;aRated=true;
+    var q=aQueue[aIdx],rating=b.dataset.rate;
+    var score=rating==="獨立"?2:(rating==="提示後"?1:0);
+    var entry={dimId:q.dimId,dimName:q.dimName,stage:q.stage,title:q.title,
+      rating:rating,score:score,skipped:false,note:$("aNoteInput").value.trim()};
+    aSession.push(entry);
+    var rec={id:uid(),date:new Date().toISOString(),student:aStudent,
+      level:aType==="comm"?("能力檢測・溝通訓練 "+aStageLabel(q)):
+        ("能力檢測・輔助科技應用（"+AT_CATS[aCat].name+"）"),
+      section:"能力檢測・"+q.dimName,item:q.title+"｜"+q.task,
+      given:rating==="獨立"?"獨立完成":(rating==="提示後"?"提示後完成":"還不會"),
+      answer:q.criterion,correct:rating!=="不會",replay:0,promptLevel:rating,
+      note:entry.note,synced:false};
+    entry.record=rec;records.push(rec);saveRecords();refreshCodeList();
+    if(gasUrl())pushRecords([rec]).then(refreshSyncUI).catch(function(){});
+    aStreak[q.dimId]=rating==="不會"?(aStreak[q.dimId]||0)+1:0;
+    var stopNow=aStreak[q.dimId]>=2&&!aStopped[q.dimId];
+    if(stopNow)aStopped[q.dimId]=true;
+    $("aRateRow").querySelectorAll("button").forEach(function(x){x.disabled=true;});
+    $("aSkipBtn").disabled=true;
+    $("aFeedback").innerHTML='<div class="feedback '+(rating==="不會"?"bad":"ok")+'">已記錄：'+
+      esc(rec.given)+(stopNow?'<span class="ans">「'+esc(q.dimName)+'」連續 2 題還不會，本向度自動停止，跳到下一向度。</span>':"")+"</div>";
+    var next=document.createElement("button");next.className="btn primary";
+    next.textContent="下一題";
+    next.addEventListener("click",function(){
+      entry.note=$("aNoteInput").value.trim();rec.note=entry.note;rec.synced=false;saveRecords();
+      if(gasUrl())pushRecords([rec]).catch(function(){});
+      aIdx++;showAssessQ();});
+    $("aNextRow").appendChild(next);next.focus();
+  });});
+$("aQuitBtn").addEventListener("click",function(){aEarly=true;finishAssess();});
+$("aAgainBtn").addEventListener("click",function(){
+  $("aResultView").classList.add("hidden");$("aSetupView").classList.remove("hidden");refreshSetup();});
+$("aGoRecordsBtn").addEventListener("click",function(){showView("records");});
+
+function aStageStat(dimId,stage){
+  var answered=aSession.filter(function(e){return e.dimId===dimId&&e.stage===stage&&!e.skipped;});
+  var skipped=aSession.filter(function(e){return e.dimId===dimId&&e.stage===stage&&e.skipped;}).length;
+  var planned=aPlanned[dimId+"|"+stage]||0;
+  var score=answered.reduce(function(s,e){return s+e.score;},0);
+  var max=((aEarly&&!aStopped[dimId])?answered.length:Math.max(answered.length,planned-skipped))*2;
+  return {n:answered.length,score:score,max:max,pct:max?score/max:null,
+    indep:answered.filter(function(e){return e.rating==="獨立";}).length};
+}
+function finishAssess(){
+  $("aQuizView").classList.add("hidden");
+  if(!aSession.some(function(e){return !e.skipped;})){
+    $("aSetupView").classList.remove("hidden");refreshSetup();return;}
+  var typeName=aType==="comm"?"溝通訓練":("輔助科技應用（"+AT_CATS[aCat].name+"）");
+  $("aResultMeta").textContent=aStudent+"・"+typeName+"・"+new Date().toLocaleDateString("zh-TW")+
+    (aEarly?"・提前結束，僅供參考":"");
+  var lines=[aStudent+" 能力檢測（"+typeName+"）"+new Date().toLocaleDateString("zh-TW")];
+  var html=aChosenDims().map(function(d){
+    var label,key,detail,start,material;
+    if(aType==="comm"){
+      var sp=aStageStat(d.id,"sP"),sa=aStageStat(d.id,"sA");
+      if(!sp.n){label="未檢測";key="below";}
+      else if(sp.pct<0.5){label="初階起步（尚未穩定）";key="below";}
+      else if(!sa.n){label="初階";key="basic";}
+      else if(sa.pct>=0.75){label="進階";key="adv";}
+      else if(sa.pct>=0.4){label="初階→進階銜接";key="bridge";}
+      else{label="初階";key="basic";}
+      detail="初階得分 "+sp.score+"／"+sp.max+"（獨立 "+sp.indep+" 題）・進階得分 "+
+        (sa.n?sa.score+"／"+sa.max+"（獨立 "+sa.indep+" 題）":"未測")+
+        (aStopped[d.id]?"・連續答錯自動停止":"");
+      start=label==="未檢測"?"尚未檢測此向度，測完再決定教學起點。":d.start[key];material=d.material;
+    }else{
+      var st=aStageStat(d.id,"at");
+      if(!st.n){label="未檢測";key="need";}
+      else if(st.pct>=0.75){label="獨立";key="indep";}
+      else if(st.pct>=0.4){label="部分獨立";key="partial";}
+      else{label="需協助";key="need";}
+      detail="得分 "+st.score+"／"+st.max+"（獨立 "+st.indep+" 題）"+
+        (aStopped[d.id]?"・連續答錯自動停止":"");
+      start=label==="未檢測"?"尚未檢測此向度，測完再決定教學起點。":AT_START[d.id][key];
+      material=aCat==="hearing"?"本頁練習前先用 Ling 六音確認聽得到，再進 sP-A 聽指令":
+        "搭配實際輔具操作練習；本頁 sP-D／sA-C 答題可作溝通情境素材";
+    }
+    lines.push(d.name+"："+label+"（"+detail+"）建議起點："+start);
+    var pct=aType==="comm"?(aStageStat(d.id,"sA").n?Math.round((aStageStat(d.id,"sP").pct||0)*50+(aStageStat(d.id,"sA").pct||0)*50):Math.round((aStageStat(d.id,"sP").pct||0)*100))
+      :Math.round((aStageStat(d.id,"at").pct||0)*100);
+    return '<div class="profile"><h3>'+esc(d.name)+'<span class="badge'+
+      (key==="below"||key==="need"?" soft":"")+'">'+esc(label)+'</span></h3>'+
+      '<div class="bar"><i style="width:'+pct+'%"></i></div>'+
+      '<p class="small muted">'+esc(detail)+"</p>"+
+      "<p><strong>建議教學起點：</strong>"+esc(start)+"</p>"+
+      '<p class="small muted">對應教材：'+esc(material)+"</p></div>";
+  }).join("");
+  $("aProfile").innerHTML=html;
+  lines.push("（教學起點篩檢，非標準化測驗，不能取代正式評估與鑑定）");
+  aSummaryText=lines.join("\n");
+  $("aResultView").classList.remove("hidden");
+  $("aResultSync").textContent=gasUrl()?"檢測紀錄同步到你的 Google 試算表中。":
+    "尚未設定試算表同步，檢測紀錄存在這台裝置，可匯出 CSV。";
+  if(gasUrl())syncAll($("aResultSync"));
+  refreshSetup();window.scrollTo(0,0);
+}
+$("aExportBtn").addEventListener("click",function(){
+  var head=["日期","學生代號","檢測","向度","階段","題目","表現","備註"];
+  var typeName=aType==="comm"?"溝通訓練":("輔助科技應用（"+AT_CATS[aCat].name+"）");
+  var lines=[head.join(",")].concat(aSession.map(function(e){
+    return [new Date().toLocaleDateString("zh-TW"),aStudent,typeName,e.dimName,
+      aType==="comm"?(e.stage==="sP"?"初階 sP":"進階 sA"):AT_CATS[aCat].name,
+      e.title,e.skipped?"跳過（不適用）":e.rating,e.note].map(function(v){
+      return '"'+String(v==null?"":v).replace(/"/g,'""')+'"';}).join(",");}));
+  download(new Blob(["\ufeff"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"}),
+    "能力檢測結果_"+aStudent+".csv");});
+$("aCopyBtn").addEventListener("click",function(){
+  function done(){$("aCopyBtn").textContent="已複製結果摘要";
+    setTimeout(function(){$("aCopyBtn").textContent="複製結果摘要";},3000);}
+  if(navigator.clipboard&&navigator.clipboard.writeText)
+    navigator.clipboard.writeText(aSummaryText).then(done).catch(function(){fallback();});
+  else fallback();
+  function fallback(){
+    var ta=document.createElement("textarea");ta.value=aSummaryText;document.body.appendChild(ta);
+    ta.select();try{document.execCommand("copy");done();}catch(e){}ta.remove();}});
+
+
+/* ============ 初始化 ============ */
+renderADims();
+renderSectionChecks(); refreshSetup(); refreshRecordsUI(); refreshSyncUI();
+if(gasUrl())syncAll(null);
+</script>
+</body>
+</html>
