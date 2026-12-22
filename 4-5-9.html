@@ -124,7 +124,7 @@
 
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>九歐｜115上 IEP 三週六堂互動學習單（語音輸入版）</title>
+  <title>115上 IEP 三週六堂互動學習單（語音輸入版）</title>
   <style>
     :root {
       --bg: #f4f7fb;
@@ -613,7 +613,7 @@
   <div class="topbar-inner">
     <div class="header-row">
       <div class="brand">
-        <h1>🎯 九歐｜115上 IEP 三週六堂互動學習單（語音輸入版）</h1>
+        <h1>🎯 115上 IEP 三週六堂互動學習單（語音輸入版）</h1>
         <p>特殊需求領域－溝通訓練｜支援 🎤 中文語音輸入答案・🔊 題目朗讀・💾 自動存檔・📊 IEP 評量計分匯出</p>
       </div>
       <div class="header-actions">
@@ -1130,7 +1130,7 @@
 </main>
 
 <script>
-  const STORAGE_KEY = 'ou_lichin_115_1_iep_6lessons_v1';
+  const STORAGE_KEY = 'teaching_4-5-9_v2';
 
   const GOALS = [
     { id: '1-1', name: '閱讀指定短文，指認並擷取至少 3 個情緒詞彙並說明文意（紙筆 A／口頭 O）', lessons: '第1、2堂', formKey: 'g11_form_pct', sumKey: 'g11_sum_pct' },
@@ -1453,7 +1453,7 @@
   // Export Report for Teacher
   function copyFullReport() {
     const lines = [];
-    lines.push('【九歐｜115上 IEP 三週六堂補齊評量紀錄報告】');
+    lines.push('【115上 IEP 三週六堂補齊評量紀錄報告】');
     lines.push('匯出時間：' + new Date().toLocaleString('zh-TW'));
     lines.push('');
     lines.push('=== 一、7 項目標評量進度 ===');
@@ -1493,7 +1493,7 @@
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = '九歐_115上IEP六堂作答備份.json';
+    a.download = '4-5-9_115上IEP六堂作答備份.json';
     a.click();
   }
 
@@ -1514,7 +1514,7 @@
   }
 
   function clearAllData() {
-    if (confirm('確定要清除九歐全部的作答與分數紀錄嗎？建議先按「下載作答備份」。')) {
+    if (confirm('確定要清除同學全部的作答與分數紀錄嗎？建議先按「下載作答備份」。')) {
       localStorage.removeItem(STORAGE_KEY);
       location.reload();
     }

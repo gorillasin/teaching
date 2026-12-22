@@ -642,13 +642,27 @@
         return stars > 0 ? { done: null, total: null, stars, maxStars: null } : null;
       }
       case '5-5-2': {
-        const s = readJson('xizhou_wang_115_iep_v1');
+        const s = readJson('teaching_5-5-2_v2');
         if (!s || !s.stars || typeof s.stars !== 'object') return null;
         const vals = ['l1', 'l2', 'l3'].map(k => Number(s.stars[k]) || 0);
         const stars = vals.reduce((a, b) => a + b, 0);
         const done = vals.filter(v => v > 0).length;
         if (stars <= 0 && done <= 0) return null;
         return { done: done > 0 ? done : null, total: item.totalLessons, stars: stars > 0 ? stars : null, maxStars: null };
+      }
+      case '3-0-2': {
+        const s = readJson('mario_comm_articul_v2_state');
+        if (!s || !s.scores) return null;
+        const vals = Object.values(s.scores);
+        const stars = vals.filter(v => v === 'indep' || v === 'cue').length;
+        return stars > 0 ? { done: null, total: null, stars, maxStars: null } : null;
+      }
+      case '3-2-7': {
+        const s = readJson('junior_listen_syntax_aid_v1_state');
+        if (!s || !s.scores) return null;
+        const vals = Object.values(s.scores);
+        const stars = vals.filter(v => v === 'indep' || v === 'cue').length;
+        return stars > 0 ? { done: null, total: null, stars, maxStars: null } : null;
       }
       default:
         return null;
@@ -680,28 +694,29 @@
       .replace(/"/g, '&quot;');
   }
 
-  function buildProgressHtml(prog) {
-    if (!prog) return '';
-    const hasLessons = prog.done !== null && prog.total;
-    const hasStarRatio = prog.stars !== null && prog.maxStars;
-    const hasStarsOnly = prog.stars !== null && !prog.maxStars;
+  function buildProgressHtml(item, prog) {
+    const hasLessons = (prog && prog.done !== null && prog.total) || !!item.totalLessons;
+    const totalLessons = (prog && prog.total) || item.totalLessons || null;
+    const doneLessons = (prog && typeof prog.done === 'number') ? prog.done : 0;
+    const hasStarRatio = prog && prog.stars !== null && prog.maxStars;
+    const hasStarsOnly = prog && prog.stars !== null && !prog.maxStars;
 
     if (!hasLessons && !hasStarRatio && !hasStarsOnly) return '';
 
     const parts = [];
 
-    if (hasLessons) {
-      const done = Math.min(prog.done, prog.total);
-      const rem = Math.max(0, prog.total - done);
-      const pct = Math.round((done / prog.total) * 100);
+    if (hasLessons && totalLessons) {
+      const done = Math.min(doneLessons, totalLessons);
+      const rem = Math.max(0, totalLessons - done);
+      const pct = Math.round((done / totalLessons) * 100);
       parts.push(
         '<div class="prog-row">' +
-          '<span class="prog-done">已完成 ' + done + ' / ' + prog.total + ' 堂（' + pct + '%）</span>' +
+          '<span class="prog-done">已完成 ' + done + ' / ' + totalLessons + ' 堂（' + pct + '%）</span>' +
           (rem > 0
             ? '<span class="prog-rem">未完成 ' + rem + ' 堂</span>'
             : '<span class="prog-rem all-done">✓ 已全部完成</span>') +
         '</div>' +
-        '<div class="prog-track" role="progressbar" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="' + prog.total + '">' +
+        '<div class="prog-track" role="progressbar" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="' + totalLessons + '">' +
           '<div class="prog-fill" style="width:' + pct + '%"></div>' +
         '</div>'
       );
@@ -751,7 +766,7 @@
     }
 
     grid.innerHTML = list.map(item => {
-      const progHtml = buildProgressHtml(getRealProgress(item));
+      const progHtml = buildProgressHtml(item, getRealProgress(item));
       return (
         '<a class="card" href="' + encodeURI(item.href) + '">' +
           '<div class="card-top">' +

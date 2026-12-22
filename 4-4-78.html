@@ -124,7 +124,7 @@
 
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>115上 輔助科技 IEP 期末 3 堂課互動檢核任務（八張・七張）</title>
+<title>115上 輔助科技 IEP 期末 3 堂課互動檢核任務</title>
 <style>
   :root {
     --bg: #f4f7fb;
@@ -312,8 +312,8 @@
     <p>每堂 10～15 分鐘完成 1-1、2-1、2-2、3-1 互動闖關與實作檢核，自動換算 115 IEP（1～5 分）並產出教學紀錄文字</p>
     <div class="controls">
       <div class="seg" id="studentTabs">
-        <button data-student="xinmeng" class="active">八年級・八張（助聽器＋Roger）</button>
-        <button data-student="yongqing">七年級・七張（電子耳＋FM）</button>
+        <button data-student="stuA" class="active">八年級・同學 A（助聽器＋Roger）</button>
+        <button data-student="stuB">七年級・同學 B（電子耳＋FM）</button>
       </div>
       <div class="seg" id="lessonTabs">
         <button data-lesson="1" class="active">第 1 堂（形成性1）</button>
@@ -444,8 +444,8 @@
 
 <script>
 const STUDENTS = {
-  xinmeng: {
-    name: "八張",
+  stuA: {
+    name: "同學 A",
     device: "雙耳助聽器",
     fmName: "Roger 無線麥克風（FM系統）",
     g11: "1-1 在助聽器實物或圖卡上，學生能正確指認並說出助聽器 3 個主要部位名稱（耳塞/耳模、麥克風、電池室）。",
@@ -499,8 +499,8 @@ const STUDENTS = {
       </svg>
     `
   },
-  yongqing: {
-    name: "七張",
+  stuB: {
+    name: "同學 B",
     device: "人工電子耳",
     fmName: "FM／無線麥克風系統",
     g11: "1-1 在電子耳實物或圖卡上，學生能正確指認並說出電子耳 3 個主要部位名稱（線圈/磁鐵、聲音處理器/麥克風、電池模組）。",
@@ -593,7 +593,7 @@ const TOPICS = [
 ];
 
 let state = {
-  student: "xinmeng",
+  student: "stuA",
   lesson: "1",
   topicIdx: 0,
   records: JSON.parse(localStorage.getItem("ym_iep_115_v1") || "{}")
@@ -612,7 +612,7 @@ function getRec(st = state.student, ls = state.lesson) {
       fmQuiz: {}, fmSteps: {},
       careQuiz: {}, careSteps: {},
       talkChecks: { t1: false, t2: false },
-      scores: { "1-1": null, "2-1": null, "2-2": null, "3-1": null, "4-1": st === "xinmeng" ? 5 : 4 }
+      scores: { "1-1": null, "2-1": null, "2-2": null, "3-1": null, "4-1": st === "stuA" ? 5 : 4 }
     };
   }
   return state.records[k];

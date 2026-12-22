@@ -15,8 +15,8 @@
     '3-0-2':  'mario_comm_articul_v2_state',
     '3-2-7':  'junior_listen_syntax_aid_v1_state',
     '4-4-78': 'ym_iep_115_v1',
-    '4-5-9':  'ou_lichin_115_1_iep_6lessons_v1',
-    '5-5-2':  'xizhou_wang_115_iep_v1',
+    '4-5-9':  'teaching_4-5-9_v2',
+    '5-5-2':  'teaching_5-5-2_v2',
     'forall': 'tingji_records_v1'
   };
 

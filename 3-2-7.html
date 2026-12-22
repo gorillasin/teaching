@@ -614,6 +614,9 @@
       .stage-card, .teacher-panel { padding: 14px 12px; }
     }
   </style>
+  <link rel="stylesheet" href="core/teaching-core.css">
+  <script src="sync-kit.js"></script>
+  <script src="core/teaching-core.js"></script>
 </head>
 <body>
   <div class="app">
@@ -870,11 +873,9 @@
     }
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          scores: state.scores,
-          checkedSteps: state.checkedSteps,
-          studentCode: state.studentCode
-        }));
+        const payload = { scores: state.scores, checkedSteps: state.checkedSteps, studentCode: '' };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        if (window.TeachingCore) TeachingCore.notifySaved(payload);
       } catch (e) {}
     }
     function saveHistoryStore() {
@@ -1274,7 +1275,7 @@
       state.history.unshift({
         id: Date.now(),
         date: dateStr,
-        studentCode: state.studentCode.trim() || '未填代稱',
+        studentCode: state.studentCode.trim() || '3-2-7',
         done: all.done,
         indepRate: all.indepRate,
         passRate: all.passRate,
@@ -1370,8 +1371,8 @@
         <div class="tp-head">
           <h2>👩‍🏫 教師即時紀錄區（自動排除未測關卡）</h2>
           <label class="code-box">
-            學生代稱（選填）：
-            <input type="text" value="${state.studentCode.replace(/"/g, '&quot;')}" placeholder="空白亦可正常計分" oninput="updateStudentCode(this.value)" />
+            教材編號：3-2-7（國中・同學）
+            <input type="text" value="${state.studentCode.replace(/"/g, '&quot;')}" style="display:none" oninput="updateStudentCode(this.value)" />
           </label>
         </div>
 
@@ -1409,5 +1410,53 @@
     loadState();
     renderAll();
   </script>
+<script>
+(function () {
+  if (!window.TeachingCore) return;
+  function calc327Progress() {
+    const scores = (typeof state !== 'undefined' && state.scores) ? state.scores : {};
+    const keys = Object.keys(scores);
+    const done = keys.length;
+    const stars = keys.filter(k => scores[k] === 'indep' || scores[k] === 'cue').length;
+    let total = 0;
+    try {
+      const s1 = (typeof STAGE1_ITEMS !== 'undefined') ? STAGE1_ITEMS.length : 0;
+      const s2 = (typeof STAGE2_ITEMS !== 'undefined') ? STAGE2_ITEMS.length : 0;
+      const s3 = (typeof STAGE3_ITEMS !== 'undefined') ? STAGE3_ITEMS.length : 0;
+      total = s1 + s2 + s3;
+    } catch (e) {}
+    return { done, total: total || Math.max(done, 18), stars };
+  }
+  function build327CsvRows() {
+    const scores = (typeof state !== 'undefined' && state.scores) ? state.scores : {};
+    const today = new Date().toISOString().slice(0, 10);
+    const mapRes = { indep: '獨立通過', cue: '提示後通過', retry: '待練習' };
+    const mapPrompt = { indep: '獨立完成', cue: '視覺提示', retry: '重複一次' };
+    return Object.keys(scores).map(k => ({
+      id: '3-2-7',
+      date: today,
+      topic: '聽覺理解・語法重建・輔具管理',
+      lesson: (typeof state !== 'undefined' && state.tab) ? state.tab : '',
+      itemNo: k,
+      result: mapRes[scores[k]] || scores[k],
+      promptLevel: mapPrompt[scores[k]] || TeachingCore.getPromptLevel(),
+      durationSec: '',
+      method: '純聽覺優先＋答案預設隱藏',
+      note: ''
+    }));
+  }
+  TeachingCore.init({
+    id: '3-2-7',
+    stageLabel: '同學',
+    storageKey: 'junior_listen_syntax_aid_v1_state',
+    getProgress: calc327Progress,
+    getCsvRows: build327CsvRows,
+    onRemoteApplied: function () {
+      if (typeof loadState === 'function') loadState();
+      if (typeof render === 'function') render();
+    }
+  });
+})();
+</script>
 </body>
 </html>

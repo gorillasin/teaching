@@ -1289,6 +1289,9 @@
       .hud, .stage-panel, .flashcard, .sentence-card { box-shadow: none; break-inside: avoid; }
     }
   </style>
+  <link rel="stylesheet" href="core/teaching-core.css">
+  <script src="sync-kit.js"></script>
+  <script src="core/teaching-core.js"></script>
 </head>
 <body>
   <div class="sky-decor" aria-hidden="true">
@@ -1875,11 +1878,9 @@
     }
     function saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          scores: state.scores,
-          needChecks: state.needChecks,
-          studentCode: state.studentCode
-        }));
+        const payload = { scores: state.scores, needChecks: state.needChecks, studentCode: '' };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        if (window.TeachingCore) TeachingCore.notifySaved(payload);
       } catch (e) {}
     }
     function saveHistoryStore() {
@@ -2738,7 +2739,7 @@
     }
 
     function resetAllScores() {
-      if (!confirm('確定要清除本次全部評分進度、金幣計數、百分比與學生代稱欄位，重新開始新回合嗎？')) return;
+      if (!confirm('確定要清除本次全部評分進度、金幣計數、百分比，重新開始新回合嗎？')) return;
       state.scores = {};
       state.needChecks = {};
       state.studentCode = '';
@@ -2882,8 +2883,8 @@
         <div class="teacher-panel-head">
           <h2>👩‍🏫 教師即時紀錄區（自動排除未測關卡）</h2>
           <label class="code-input-wrap">
-            學生代稱（選填）：
-            <input type="text" id="studentCodeInput" value="${state.studentCode.replace(/"/g, '&quot;')}" placeholder="空白亦可正常計分" oninput="updateStudentCode(this.value)" />
+            教材編號：3-0-2（國小・小朋友）
+            <input type="text" id="studentCodeInput" value="${state.studentCode.replace(/"/g, '&quot;')}" style="display:none" oninput="updateStudentCode(this.value)" />
           </label>
         </div>
 
@@ -2931,5 +2932,50 @@
     loadState();
     renderAll();
   </script>
+<script>
+(function () {
+  if (!window.TeachingCore) return;
+  function calc302Progress() {
+    const scores = (typeof state !== 'undefined' && state.scores) ? state.scores : {};
+    const keys = Object.keys(scores);
+    const done = keys.length;
+    const stars = keys.filter(k => scores[k] === 'indep' || scores[k] === 'cue').length;
+    let total = 0;
+    try {
+      if (typeof getAllTargetItems === 'function') total = getAllTargetItems().length;
+    } catch (e) {}
+    return { done, total: total || Math.max(done, 40), stars };
+  }
+  function build302CsvRows() {
+    const scores = (typeof state !== 'undefined' && state.scores) ? state.scores : {};
+    const today = new Date().toISOString().slice(0, 10);
+    const mapRes = { indep: '獨立通過', cue: '提示後通過', retry: '待練習' };
+    const mapPrompt = { indep: '獨立完成', cue: '視覺提示', retry: '重複一次' };
+    return Object.keys(scores).map(k => ({
+      id: '3-0-2',
+      date: today,
+      topic: '構音與溝通訓練闖關',
+      lesson: (typeof state !== 'undefined' && state.world) ? state.world : '',
+      itemNo: k,
+      result: mapRes[scores[k]] || scores[k],
+      promptLevel: mapPrompt[scores[k]] || TeachingCore.getPromptLevel(),
+      durationSec: '',
+      method: '直式注音＋語音示範',
+      note: ''
+    }));
+  }
+  TeachingCore.init({
+    id: '3-0-2',
+    stageLabel: '小朋友',
+    storageKey: 'mario_comm_articul_v2_state',
+    getProgress: calc302Progress,
+    getCsvRows: build302CsvRows,
+    onRemoteApplied: function () {
+      if (typeof loadState === 'function') loadState();
+      if (typeof render === 'function') render();
+    }
+  });
+})();
+</script>
 </body>
 </html>
