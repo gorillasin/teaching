@@ -473,9 +473,144 @@
     size: A4 portrait;
     margin: 8mm;
   }
+  /* ===== 平板操作優化：防下拉重整、防誤滑、防長按選字 ===== */
+  html, body {
+    overscroll-behavior-y: none;
+    overscroll-behavior: none;
+  }
+  .choice, .check-box, .star-btn, table.match-table, .match-wrap, .match-cell {
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .btn-clear {
+    background: #fff;
+    color: #b45309;
+    border: 2px solid #f59e0b;
+    border-radius: 10px;
+    padding: 8px 14px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    touch-action: manipulation;
+  }
+  .btn-clear:hover { background: #fffbeb; }
+
+  /* ===== 互動連連看（點左→點右 SVG 彩色連線） ===== */
+  .match-wrap {
+    position: relative;
+    touch-action: none;
+    margin: 4px 0 6px;
+  }
+  .match-wrap table.match-table {
+    margin: 0;
+    position: relative;
+    z-index: 1;
+  }
+  .match-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 3;
+    overflow: visible;
+  }
+  .match-cell {
+    cursor: pointer;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .match-cell.is-selected {
+    background: #fef3c7 !important;
+    box-shadow: inset 0 0 0 3px #f59e0b;
+  }
+  .match-cell.is-matched {
+    background: #f0fdf4;
+  }
+  .dot-pair {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0 4px;
+    width: 100%;
+  }
+  .dot-anchor {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    font-size: 13pt;
+    line-height: 1;
+    cursor: pointer;
+    transition: transform 0.12s ease;
+  }
+  .dot-anchor.is-selected {
+    transform: scale(1.25);
+    color: #d97706 !important;
+  }
+  /* ===== 教師形成性評量與總結評量表：平板可點擊勾選＋填題數 ===== */
+  .tc-opt {
+    display: inline-block;
+    padding: 2px 6px;
+    margin: 1px 2px;
+    border-radius: 6px;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: background-color 0.12s ease, border-color 0.12s ease;
+  }
+  .tc-opt:hover {
+    background: #e8f5e9;
+  }
+  .tc-opt.is-checked {
+    background: #dcfce7;
+    border-color: #16a34a;
+    color: #14532d;
+    font-weight: 700;
+  }
+  .tc-num {
+    width: 36px;
+    border: none;
+    border-bottom: 1.8px solid #526150;
+    background: rgba(255, 255, 255, 0.7);
+    text-align: center;
+    font-family: inherit;
+    font-size: inherit;
+    font-weight: 700;
+    color: #14532d;
+    padding: 0 2px;
+    border-radius: 3px 3px 0 0;
+    outline: none;
+  }
+  .tc-num:focus {
+    background: #fef9c3;
+    border-bottom-color: #d97706;
+  }
+  .match-hint {
+    font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    font-size: 11pt;
+    color: #6b5e54;
+    margin: 2px 0 4px;
+  }
   @media print {
     body { background: #fff; padding: 0; }
-    .toolbar { display: none !important; }
+    .toolbar, .no-print { display: none !important; }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .match-cell.is-selected { box-shadow: none !important; }
+    .match-svg { display: block !important; }
     .sheet {
       width: 100%;
       min-height: 277mm;
@@ -494,7 +629,10 @@
     <strong>115 學年度第一學期 溝通訓練 5 堂課學習單（每堂 30 分鐘）</strong><br>
     針對未完成目標（1-2、1-3、2-1、2-3）設計｜純大字國字＋繪本風彩色插圖｜每堂固定 1 頁 A4 不跨頁
   </div>
-  <button class="btn-print" onclick="window.print()">列印 / 存成 PDF</button>
+  <div class="toolbar-actions">
+    <button class="btn-clear" id="btnClearAnswers" type="button">清除本次作答</button>
+    <button class="btn-print" type="button" onclick="window.print()">列印 / 存成 PDF</button>
+  </div>
 </div>
 
 <!-- ==================== 第 1 堂 ==================== -->
@@ -849,19 +987,428 @@
 </section>
 
 <script>
-  document.querySelectorAll('.choice').forEach(el => {
-    el.addEventListener('click', () => el.classList.toggle('picked'));
+(function () {
+  const STORAGE_KEY = 'worksheet_1_6_2_state_v1';
+  const LINE_COLORS = ['#e11d48', '#2563eb', '#059669', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d'];
+
+  const choices = Array.from(document.querySelectorAll('.choice'));
+  const checkBoxes = Array.from(document.querySelectorAll('.check-box'));
+  const starBtns = Array.from(document.querySelectorAll('.star-btn'));
+  // ===== 將教師評量區（.teacher-check 與 table.final-score）的 □選項 與 ____底線 升級為互動元件 =====
+  const tcOpts = [];
+  function setupTeacherChecks() {
+    const containers = document.querySelectorAll('.teacher-check .tc-row span, table.final-score td');
+    let groupSeq = 0;
+    containers.forEach(el => {
+      if (!el.textContent.includes('□') && !el.textContent.includes('____')) return;
+      // 保留內部的 <strong> 等標籤：只處理文字節點
+      const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+      const textNodes = [];
+      let node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeValue && (node.nodeValue.includes('□') || node.nodeValue.includes('____'))) {
+          textNodes.push(node);
+        }
+      }
+      textNodes.forEach(tn => {
+        const raw = tn.nodeValue;
+        // 判斷是否為單選互斥群組（等級 5-1、是否、音量、教學決定）
+        const isSingleGroup = /□5\s*□4|□是\s*□否|□是\s*□需提醒|□○通過/.test(raw);
+        const groupId = isSingleGroup ? ('g' + (++groupSeq)) : '';
+        const frag = document.createDocumentFragment();
+        const tokenRe = /(□[^\s□（）()]+|____)/g;
+        let lastIdx = 0;
+        let m;
+        while ((m = tokenRe.exec(raw)) !== null) {
+          if (m.index > lastIdx) {
+            frag.appendChild(document.createTextNode(raw.slice(lastIdx, m.index)));
+          }
+          const tok = m[0];
+          if (tok === '____') {
+            const inp = document.createElement('input');
+            inp.type = 'text';
+            inp.inputMode = 'numeric';
+            inp.maxLength = 2;
+            inp.className = 'tc-num';
+            inp.setAttribute('aria-label', '實得題數');
+            frag.appendChild(inp);
+          } else {
+            const sp = document.createElement('span');
+            sp.className = 'tc-opt';
+            sp.dataset.label = tok.slice(1);
+            if (groupId) sp.dataset.group = groupId;
+            sp.textContent = tok;
+            tcOpts.push(sp);
+            frag.appendChild(sp);
+          }
+          lastIdx = m.index + tok.length;
+        }
+        if (lastIdx < raw.length) {
+          frag.appendChild(document.createTextNode(raw.slice(lastIdx)));
+        }
+        tn.parentNode.replaceChild(frag, tn);
+      });
+    });
+
+    tcOpts.forEach(sp => {
+      sp.addEventListener('click', () => {
+        const wasChecked = sp.classList.contains('is-checked');
+        const grp = sp.dataset.group;
+        if (grp && !wasChecked) {
+          tcOpts.forEach(other => {
+            if (other !== sp && other.dataset.group === grp && other.classList.contains('is-checked')) {
+              other.classList.remove('is-checked');
+              other.textContent = '□' + other.dataset.label;
+            }
+          });
+        }
+        const nowChecked = !wasChecked;
+        sp.classList.toggle('is-checked', nowChecked);
+        sp.textContent = (nowChecked ? '☑' : '□') + sp.dataset.label;
+        saveState();
+      });
+    });
+  }
+  setupTeacherChecks();
+
+  const formFields = Array.from(document.querySelectorAll('input, textarea, select'));
+
+  // 記錄各元件預設狀態（清除時還原用）
+  const defaultCheckTexts = checkBoxes.map(el => el.textContent);
+  const defaultStarTexts = starBtns.map(el => el.textContent);
+  const defaultFieldVals = formFields.map(el => ({
+    checked: el.type === 'checkbox' || el.type === 'radio' ? el.checked : undefined,
+    value: el.value
+  }));
+
+  // 互動連連看管理器清單
+  const matchManagers = [];
+
+  function saveState() {
+    try {
+      const state = {
+        choices: choices.map(el => el.classList.contains('picked')),
+        checks: checkBoxes.map(el => el.textContent),
+        stars: starBtns.map(el => el.textContent),
+        fields: formFields.map(el => (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value),
+        tcOpts: tcOpts.map(el => el.classList.contains('is-checked')),
+        matches: matchManagers.map(m => Object.assign({}, m.pairs))
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      console.warn('localStorage 儲存略過:', e);
+    }
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const state = JSON.parse(raw);
+      if (Array.isArray(state.choices)) {
+        choices.forEach((el, i) => {
+          if (typeof state.choices[i] === 'boolean') {
+            el.classList.toggle('picked', state.choices[i]);
+          }
+        });
+      }
+      if (Array.isArray(state.checks)) {
+        checkBoxes.forEach((el, i) => {
+          if (typeof state.checks[i] === 'string') el.textContent = state.checks[i];
+        });
+      }
+      if (Array.isArray(state.stars)) {
+        starBtns.forEach((el, i) => {
+          if (typeof state.stars[i] === 'string') el.textContent = state.stars[i];
+        });
+      }
+      if (Array.isArray(state.fields)) {
+        formFields.forEach((el, i) => {
+          if (i < state.fields.length) {
+            if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!state.fields[i];
+            else el.value = state.fields[i];
+          }
+        });
+      }
+      if (Array.isArray(state.tcOpts)) {
+        tcOpts.forEach((el, i) => {
+          const checked = !!state.tcOpts[i];
+          el.classList.toggle('is-checked', checked);
+          el.textContent = (checked ? '☑' : '□') + el.dataset.label;
+        });
+      }
+      if (Array.isArray(state.matches)) {
+        matchManagers.forEach((m, i) => {
+          m.pairs = {};
+          const saved = state.matches[i];
+          if (saved && typeof saved === 'object') {
+            Object.keys(saved).forEach(lKey => {
+              const li = Number(lKey);
+              const ri = Number(saved[lKey]);
+              if (Number.isInteger(li) && Number.isInteger(ri) && li >= 0 && li < m.rows.length && ri >= 0 && ri < m.rows.length) {
+                m.pairs[li] = ri;
+              }
+            });
+          }
+          m.clearSelection();
+          m.render();
+        });
+      }
+    } catch (e) {
+      console.warn('localStorage 還原略過:', e);
+    }
+  }
+
+  // 既有互動元件事件（同步寫入 localStorage）
+  choices.forEach(el => {
+    el.addEventListener('click', () => {
+      el.classList.toggle('picked');
+      saveState();
+    });
   });
-  document.querySelectorAll('.check-box').forEach(el => {
+
+  checkBoxes.forEach(el => {
     el.addEventListener('click', () => {
       el.textContent = el.textContent.startsWith('☑') ? '□ 會說了' : '☑ 會說了';
+      saveState();
     });
   });
-  document.querySelectorAll('.star-btn').forEach(el => {
+
+  starBtns.forEach(el => {
     el.addEventListener('click', () => {
       el.textContent = el.textContent === '★' ? '☆' : '★';
+      saveState();
     });
   });
+
+  formFields.forEach(el => {
+    el.addEventListener('input', saveState);
+    el.addEventListener('change', saveState);
+  });
+
+  // ===== 互動連連看：將每張 table.match-table 升級為點選式彩色 SVG 連線 =====
+  function setupMatchTable(table) {
+    const wrap = document.createElement('div');
+    wrap.className = 'match-wrap';
+    table.parentNode.insertBefore(wrap, table);
+
+    const hint = document.createElement('div');
+    hint.className = 'match-hint no-print';
+    hint.textContent = '👆 操作方式：點一下左邊項目 → 再點一下右邊語詞即可畫線；點已連線項目兩下可取消連線。';
+    wrap.parentNode.insertBefore(hint, wrap);
+
+    wrap.appendChild(table);
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('class', 'match-svg');
+    wrap.appendChild(svg);
+
+    const rows = Array.from(table.querySelectorAll('tr')).filter(tr => tr.querySelectorAll('td').length >= 3);
+    const leftCells = [];
+    const rightCells = [];
+    const leftDots = [];
+    const rightDots = [];
+
+    const manager = {
+      wrap,
+      table,
+      svg,
+      rows,
+      pairs: {}, // leftIdx -> rightIdx
+      selected: null, // { side: 'left'|'right', idx: number }
+      clearSelection() {
+        this.selected = null;
+        this.updateVisualStates();
+      },
+      findLeftByRight(ri) {
+        const key = Object.keys(this.pairs).find(k => this.pairs[k] === ri);
+        return key === undefined ? -1 : Number(key);
+      },
+      updateVisualStates() {
+        rows.forEach((_, i) => {
+          const lMatched = this.pairs[i] !== undefined;
+          const rLeft = this.findLeftByRight(i);
+          const rMatched = rLeft !== -1;
+          const lSelected = this.selected && this.selected.side === 'left' && this.selected.idx === i;
+          const rSelected = this.selected && this.selected.side === 'right' && this.selected.idx === i;
+
+          leftCells[i].classList.toggle('is-selected', !!lSelected);
+          leftCells[i].classList.toggle('is-matched', lMatched);
+          leftDots[i].classList.toggle('is-selected', !!lSelected);
+          leftDots[i].style.color = lMatched ? LINE_COLORS[i % LINE_COLORS.length] : '#9c8c7e';
+
+          rightCells[i].classList.toggle('is-selected', !!rSelected);
+          rightCells[i].classList.toggle('is-matched', rMatched);
+          rightDots[i].classList.toggle('is-selected', !!rSelected);
+          rightDots[i].style.color = rMatched ? LINE_COLORS[rLeft % LINE_COLORS.length] : '#9c8c7e';
+        });
+      },
+      drawLines() {
+        const wrapRect = wrap.getBoundingClientRect();
+        if (!wrapRect.width || !wrapRect.height) return;
+        svg.setAttribute('viewBox', `0 0 ${wrapRect.width} ${wrapRect.height}`);
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+        Object.keys(this.pairs).forEach(lKey => {
+          const li = Number(lKey);
+          const ri = Number(this.pairs[lKey]);
+          const lDot = leftDots[li];
+          const rDot = rightDots[ri];
+          if (!lDot || !rDot) return;
+
+          const lr = lDot.getBoundingClientRect();
+          const rr = rDot.getBoundingClientRect();
+          const x1 = lr.left + lr.width / 2 - wrapRect.left;
+          const y1 = lr.top + lr.height / 2 - wrapRect.top;
+          const x2 = rr.left + rr.width / 2 - wrapRect.left;
+          const y2 = rr.top + rr.height / 2 - wrapRect.top;
+          const color = LINE_COLORS[li % LINE_COLORS.length];
+
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', x1.toFixed(1));
+          line.setAttribute('y1', y1.toFixed(1));
+          line.setAttribute('x2', x2.toFixed(1));
+          line.setAttribute('y2', y2.toFixed(1));
+          line.setAttribute('stroke', color);
+          line.setAttribute('stroke-width', '4.5');
+          line.setAttribute('stroke-linecap', 'round');
+          line.setAttribute('opacity', '0.9');
+          svg.appendChild(line);
+
+          [ [x1, y1], [x2, y2] ].forEach(([cx, cy]) => {
+            const c = document.createElementNS(svgNS, 'circle');
+            c.setAttribute('cx', cx.toFixed(1));
+            c.setAttribute('cy', cy.toFixed(1));
+            c.setAttribute('r', '5.5');
+            c.setAttribute('fill', color);
+            svg.appendChild(c);
+          });
+        });
+      },
+      render() {
+        this.updateVisualStates();
+        this.drawLines();
+      },
+      handlePick(side, idx) {
+        if (!this.selected) {
+          this.selected = { side, idx };
+          this.updateVisualStates();
+          return;
+        }
+        // 再次點擊同一個項目：若已連線則取消連線，否則取消選取
+        if (this.selected.side === side && this.selected.idx === idx) {
+          if (side === 'left' && this.pairs[idx] !== undefined) {
+            delete this.pairs[idx];
+            saveState();
+          } else if (side === 'right') {
+            const prevL = this.findLeftByRight(idx);
+            if (prevL !== -1) {
+              delete this.pairs[prevL];
+              saveState();
+            }
+          }
+          this.selected = null;
+          this.render();
+          return;
+        }
+        // 點同一側的另一個項目：切換選取
+        if (this.selected.side === side) {
+          this.selected = { side, idx };
+          this.updateVisualStates();
+          return;
+        }
+        // 點另一側：建立或取消連線
+        const li = side === 'left' ? idx : this.selected.idx;
+        const ri = side === 'right' ? idx : this.selected.idx;
+        if (this.pairs[li] === ri) {
+          delete this.pairs[li];
+        } else {
+          // 移除右端原本的舊連線（確保一對一）
+          const oldL = this.findLeftByRight(ri);
+          if (oldL !== -1) delete this.pairs[oldL];
+          this.pairs[li] = ri;
+        }
+        this.selected = null;
+        this.render();
+        saveState();
+      }
+    };
+
+    rows.forEach((tr, idx) => {
+      const tds = tr.querySelectorAll('td');
+      const leftTd = tds[0];
+      const dotTd = tds[1];
+      const rightTd = tds[2];
+
+      leftTd.classList.add('match-cell', 'match-left');
+      rightTd.classList.add('match-cell', 'match-right');
+
+      dotTd.innerHTML = '<div class="dot-pair"><span class="dot-anchor dot-left">●</span><span class="dot-anchor dot-right">●</span></div>';
+      const lDot = dotTd.querySelector('.dot-left');
+      const rDot = dotTd.querySelector('.dot-right');
+
+      leftCells.push(leftTd);
+      rightCells.push(rightTd);
+      leftDots.push(lDot);
+      rightDots.push(rDot);
+
+      leftTd.addEventListener('click', () => manager.handlePick('left', idx));
+      lDot.addEventListener('click', (e) => { e.stopPropagation(); manager.handlePick('left', idx); });
+      rightTd.addEventListener('click', () => manager.handlePick('right', idx));
+      rDot.addEventListener('click', (e) => { e.stopPropagation(); manager.handlePick('right', idx); });
+    });
+
+    matchManagers.push(manager);
+  }
+
+  document.querySelectorAll('table.match-table').forEach(setupMatchTable);
+
+  function redrawAllMatches() {
+    matchManagers.forEach(m => m.drawLines());
+  }
+
+  // 清除本次作答按鈕（含二次確認）
+  const btnClear = document.getElementById('btnClearAnswers');
+  if (btnClear) {
+    btnClear.addEventListener('click', () => {
+      if (!confirm('確定要清除本次所有作答（包含圈選、勾選、星星與連連看連線）嗎？')) return;
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      choices.forEach(el => el.classList.remove('picked'));
+      checkBoxes.forEach((el, i) => { el.textContent = defaultCheckTexts[i]; });
+      starBtns.forEach((el, i) => { el.textContent = defaultStarTexts[i]; });
+      formFields.forEach((el, i) => {
+        if (el.type === 'checkbox' || el.type === 'radio') el.checked = !!defaultFieldVals[i].checked;
+        else el.value = defaultFieldVals[i].value;
+      });
+      tcOpts.forEach(el => {
+        el.classList.remove('is-checked');
+        el.textContent = '□' + el.dataset.label;
+      });
+      matchManagers.forEach(m => {
+        m.pairs = {};
+        m.selected = null;
+        m.render();
+      });
+    });
+  }
+
+  // 還原已儲存的狀態並重畫連線
+  loadState();
+  requestAnimationFrame(redrawAllMatches);
+
+  window.addEventListener('load', redrawAllMatches);
+  window.addEventListener('resize', redrawAllMatches);
+  window.addEventListener('beforeprint', redrawAllMatches);
+  if (window.matchMedia) {
+    const mq = window.matchMedia('print');
+    if (mq.addEventListener) mq.addEventListener('change', () => setTimeout(redrawAllMatches, 30));
+    else if (mq.addListener) mq.addListener(() => setTimeout(redrawAllMatches, 30));
+  }
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(redrawAllMatches);
+  }
+})();
 </script>
 </body>
 </html>

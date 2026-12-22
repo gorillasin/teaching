@@ -2,37 +2,643 @@
 <html lang="zh-TW">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>互動教材總目錄</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;background:#eef6ff;color:#1e293b;padding:24px}
-h1{text-align:center;font-size:clamp(26px,4vw,40px);margin:8px 0 6px}
-p.sub{text-align:center;margin:0 0 24px;color:#475569;font-size:18px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:20px;max-width:1100px;margin:0 auto}
-.card{display:flex;flex-direction:column;justify-content:space-between;gap:12px;min-height:170px;padding:22px;border-radius:22px;background:#fff;color:inherit;text-decoration:none;border:3px solid #bfdbfe;box-shadow:0 6px 16px rgba(30,64,175,.12);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.card:active{transform:scale(.97);background:#dbeafe}
-.no{align-self:flex-start;background:#2563eb;color:#fff;border-radius:999px;padding:4px 14px;font-weight:700;font-size:18px}
-.ttl{font-size:22px;font-weight:700;line-height:1.4}
-.go{align-self:flex-end;font-size:20px;font-weight:700;color:#2563eb}
+  :root {
+    --bg: #eef5fc;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --primary: #1d4ed8;
+    --primary-hover: #1e40af;
+    --primary-soft: #dbeafe;
+    --border: #bfdbfe;
+    --star: #b45309;
+    --star-bg: #fef3c7;
+    --prog-done: #059669;
+    --prog-done-bg: #ecfdf5;
+    --prog-rem: #c2410c;
+    --prog-rem-bg: #fff7ed;
+    --track-bg: #e2e8f0;
+    --shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    overscroll-behavior: none;
+    overscroll-behavior-y: none;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .container {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 20px 18px 44px;
+  }
+  header {
+    text-align: center;
+    margin-bottom: 18px;
+  }
+  h1 {
+    margin: 4px 0 8px;
+    font-size: clamp(26px, 4.2vw, 38px);
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #0f172a;
+  }
+  .audio-tip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0 auto;
+    padding: 8px 16px;
+    border-radius: 999px;
+    background: #fffbeb;
+    border: 1.5px solid #fde68a;
+    color: #92400e;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  /* 控制列：分組切換 + 搜尋框 */
+  .controls {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 20px 0 22px;
+  }
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    background: #dbeafe;
+    padding: 6px;
+    border-radius: 18px;
+  }
+  .tab-btn {
+    border: none;
+    border-radius: 14px;
+    padding: 14px 12px;
+    font-size: 19px;
+    font-weight: 800;
+    color: #1e3a8a;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    transition: background 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+  }
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--primary);
+    box-shadow: 0 3px 10px rgba(29, 78, 216, 0.16);
+  }
+  .tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 30px;
+    height: 28px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: rgba(29, 78, 216, 0.12);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .tab-btn.active .tab-count {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .search-bar {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search-icon {
+    position: absolute;
+    left: 18px;
+    font-size: 22px;
+    pointer-events: none;
+  }
+  #searchInput {
+    width: 100%;
+    padding: 16px 56px 16px 52px;
+    font-size: 19px;
+    font-family: inherit;
+    color: var(--ink);
+    background: var(--surface);
+    border: 2.5px solid var(--border);
+    border-radius: 18px;
+    outline: none;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  #searchInput:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(29, 78, 216, 0.15);
+  }
+  #clearSearch {
+    position: absolute;
+    right: 10px;
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 12px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 20px;
+    font-weight: 800;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    touch-action: manipulation;
+  }
+  #clearSearch.show { display: inline-flex; }
+
+  /* 卡片網格：手機直向單欄、平板以上兩欄 */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+  }
+  @media (min-width: 600px) {
+    .grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+  }
+
+  .card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 22px;
+    border-radius: 24px;
+    background: var(--surface);
+    border: 2.5px solid var(--border);
+    box-shadow: var(--shadow);
+    text-decoration: none;
+    color: inherit;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+    transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .card:hover {
+    border-color: #60a5fa;
+    box-shadow: 0 10px 24px rgba(29, 78, 216, 0.14);
+  }
+  .card:active {
+    transform: scale(0.98);
+    background: #f8fbff;
+  }
+
+  .card-top {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .card-code {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    background: var(--primary);
+    color: #fff;
+    border-radius: 14px;
+    padding: 6px 18px;
+    font-size: 26px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .card-title {
+    margin: 2px 0 0;
+    font-size: 24px;
+    font-weight: 800;
+    line-height: 1.35;
+    color: var(--ink);
+  }
+  .card-sub {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+
+  /* 真實進度區塊（含進度條 + 已完成 / 未完成提示；無資料時整塊不渲染） */
+  .card-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+  }
+  .prog-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 6px;
+    font-size: 15.5px;
+    font-weight: 800;
+  }
+  .prog-done {
+    color: var(--prog-done);
+  }
+  .prog-rem {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--prog-rem-bg);
+    color: var(--prog-rem);
+    border: 1.5px solid #fed7aa;
+    font-size: 14.5px;
+    font-weight: 800;
+  }
+  .prog-rem.all-done {
+    background: var(--prog-done-bg);
+    color: var(--prog-done);
+    border-color: #a7f3d0;
+  }
+  .prog-track {
+    width: 100%;
+    height: 12px;
+    border-radius: 999px;
+    background: var(--track-bg);
+    overflow: hidden;
+  }
+  .prog-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #2563eb, #10b981);
+    transition: width 0.25s ease;
+  }
+  .prog-fill.star-fill {
+    background: linear-gradient(90deg, #f59e0b, #fbbf24);
+  }
+  .badge-star {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    padding: 4px 11px;
+    border-radius: 10px;
+    background: var(--star-bg);
+    color: var(--star);
+    border: 1.5px solid #fcd34d;
+    font-size: 15px;
+    font-weight: 800;
+  }
+
+  .card-cta {
+    margin-top: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 15px 18px;
+    border-radius: 16px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .card:hover .card-cta, .card:active .card-cta {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 48px 20px;
+    background: var(--surface);
+    border: 2.5px dashed var(--border);
+    border-radius: 24px;
+    color: var(--muted);
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1.6;
+  }
 </style>
 </head>
 <body>
-  <h1>📚 互動教材總目錄</h1>
-  <p class="sub">點選卡片開始練習（首次點擊後才會啟用音效與唸讀）</p>
-  <div class="grid">
-    <a class="card" href="1-5-2.html"><span class="no">1-5-2</span><span class="ttl">二游｜115-1 IEP 五堂課互動學習網頁</span><span class="go">開始 ▶</span></a>
-    <a class="card" href="1-6-2.html"><span class="no">1-6-2</span><span class="ttl">115上溝通訓練 5堂課30分鐘學習單</span><span class="go">開始 ▶</span></a>
-    <a class="card" href="2-0-3.html"><span class="no">2-0-3</span><span class="ttl">115-1 溝通表達與情緒小達人（4堂課互動學習網頁）</span><span class="go">開始 ▶</span></a>
-    <a class="card" href="2-6-3.html"><span class="no">2-6-3</span><span class="ttl">三吳｜115-1 IEP 五堂課互動教學與評量網頁</span><span class="go">開始 ▶</span></a>
-    <a class="card" href="2-7-1.html"><span class="no">2-7-1</span><span class="ttl">華語構音闖關大冒險</span><span class="go">開始 ▶</span></a>
-    <a class="card" href="3-0-2.html"><span class="no">3-0-2</span><span class="ttl">超級瑪利歐：構音與溝通訓練闖關互動教材</span><span class="go">開始 ▶</span></a>
-    <a class="card" href="3-2-7.html"><span class="no">3-2-7</span><span class="ttl">國中聽覺理解・語法重建・輔具管理互動教材</span><span class="go">開始 ▶</span></a>
-    <a class="card" href="4-4-78.html"><span class="no">4-4-78</span><span class="ttl">115上 輔助科技 IEP 期末 3 堂課互動檢核任務（八張・七張）</span><span class="go">開始 ▶</span></a>
-    <a class="card" href="4-5-9.html"><span class="no">4-5-9</span><span class="ttl">九歐｜115上 IEP 三週六堂互動學習單（語音輸入版）</span><span class="go">開始 ▶</span></a>
-    <a class="card" href="5-5-2.html"><span class="no">5-5-2</span><span class="ttl">二王｜115上「構音＋IEP主題整合」3堂課30分鐘檢核網頁</span><span class="go">開始 ▶</span></a>
-    <a class="card" href="forall.html"><span class="no">forall</span><span class="ttl">聽記聽理解互動教材（獨立版）</span><span class="go">開始 ▶</span></a>
-    <a class="card" href="Linsixtone.html"><span class="no">Linsixtone</span><span class="ttl">林氏六音聽力測試系統</span><span class="go">開始 ▶</span></a>
+  <div class="container">
+    <header>
+      <h1>📚 互動教材總目錄</h1>
+      <p class="audio-tip">🔊 點選卡片進入練習（首次點擊後才會啟用音效與唸讀）</p>
+    </header>
+
+    <section class="controls" aria-label="篩選與搜尋">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" id="tabActive" type="button" role="tab" aria-selected="true" data-tab="active">
+          進行中 <span class="tab-count" id="countActive">0</span>
+        </button>
+        <button class="tab-btn" id="tabArchived" type="button" role="tab" aria-selected="false" data-tab="archived">
+          已歸檔（115-1） <span class="tab-count" id="countArchived">0</span>
+        </button>
+      </div>
+
+      <div class="search-bar">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input id="searchInput" type="search" inputmode="search" autocomplete="off"
+               placeholder="搜尋編號或教學內容（例：1-6-2、構音、聽記）" aria-label="搜尋教材">
+        <button id="clearSearch" type="button" aria-label="清除搜尋">✕</button>
+      </div>
+    </section>
+
+    <main id="cardGrid" class="grid" aria-live="polite"></main>
   </div>
+
+<script>
+(function () {
+  // ===== 教材清單（archived: false 為進行中，true 為已歸檔 115-1）=====
+  const ITEMS = [
+    { id: '1-5-2',      href: '1-5-2.html',      title: 'IEP・互動學習',                       sub: '115-1・五堂課',               archived: false, totalLessons: 5 },
+    { id: '1-6-2',      href: '1-6-2.html',      title: '溝通訓練・學習單',                     sub: '115上・5堂課・每堂30分鐘',     archived: false, totalLessons: 5 },
+    { id: '2-0-3',      href: '2-0-3.html',      title: '溝通表達與情緒小達人',                 sub: '115-1・4堂課・互動學習',       archived: false, totalLessons: 4 },
+    { id: '2-6-3',      href: '2-6-3.html',      title: 'IEP・互動教學與評量',                  sub: '115-1・五堂課',               archived: false, totalLessons: 5 },
+    { id: '2-7-1',      href: '2-7-1.html',      title: '華語構音闖關大冒險',                   sub: '構音練習',                     archived: false, totalLessons: null },
+    { id: '3-0-2',      href: '3-0-2.html',      title: '超級瑪利歐・構音與溝通訓練闖關',        sub: '互動教材',                     archived: false, totalLessons: null },
+    { id: '3-2-7',      href: '3-2-7.html',      title: '聽覺理解・語法重建',                   sub: '國中・輔具管理・互動教材',     archived: false, totalLessons: null },
+    { id: '4-4-78',     href: '4-4-78.html',     title: '輔助科技・IEP期末檢核任務',            sub: '115上・3堂課',                 archived: false, totalLessons: 3 },
+    { id: '4-5-9',      href: '4-5-9.html',      title: 'IEP・互動學習單（語音輸入版）',         sub: '115上・三週六堂',              archived: false, totalLessons: 6 },
+    { id: '5-5-2',      href: '5-5-2.html',      title: '構音＋IEP主題整合・檢核',              sub: '115上・3堂課・每堂30分鐘',     archived: false, totalLessons: 3 },
+    { id: 'forall',     href: 'forall.html',     title: '聽記聽理解',                           sub: '互動教材（獨立版）',           archived: false, totalLessons: null },
+    { id: 'Linsixtone', href: 'Linsixtone.html', title: '林氏六音聽力測試',                     sub: '聽力檢測系統',                 archived: false, totalLessons: null }
+  ];
+
+  // ===== 讀取各頁面現有真實 localStorage 資料（不編造任何數據）=====
+  function readJson(key) {
+    try {
+      const raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function countLessonPrefixes(objs, maxLesson) {
+    const seen = new Set();
+    objs.forEach(obj => {
+      if (!obj || typeof obj !== 'object') return;
+      Object.keys(obj).forEach(k => {
+        const v = obj[k];
+        if (v === '' || v === null || v === undefined) return;
+        const m = /^L(\d+)[-_:]/i.exec(k);
+        if (m) {
+          const n = Number(m[1]);
+          if (n >= 1 && n <= maxLesson) seen.add(n);
+        }
+      });
+    });
+    return seen.size;
+  }
+
+  function getRealProgress(item) {
+    // 優先支援未來統一骨架標準 key：teaching_progress_<id>
+    // 格式：{ completedLessons, totalLessons, stars, maxStars }
+    const unified = readJson('teaching_progress_' + item.id);
+    if (unified && typeof unified === 'object') {
+      const done = Number.isInteger(unified.completedLessons) && unified.completedLessons > 0 ? unified.completedLessons : null;
+      const total = Number.isInteger(unified.totalLessons) && unified.totalLessons > 0 ? unified.totalLessons : item.totalLessons;
+      const stars = typeof unified.stars === 'number' && unified.stars > 0 ? unified.stars : null;
+      const maxStars = typeof unified.maxStars === 'number' && unified.maxStars > 0 ? unified.maxStars : null;
+      if (done !== null || stars !== null) return { done, total, stars, maxStars };
+    }
+
+    // 讀取各支既有頁面真實 localStorage
+    switch (item.id) {
+      case '1-5-2': {
+        const s = readJson('you_iep_5lessons_v1');
+        if (!s) return null;
+        const stars = typeof s.stars === 'number' && s.stars > 0 ? s.stars : null;
+        const done = countLessonPrefixes([s.quizAns, s.phAns, s.builderSel, s.painted, s.oralCheck], 5);
+        if (!stars && !done) return null;
+        return { done: done > 0 ? done : null, total: item.totalLessons, stars, maxStars: null };
+      }
+      case '1-6-2': {
+        const s = readJson('worksheet_1_6_2_state_v1');
+        if (!s || !Array.isArray(s.stars) || s.stars.length === 0) return null;
+        const stars = s.stars.filter(v => v === '★').length;
+        const maxStars = s.stars.length;
+        return stars > 0 ? { done: null, total: item.totalLessons, stars, maxStars } : null;
+      }
+      case '2-0-3': {
+        const s = readJson('sel_g3_iep_4lessons_v2');
+        if (!s) return null;
+        const stars = typeof s.stars === 'number' && s.stars > 0 ? s.stars : null;
+        const hasVal = obj => obj && typeof obj === 'object' && Object.values(obj).some(v => v !== null && v !== undefined && v !== '' && v !== false);
+        let done = 0;
+        if (hasVal(s.emo11) || hasVal(s.r13)) done++;
+        if ((s.g12Score !== null && s.g12Score !== undefined) || hasVal(s.r22)) done++;
+        if (hasVal(s.r23)) done++;
+        if (hasVal(s.r21)) done++;
+        if (!stars && !done) return null;
+        return { done: done > 0 ? done : null, total: item.totalLessons, stars, maxStars: null };
+      }
+      case '4-4-78': {
+        const recs = readJson('ym_iep_115_v1');
+        if (!recs || typeof recs !== 'object') return null;
+        const seen = new Set();
+        Object.keys(recs).forEach(k => {
+          const m = /_L([1-3])$/i.exec(k);
+          if (!m) return;
+          const r = recs[k];
+          if (!r || typeof r !== 'object') return;
+          const hasData = ['partQuiz', 'partManual', 'wearSteps', 'ling', 'fmQuiz', 'fmSteps', 'careQuiz', 'careSteps']
+            .some(f => r[f] && Object.keys(r[f]).length > 0);
+          if (hasData) seen.add(Number(m[1]));
+        });
+        return seen.size > 0 ? { done: seen.size, total: item.totalLessons, stars: null, maxStars: null } : null;
+      }
+      case '2-6-3': {
+        const s = readJson('wu_iep_5lessons_v1');
+        if (!s) return null;
+        const stars = typeof s.stars === 'number' && s.stars > 0 ? s.stars : null;
+        return stars !== null ? { done: null, total: item.totalLessons, stars, maxStars: null } : null;
+      }
+      case '2-7-1': {
+        const s = readJson('articulation_adventure_session_v2');
+        if (!s || typeof s !== 'object') return null;
+        const stars = Object.values(s).filter(v => v === 'star' || (v && v.status === 'star')).length;
+        return stars > 0 ? { done: null, total: null, stars, maxStars: null } : null;
+      }
+      case '5-5-2': {
+        const s = readJson('xizhou_wang_115_iep_v1');
+        if (!s || !s.stars || typeof s.stars !== 'object') return null;
+        const vals = ['l1', 'l2', 'l3'].map(k => Number(s.stars[k]) || 0);
+        const stars = vals.reduce((a, b) => a + b, 0);
+        const done = vals.filter(v => v > 0).length;
+        if (stars <= 0 && done <= 0) return null;
+        return { done: done > 0 ? done : null, total: item.totalLessons, stars: stars > 0 ? stars : null, maxStars: null };
+      }
+      default:
+        return null;
+    }
+  }
+
+  let currentTab = 'active';
+  const grid = document.getElementById('cardGrid');
+  const searchInput = document.getElementById('searchInput');
+  const clearBtn = document.getElementById('clearSearch');
+  const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+
+  function norm(str) {
+    return String(str || '').toLowerCase().replace(/[\s\-＿_・｜]/g, '');
+  }
+
+  function updateTabCounts() {
+    const activeCount = ITEMS.filter(x => !x.archived).length;
+    const archivedCount = ITEMS.filter(x => x.archived).length;
+    document.getElementById('countActive').textContent = activeCount;
+    document.getElementById('countArchived').textContent = archivedCount;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function buildProgressHtml(prog) {
+    if (!prog) return '';
+    const hasLessons = prog.done !== null && prog.total;
+    const hasStarRatio = prog.stars !== null && prog.maxStars;
+    const hasStarsOnly = prog.stars !== null && !prog.maxStars;
+
+    if (!hasLessons && !hasStarRatio && !hasStarsOnly) return '';
+
+    const parts = [];
+
+    // 1. 堂數進度條（同時顯示已完成與未完成剩餘數）
+    if (hasLessons) {
+      const done = Math.min(prog.done, prog.total);
+      const rem = Math.max(0, prog.total - done);
+      const pct = Math.round((done / prog.total) * 100);
+      parts.push(
+        '<div class="prog-row">' +
+          '<span class="prog-done">已完成 ' + done + ' / ' + prog.total + ' 堂（' + pct + '%）</span>' +
+          (rem > 0
+            ? '<span class="prog-rem">未完成 ' + rem + ' 堂</span>'
+            : '<span class="prog-rem all-done">✓ 已全部完成</span>') +
+        '</div>' +
+        '<div class="prog-track" role="progressbar" aria-valuenow="' + done + '" aria-valuemin="0" aria-valuemax="' + prog.total + '">' +
+          '<div class="prog-fill" style="width:' + pct + '%"></div>' +
+        '</div>'
+      );
+    }
+
+    // 2. 有總上限的星星進度條（例：1-6-2 共 4 顆星，顯示已完成與未完成顆數）
+    if (hasStarRatio) {
+      const got = Math.min(prog.stars, prog.maxStars);
+      const remStar = Math.max(0, prog.maxStars - got);
+      const pctStar = Math.round((got / prog.maxStars) * 100);
+      parts.push(
+        '<div class="prog-row">' +
+          '<span class="prog-done">⭐ 已得 ' + got + ' / ' + prog.maxStars + ' 顆星</span>' +
+          (remStar > 0
+            ? '<span class="prog-rem">未完成 ' + remStar + ' 顆</span>'
+            : '<span class="prog-rem all-done">⭐ 全數集滿</span>') +
+        '</div>' +
+        '<div class="prog-track" role="progressbar" aria-valuenow="' + got + '" aria-valuemin="0" aria-valuemax="' + prog.maxStars + '">' +
+          '<div class="prog-fill star-fill" style="width:' + pctStar + '%"></div>' +
+        '</div>'
+      );
+    } else if (hasStarsOnly) {
+      parts.push('<span class="badge-star">⭐ 已得 ' + prog.stars + ' 顆星</span>');
+    }
+
+    return '<div class="card-progress">' + parts.join('') + '</div>';
+  }
+
+  function render() {
+    const qRaw = searchInput.value.trim();
+    const q = qRaw.toLowerCase();
+    const qNorm = norm(qRaw);
+    clearBtn.classList.toggle('show', qRaw.length > 0);
+
+    const list = ITEMS.filter(item => {
+      const inTab = currentTab === 'archived' ? item.archived : !item.archived;
+      if (!inTab) return false;
+      if (!qRaw) return true;
+      const hay = (item.id + ' ' + item.title + ' ' + item.sub).toLowerCase();
+      return hay.includes(q) || norm(hay).includes(qNorm);
+    });
+
+    if (list.length === 0) {
+      grid.innerHTML = currentTab === 'archived' && !qRaw
+        ? '<div class="empty-state">📦 目前尚無已歸檔（115-1）的教材</div>'
+        : '<div class="empty-state">🔍 找不到符合「' + escapeHtml(qRaw) + '」的教材卡片</div>';
+      return;
+    }
+
+    grid.innerHTML = list.map(item => {
+      const progHtml = buildProgressHtml(getRealProgress(item));
+      return (
+        '<a class="card" href="' + encodeURI(item.href) + '">' +
+          '<div class="card-top">' +
+            '<span class="card-code">' + escapeHtml(item.id) + '</span>' +
+            '<h2 class="card-title">' + escapeHtml(item.title) + '</h2>' +
+            '<p class="card-sub">' + escapeHtml(item.sub) + '</p>' +
+            progHtml +
+          '</div>' +
+          '<span class="card-cta">開始練習 ▶</span>' +
+        '</a>'
+      );
+    }).join('');
+  }
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      currentTab = btn.dataset.tab;
+      tabBtns.forEach(b => {
+        const isAct = b === btn;
+        b.classList.toggle('active', isAct);
+        b.setAttribute('aria-selected', String(isAct));
+      });
+      render();
+    });
+  });
+
+  searchInput.addEventListener('input', render);
+  clearBtn.addEventListener('click', () => {
+    searchInput.value = '';
+    render();
+    searchInput.focus();
+  });
+
+  // 從學生頁返回（含 bfcache）或跨分頁異動時即時更新進度
+  window.addEventListener('pageshow', render);
+  window.addEventListener('storage', render);
+
+  updateTabCounts();
+  render();
+})();
+</script>
 </body>
 </html>
