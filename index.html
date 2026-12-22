@@ -41,7 +41,7 @@
   }
   header {
     text-align: center;
-    margin-bottom: 18px;
+    margin-bottom: 14px;
   }
   h1 {
     margin: 4px 0 8px;
@@ -65,12 +65,60 @@
     line-height: 1.4;
   }
 
+  /* 雲端跨裝置同步列 */
+  .sync-bar {
+    margin: 14px 0 6px;
+    padding: 12px 16px;
+    border-radius: 18px;
+    background: var(--surface);
+    border: 2px solid var(--border);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .sync-status {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sync-status.ok { color: var(--prog-done); }
+  .sync-status.err { color: #dc2626; }
+  .sync-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn-sync {
+    border: 2px solid var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-size: 15.5px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn-sync.primary {
+    background: var(--primary);
+    color: #fff;
+  }
+  .btn-sync:disabled { opacity: 0.6; cursor: wait; }
+
   /* 控制列：分組切換 + 搜尋框 */
   .controls {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    margin: 20px 0 22px;
+    margin: 16px 0 22px;
   }
   .tabs {
     display: grid;
@@ -260,9 +308,7 @@
     font-size: 15.5px;
     font-weight: 800;
   }
-  .prog-done {
-    color: var(--prog-done);
-  }
+  .prog-done { color: var(--prog-done); }
   .prog-rem {
     display: inline-flex;
     align-items: center;
@@ -342,7 +388,86 @@
     font-weight: 700;
     line-height: 1.6;
   }
+
+  /* 雲端同步設定彈窗 */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 999;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-card {
+    width: 100%;
+    max-width: 540px;
+    background: #fff;
+    border-radius: 22px;
+    padding: 24px;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.28);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .modal-card h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 800;
+  }
+  .modal-desc {
+    margin: 0;
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .field-label {
+    display: block;
+    font-size: 15px;
+    font-weight: 800;
+    margin-bottom: 6px;
+  }
+  .modal-input {
+    width: 100%;
+    padding: 13px 14px;
+    border: 2px solid var(--border);
+    border-radius: 12px;
+    font-size: 16px;
+    font-family: inherit;
+    outline: none;
+  }
+  .modal-input:focus { border-color: var(--primary); }
+  .modal-msg {
+    font-size: 15px;
+    font-weight: 700;
+    min-height: 22px;
+    color: var(--muted);
+  }
+  .modal-msg.ok { color: var(--prog-done); }
+  .modal-msg.err { color: #dc2626; }
+  .modal-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-end;
+    margin-top: 4px;
+  }
+  .btn-danger {
+    border: 2px solid #fecaca;
+    background: #fef2f2;
+    color: #dc2626;
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    margin-right: auto;
+  }
 </style>
+<script src="sync-kit.js"></script>
 </head>
 <body>
   <div class="container">
@@ -350,6 +475,14 @@
       <h1>📚 互動教材總目錄</h1>
       <p class="audio-tip">🔊 點選卡片進入練習（首次點擊後才會啟用音效與唸讀）</p>
     </header>
+
+    <section class="sync-bar" aria-label="跨裝置雲端同步">
+      <div class="sync-status" id="syncStatus">☁️ 尚未開啟手機／平板同步</div>
+      <div class="sync-actions">
+        <button class="btn-sync" id="btnSyncNow" type="button" style="display:none">🔄 立即同步</button>
+        <button class="btn-sync primary" id="btnOpenSync" type="button">⚙️ 雲端同步設定</button>
+      </div>
+    </section>
 
     <section class="controls" aria-label="篩選與搜尋">
       <div class="tabs" role="tablist">
@@ -370,6 +503,29 @@
     </section>
 
     <main id="cardGrid" class="grid" aria-live="polite"></main>
+  </div>
+
+  <!-- 雲端同步設定視窗 -->
+  <div class="modal-backdrop" id="syncModal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-card">
+      <h2 id="syncModalTitle">☁️ 手機／平板跨裝置同步設定</h2>
+      <p class="modal-desc">貼上你的 Google Apps Script 網頁應用程式網址（結尾 <code>/exec</code>）與自訂通關密碼。設好一台後，可點「複製快速綁定連結」傳給平板點開即完成設定。</p>
+      <div>
+        <label class="field-label" for="syncUrlInput">Apps Script 網址（/exec）</label>
+        <input class="modal-input" id="syncUrlInput" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off">
+      </div>
+      <div>
+        <label class="field-label" for="syncTokenInput">自訂通關密碼</label>
+        <input class="modal-input" id="syncTokenInput" type="password" placeholder="請輸入與 Apps Script 一致的通關密碼" autocomplete="off">
+      </div>
+      <div class="modal-msg" id="syncModalMsg"></div>
+      <div class="modal-btns">
+        <button class="btn-danger" id="btnDisableSync" type="button">停用同步</button>
+        <button class="btn-sync" id="btnCopyMagic" type="button">📋 複製平板綁定連結</button>
+        <button class="btn-sync" id="btnCloseSync" type="button">關閉</button>
+        <button class="btn-sync primary" id="btnSaveSync" type="button">測試並儲存</button>
+      </div>
+    </div>
   </div>
 
 <script>
@@ -418,8 +574,7 @@
   }
 
   function getRealProgress(item) {
-    // 優先支援未來統一骨架標準 key：teaching_progress_<id>
-    // 格式：{ completedLessons, totalLessons, stars, maxStars }
+    // 優先支援統一進度摘要 key：teaching_progress_<id>
     const unified = readJson('teaching_progress_' + item.id);
     if (unified && typeof unified === 'object') {
       const done = Number.isInteger(unified.completedLessons) && unified.completedLessons > 0 ? unified.completedLessons : null;
@@ -535,7 +690,6 @@
 
     const parts = [];
 
-    // 1. 堂數進度條（同時顯示已完成與未完成剩餘數）
     if (hasLessons) {
       const done = Math.min(prog.done, prog.total);
       const rem = Math.max(0, prog.total - done);
@@ -553,7 +707,6 @@
       );
     }
 
-    // 2. 有總上限的星星進度條（例：1-6-2 共 4 顆星，顯示已完成與未完成顆數）
     if (hasStarRatio) {
       const got = Math.min(prog.stars, prog.maxStars);
       const remStar = Math.max(0, prog.maxStars - got);
@@ -613,6 +766,148 @@
     }).join('');
   }
 
+  // ===== 雲端跨裝置同步 UI 控制 =====
+  const syncStatusEl = document.getElementById('syncStatus');
+  const btnSyncNow = document.getElementById('btnSyncNow');
+  const btnOpenSync = document.getElementById('btnOpenSync');
+  const syncModal = document.getElementById('syncModal');
+  const syncUrlInput = document.getElementById('syncUrlInput');
+  const syncTokenInput = document.getElementById('syncTokenInput');
+  const syncModalMsg = document.getElementById('syncModalMsg');
+  const btnSaveSync = document.getElementById('btnSaveSync');
+  const btnCloseSync = document.getElementById('btnCloseSync');
+  const btnCopyMagic = document.getElementById('btnCopyMagic');
+  const btnDisableSync = document.getElementById('btnDisableSync');
+
+  function formatNowTime() {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function refreshSyncBar(text, cls) {
+    if (!window.TeachingSync) return;
+    const ok = TeachingSync.isConfigured();
+    btnSyncNow.style.display = ok ? 'inline-block' : 'none';
+    btnOpenSync.textContent = ok ? '⚙️ 設定／綁定平板' : '⚙️ 雲端同步設定';
+    if (text) {
+      syncStatusEl.textContent = text;
+      syncStatusEl.className = 'sync-status' + (cls ? ' ' + cls : '');
+    } else if (ok) {
+      syncStatusEl.textContent = '☁️ 跨裝置同步已開啟';
+      syncStatusEl.className = 'sync-status ok';
+    } else {
+      syncStatusEl.textContent = '☁️ 尚未開啟手機／平板同步';
+      syncStatusEl.className = 'sync-status';
+    }
+  }
+
+  async function runSync() {
+    if (!window.TeachingSync || !TeachingSync.isConfigured()) {
+      refreshSyncBar();
+      return;
+    }
+    btnSyncNow.disabled = true;
+    refreshSyncBar('🔄 正在與雲端試算表同步...', '');
+    try {
+      const res = await TeachingSync.syncAllBidirectional(id => {
+        const it = ITEMS.find(x => x.id === id);
+        if (!it) return {};
+        const p = getRealProgress(it);
+        if (!p) return {};
+        return { completedLessons: p.done, totalLessons: p.total, stars: p.stars, maxStars: p.maxStars };
+      });
+      if (res && res.ok) {
+        render();
+        refreshSyncBar('☁️ 已同步（' + formatNowTime() + '）', 'ok');
+      } else {
+        refreshSyncBar('⚠️ 同步失敗：' + ((res && res.error) || '請檢查設定'), 'err');
+      }
+    } catch (e) {
+      refreshSyncBar('⚠️ 目前離線，已顯示本機暫存', 'err');
+    } finally {
+      btnSyncNow.disabled = false;
+    }
+  }
+
+  btnOpenSync.addEventListener('click', () => {
+    const cfg = TeachingSync.getConfig();
+    syncUrlInput.value = cfg.url;
+    syncTokenInput.value = cfg.token;
+    syncModalMsg.textContent = '';
+    syncModalMsg.className = 'modal-msg';
+    syncModal.classList.add('open');
+  });
+
+  btnCloseSync.addEventListener('click', () => syncModal.classList.remove('open'));
+  syncModal.addEventListener('click', e => {
+    if (e.target === syncModal) syncModal.classList.remove('open');
+  });
+
+  btnSaveSync.addEventListener('click', async () => {
+    const url = syncUrlInput.value.trim();
+    const token = syncTokenInput.value.trim();
+    if (!url || !token) {
+      syncModalMsg.textContent = '請輸入 Apps Script 網址與通關密碼。';
+      syncModalMsg.className = 'modal-msg err';
+      return;
+    }
+    btnSaveSync.disabled = true;
+    syncModalMsg.textContent = '🔄 正在測試連線...';
+    syncModalMsg.className = 'modal-msg';
+    TeachingSync.setConfig(url, token);
+    try {
+      const res = await TeachingSync.ping();
+      if (res && res.ok) {
+        syncModalMsg.textContent = '✅ 連線成功！正在同步資料...';
+        syncModalMsg.className = 'modal-msg ok';
+        await runSync();
+        setTimeout(() => syncModal.classList.remove('open'), 600);
+      } else {
+        TeachingSync.clearConfig();
+        syncModalMsg.textContent = '❌ 驗證失敗：' + ((res && res.error) || '請確認網址與通關密碼');
+        syncModalMsg.className = 'modal-msg err';
+        refreshSyncBar();
+      }
+    } catch (e) {
+      TeachingSync.clearConfig();
+      syncModalMsg.textContent = '❌ 無法連線，請確認網址結尾為 /exec 且已設為「所有人可存取」。';
+      syncModalMsg.className = 'modal-msg err';
+      refreshSyncBar();
+    } finally {
+      btnSaveSync.disabled = false;
+    }
+  });
+
+  btnCopyMagic.addEventListener('click', async () => {
+    const url = syncUrlInput.value.trim();
+    const token = syncTokenInput.value.trim();
+    if (url && token) TeachingSync.setConfig(url, token);
+    const link = TeachingSync.buildMagicLink();
+    if (!link) {
+      syncModalMsg.textContent = '請先輸入網址與通關密碼再複製綁定連結。';
+      syncModalMsg.className = 'modal-msg err';
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(link);
+      syncModalMsg.textContent = '✅ 已複製！貼到 LINE 給平板／手機點開即可自動綁定。';
+      syncModalMsg.className = 'modal-msg ok';
+    } catch (e) {
+      prompt('請複製以下快速綁定連結傳給平板／手機：', link);
+    }
+  });
+
+  btnDisableSync.addEventListener('click', () => {
+    if (!confirm('確定要在此裝置停用雲端同步嗎？（不會刪除 Google 試算表資料）')) return;
+    TeachingSync.clearConfig();
+    syncUrlInput.value = '';
+    syncTokenInput.value = '';
+    syncModal.classList.remove('open');
+    refreshSyncBar();
+  });
+
+  btnSyncNow.addEventListener('click', runSync);
+
   tabBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       currentTab = btn.dataset.tab;
@@ -632,12 +927,18 @@
     searchInput.focus();
   });
 
-  // 從學生頁返回（含 bfcache）或跨分頁異動時即時更新進度
-  window.addEventListener('pageshow', render);
+  window.addEventListener('pageshow', () => { render(); runSync(); });
   window.addEventListener('storage', render);
 
   updateTabCounts();
   render();
+  if (window.TeachingSync && TeachingSync.boundFromHash) {
+    refreshSyncBar('🎉 已透過快速連結綁定成功！正在同步...', 'ok');
+    runSync();
+  } else {
+    refreshSyncBar();
+    runSync();
+  }
 })();
 </script>
 </body>

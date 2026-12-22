@@ -490,6 +490,20 @@
     gap: 8px;
     flex-shrink: 0;
   }
+  .sync-badge {
+    font-size: 13px;
+    font-weight: 700;
+    color: #059669;
+    background: #ecfdf5;
+    border: 1.5px solid #a7f3d0;
+    border-radius: 999px;
+    padding: 5px 10px;
+    white-space: nowrap;
+    display: none;
+  }
+  .sync-badge.show { display: inline-flex; align-items: center; gap: 4px; }
+  .sync-badge.busy { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+  .sync-badge.err  { color: #b45309; background: #fffbeb; border-color: #fde68a; }
   .btn-clear {
     background: #fff;
     color: #b45309;
@@ -630,6 +644,7 @@
     針對未完成目標（1-2、1-3、2-1、2-3）設計｜純大字國字＋繪本風彩色插圖｜每堂固定 1 頁 A4 不跨頁
   </div>
   <div class="toolbar-actions">
+    <span class="sync-badge no-print" id="syncBadge"></span>
     <button class="btn-clear" id="btnClearAnswers" type="button">清除本次作答</button>
     <button class="btn-print" type="button" onclick="window.print()">列印 / 存成 PDF</button>
   </div>
@@ -986,6 +1001,7 @@
   </div>
 </section>
 
+<script src="sync-kit.js"></script>
 <script>
 (function () {
   const STORAGE_KEY = 'worksheet_1_6_2_state_v1';
@@ -1095,6 +1111,9 @@
         matches: matchManagers.map(m => Object.assign({}, m.pairs))
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (window.TeachingSync) {
+        TeachingSync.pushOneDebounced('1-6-2', STORAGE_KEY, state, computeProgress(), setSyncBadge);
+      }
     } catch (e) {
       console.warn('localStorage 儲存略過:', e);
     }
@@ -1374,6 +1393,9 @@
     btnClear.addEventListener('click', () => {
       if (!confirm('確定要清除本次所有作答（包含圈選、勾選、星星與連連看連線）嗎？')) return;
       try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+      if (window.TeachingSync) {
+        TeachingSync.pushOneNow('1-6-2', STORAGE_KEY, null, {}, true).then(() => setSyncBadge('synced')).catch(() => setSyncBadge('offline'));
+      }
       choices.forEach(el => el.classList.remove('picked'));
       checkBoxes.forEach((el, i) => { el.textContent = defaultCheckTexts[i]; });
       starBtns.forEach((el, i) => { el.textContent = defaultStarTexts[i]; });
@@ -1394,7 +1416,53 @@
   }
 
   // 還原已儲存的狀態並重畫連線
+  const syncBadge = document.getElementById('syncBadge');
+  function setSyncBadge(status) {
+    if (!syncBadge || !window.TeachingSync || !TeachingSync.isConfigured()) return;
+    syncBadge.className = 'sync-badge no-print show';
+    if (status === 'pending' || status === 'syncing') {
+      syncBadge.classList.add('busy');
+      syncBadge.textContent = '🔄 同步中...';
+    } else if (status === 'synced') {
+      syncBadge.textContent = '☁️ 已同步';
+    } else if (status === 'offline' || status === 'error') {
+      syncBadge.classList.add('err');
+      syncBadge.textContent = '⚠️ 離線暫存';
+    }
+  }
+
+  function computeProgress() {
+    const sheets = Array.from(document.querySelectorAll('section.sheet'));
+    let done = 0;
+    sheets.forEach(sh => {
+      const hasChoice = !!sh.querySelector('.choice.picked');
+      const hasCheck = Array.from(sh.querySelectorAll('.check-box')).some(el => el.textContent.startsWith('☑'));
+      const hasTcOpt = !!sh.querySelector('.tc-opt.is-checked');
+      const hasTcNum = Array.from(sh.querySelectorAll('.tc-num')).some(el => el.value.trim() !== '');
+      const hasStar = Array.from(sh.querySelectorAll('.star-btn')).some(el => el.textContent === '★');
+      const hasMatch = matchManagers.some(m => sh.contains(m.wrap) && Object.keys(m.pairs).length > 0);
+      if (hasChoice || hasCheck || hasTcOpt || hasTcNum || hasStar || hasMatch) done++;
+    });
+    const gotStars = starBtns.filter(el => el.textContent === '★').length;
+    return {
+      completedLessons: done > 0 ? done : null,
+      totalLessons: sheets.length || 5,
+      stars: gotStars > 0 ? gotStars : null,
+      maxStars: starBtns.length || null
+    };
+  }
+
   loadState();
+  if (window.TeachingSync && TeachingSync.isConfigured()) {
+    setSyncBadge('syncing');
+    TeachingSync.pullOne('1-6-2').then(res => {
+      if (res && res.changed) {
+        loadState();
+        requestAnimationFrame(redrawAllMatches);
+      }
+      setSyncBadge(res && res.ok ? 'synced' : 'offline');
+    }).catch(() => setSyncBadge('offline'));
+  }
   requestAnimationFrame(redrawAllMatches);
 
   window.addEventListener('load', redrawAllMatches);
