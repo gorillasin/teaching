@@ -635,6 +635,16 @@
     .flashcard.scored-hint { border-color: #d97706; background: #fffbeb; }
     .flashcard.scored-retry { border-color: var(--mario-red); background: #fff5f5; }
 
+    .card-tags-wrap {
+      position: absolute;
+      top: 9px;
+      left: 10px;
+      right: 36px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      z-index: 2;
+    }
     .card-tag {
       position: absolute;
       top: 10px;
@@ -645,6 +655,9 @@
       border-radius: 999px;
       background: #eef4ff;
       border: 2px solid var(--ink);
+    }
+    .card-tags-wrap .card-tag {
+      position: static;
     }
     .card-tag.must {
       background: #ffe0e0;
@@ -764,7 +777,9 @@
       color: #b91c1c;
       margin: 2px auto 4px;
     }
-    body.hide-color-cue .zy-stack-big { color: var(--ink); }
+    .zy-stack-big.blue-d { color: #1d4ed8; }
+    body.hide-color-cue .zy-stack-big,
+    body.hide-color-cue .zy-stack-big.blue-d { color: var(--ink); }
 
     /* Color cue toggle & dual-color highlight */
     .target-sound {
@@ -1614,19 +1629,23 @@
         <line x1="69" y1="48" x2="69" y2="80" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.8"/>
       </svg>`,
 
-      springCouplet: `<svg viewBox="0 0 100 100" aria-label="春聯">
-        <rect x="18" y="9" width="64" height="15" rx="2" fill="#dc2626" stroke="#1e2230" stroke-width="2.8"/>
-        <rect x="21" y="12" width="58" height="9" fill="none" stroke="#facc15" stroke-width="1.5"/>
-        <text x="50" y="20" text-anchor="middle" font-size="9.5" font-weight="900" fill="#1e2230">大吉大利</text>
-        <rect x="11" y="28" width="17" height="62" rx="2" fill="#dc2626" stroke="#1e2230" stroke-width="2.8"/>
-        <rect x="14" y="31" width="11" height="56" fill="none" stroke="#facc15" stroke-width="1.3"/>
-        <path d="M19.5 38 V44 M16.5 41 H22.5 M19.5 51 V58 M16.5 55 H22.5 M19.5 66 V73 M16.5 70 H22.5 M19.5 79 V84" stroke="#1e2230" stroke-width="2.2" stroke-linecap="round"/>
-        <rect x="72" y="28" width="17" height="62" rx="2" fill="#dc2626" stroke="#1e2230" stroke-width="2.8"/>
-        <rect x="75" y="31" width="11" height="56" fill="none" stroke="#facc15" stroke-width="1.3"/>
-        <path d="M80.5 38 V44 M77.5 41 H83.5 M80.5 51 V58 M77.5 55 H83.5 M80.5 66 V73 M77.5 70 H83.5 M80.5 79 V84" stroke="#1e2230" stroke-width="2.2" stroke-linecap="round"/>
-        <polygon points="50,35 70,58 50,81 30,58" fill="#ef4444" stroke="#1e2230" stroke-width="2.8"/>
-        <polygon points="50,40 65,58 50,76 35,58" fill="none" stroke="#facc15" stroke-width="1.6"/>
-        <text x="50" y="65" text-anchor="middle" font-size="22" font-weight="900" fill="#1e2230">春</text>
+      springCouplet: `<svg viewBox="0 0 100 100" aria-label="門上貼的紅色對聯">
+        <rect x="26" y="24" width="48" height="66" rx="2" fill="#fde68a" stroke="#1e2230" stroke-width="2.4"/>
+        <line x1="50" y1="24" x2="50" y2="90" stroke="#b45309" stroke-width="2"/>
+        <circle cx="45" cy="58" r="2.2" fill="#78350f"/>
+        <circle cx="55" cy="58" r="2.2" fill="#78350f"/>
+        <rect x="18" y="8" width="64" height="14" rx="2" fill="#dc2626" stroke="#1e2230" stroke-width="2.8"/>
+        <rect x="21" y="11" width="58" height="8" fill="none" stroke="#facc15" stroke-width="1.4"/>
+        <path d="M29 15 H36 M42 15 H48 M53 15 H59 M64 15 H71" stroke="#1e2230" stroke-width="2.6" stroke-linecap="round"/>
+        <rect x="9" y="26" width="16" height="64" rx="2" fill="#dc2626" stroke="#1e2230" stroke-width="2.8"/>
+        <rect x="12" y="29" width="10" height="58" fill="none" stroke="#facc15" stroke-width="1.3"/>
+        <path d="M15 36 Q19 38 17 43 M14 50 H20 M17 48 V55 M15 63 Q19 66 16 71 M14 78 H20" fill="none" stroke="#1e2230" stroke-width="2.3" stroke-linecap="round"/>
+        <rect x="75" y="26" width="16" height="64" rx="2" fill="#dc2626" stroke="#1e2230" stroke-width="2.8"/>
+        <rect x="78" y="29" width="10" height="58" fill="none" stroke="#facc15" stroke-width="1.3"/>
+        <path d="M80 36 H86 M83 34 V42 M81 50 Q85 53 82 58 M80 65 H86 M81 77 Q84 80 85 83" fill="none" stroke="#1e2230" stroke-width="2.3" stroke-linecap="round"/>
+        <polygon points="50,36 66,52 50,68 34,52" fill="#ef4444" stroke="#1e2230" stroke-width="2.6"/>
+        <polygon points="50,40 62,52 50,64 38,52" fill="none" stroke="#facc15" stroke-width="1.4"/>
+        <path d="M45 48 Q50 45 55 48 M46 53 H54 M50 46 V58 Q48 59 46 57" fill="none" stroke="#1e2230" stroke-width="2.4" stroke-linecap="round"/>
       </svg>`,
 
       lionDance: `<svg viewBox="0 0 100 100" aria-label="舞獅">
@@ -1722,6 +1741,325 @@
         <ellipse cx="40" cy="47.5" rx="23" ry="6.5" fill="#1e293b"/>
         <path d="M23 47 Q34 43 49 45" fill="none" stroke="#94a3b8" stroke-width="2.6" stroke-linecap="round" opacity="0.75"/>
         <path d="M21 63 Q27 72 39 74" fill="none" stroke="#64748b" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+      </svg>`,
+
+      dragonfly: `<svg viewBox="0 0 100 100" aria-label="蜻蜓">
+        <ellipse cx="28" cy="34" rx="22" ry="7.5" transform="rotate(-14 28 34)" fill="#bae6fd" fill-opacity="0.75" stroke="#1e2230" stroke-width="2.4"/>
+        <ellipse cx="72" cy="34" rx="22" ry="7.5" transform="rotate(14 72 34)" fill="#bae6fd" fill-opacity="0.75" stroke="#1e2230" stroke-width="2.4"/>
+        <ellipse cx="30" cy="48" rx="19" ry="6.5" transform="rotate(10 30 48)" fill="#e0f2fe" fill-opacity="0.8" stroke="#1e2230" stroke-width="2.4"/>
+        <ellipse cx="70" cy="48" rx="19" ry="6.5" transform="rotate(-10 70 48)" fill="#e0f2fe" fill-opacity="0.8" stroke="#1e2230" stroke-width="2.4"/>
+        <line x1="12" y1="31" x2="44" y2="37" stroke="#38bdf8" stroke-width="1.4"/>
+        <line x1="88" y1="31" x2="56" y2="37" stroke="#38bdf8" stroke-width="1.4"/>
+        <ellipse cx="50" cy="39" rx="7.5" ry="10" fill="#22c55e" stroke="#1e2230" stroke-width="2.8"/>
+        <rect x="46.5" y="48" width="7" height="39" rx="3.5" fill="#10b981" stroke="#1e2230" stroke-width="2.6"/>
+        <line x1="47" y1="57" x2="53" y2="57" stroke="#1e2230" stroke-width="2"/>
+        <line x1="47" y1="66" x2="53" y2="66" stroke="#1e2230" stroke-width="2"/>
+        <line x1="47" y1="75" x2="53" y2="75" stroke="#1e2230" stroke-width="2"/>
+        <circle cx="44.5" cy="24" r="7" fill="#38bdf8" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="55.5" cy="24" r="7" fill="#38bdf8" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="44" cy="23" r="2.3" fill="#1e2230"/>
+        <circle cx="56" cy="23" r="2.3" fill="#1e2230"/>
+      </svg>`,
+
+      skirt: `<svg viewBox="0 0 100 100" aria-label="半身裙">
+        <rect x="30" y="18" width="40" height="11" rx="3" fill="#e11d48" stroke="#1e2230" stroke-width="3"/>
+        <path d="M30 29 H70 L86 82 Q50 88 14 82 Z" fill="#fb7185" stroke="#1e2230" stroke-width="3.2" stroke-linejoin="round"/>
+        <line x1="38" y1="29" x2="29" y2="83" stroke="#1e2230" stroke-width="2.2"/>
+        <line x1="50" y1="29" x2="50" y2="85" stroke="#1e2230" stroke-width="2.2"/>
+        <line x1="62" y1="29" x2="71" y2="83" stroke="#1e2230" stroke-width="2.2"/>
+        <path d="M17 75 Q50 81 83 75" fill="none" stroke="#ffe4e6" stroke-width="3"/>
+        <path d="M44 23 L38 19 V27 Z M56 23 L62 19 V27 Z" fill="#fde047" stroke="#1e2230" stroke-width="1.8"/>
+        <circle cx="50" cy="23" r="3.2" fill="#fde047" stroke="#1e2230" stroke-width="1.8"/>
+      </svg>`,
+
+      fork: `<svg viewBox="0 0 100 100" aria-label="單支叉子">
+        <g transform="rotate(32 50 50)">
+          <rect x="46" y="45" width="8" height="44" rx="4" fill="#cbd5e1" stroke="#1e2230" stroke-width="3"/>
+          <path d="M36 14 V34 Q36 46 50 46 Q64 46 64 34 V14" fill="#e2e8f0" stroke="#1e2230" stroke-width="3" stroke-linecap="round"/>
+          <line x1="41" y1="14" x2="41" y2="33" stroke="#1e2230" stroke-width="2.8" stroke-linecap="round"/>
+          <line x1="47" y1="14" x2="47" y2="33" stroke="#1e2230" stroke-width="2.8" stroke-linecap="round"/>
+          <line x1="53" y1="14" x2="53" y2="33" stroke="#1e2230" stroke-width="2.8" stroke-linecap="round"/>
+          <line x1="59" y1="14" x2="59" y2="33" stroke="#1e2230" stroke-width="2.8" stroke-linecap="round"/>
+        </g>
+      </svg>`,
+
+      kart: `<svg viewBox="0 0 100 100" aria-label="卡丁車">
+        <rect x="10" y="77" width="80" height="7" rx="3.5" fill="#cbd5e1"/>
+        <path d="M14 52 H24 V66 H14 Z" fill="#94a3b8" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M36 34 H48 L52 56 H32 Z" fill="#1e293b" stroke="#1e2230" stroke-width="2.8"/>
+        <line x1="58" y1="42" x2="50" y2="56" stroke="#1e2230" stroke-width="3.2" stroke-linecap="round"/>
+        <ellipse cx="60" cy="40" rx="4" ry="8" transform="rotate(-24 60 40)" fill="none" stroke="#1e2230" stroke-width="3.2"/>
+        <path d="M18 56 H64 L78 48 L88 60 L84 68 H16 Z" fill="#e52521" stroke="#1e2230" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M26 62 H74" stroke="#ffffff" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="71" cy="57" r="6" fill="#ffffff" stroke="#1e2230" stroke-width="2"/>
+        <text x="71" y="60.5" text-anchor="middle" font-size="8.5" font-weight="900" fill="#e52521">M</text>
+        <circle cx="28" cy="70" r="11" fill="#1e2230"/>
+        <circle cx="28" cy="70" r="4.8" fill="#fbd000"/>
+        <circle cx="74" cy="70" r="11" fill="#1e2230"/>
+        <circle cx="74" cy="70" r="4.8" fill="#fbd000"/>
+      </svg>`,
+
+      slideKart: `<svg viewBox="0 0 100 100" aria-label="溜滑梯和卡丁車">
+        <line x1="12" y1="18" x2="12" y2="62" stroke="#2563eb" stroke-width="3.5" stroke-linecap="round"/>
+        <line x1="6" y1="30" x2="14" y2="30" stroke="#2563eb" stroke-width="2.8"/>
+        <line x1="6" y1="44" x2="14" y2="44" stroke="#2563eb" stroke-width="2.8"/>
+        <path d="M12 22 Q28 22 36 44 Q42 58 52 60" fill="none" stroke="#f59e0b" stroke-width="8" stroke-linecap="round"/>
+        <path d="M12 22 Q28 22 36 44 Q42 58 52 60" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+        <path d="M46 72 H78 L88 66 L94 75 L90 81 H44 Z" fill="#e52521" stroke="#1e2230" stroke-width="2.8" stroke-linejoin="round"/>
+        <line x1="74" y1="60" x2="68" y2="72" stroke="#1e2230" stroke-width="2.8"/>
+        <circle cx="54" cy="82" r="8" fill="#1e2230"/><circle cx="54" cy="82" r="3.5" fill="#fbd000"/>
+        <circle cx="83" cy="82" r="8" fill="#1e2230"/><circle cx="83" cy="82" r="3.5" fill="#fbd000"/>
+      </svg>`,
+
+      parkPhoto: `<svg viewBox="0 0 100 100" aria-label="公園拍照">
+        <path d="M6 72 Q50 64 94 72 V92 H6 Z" fill="#86efac" stroke="#1e2230" stroke-width="2.6"/>
+        <rect x="20" y="42" width="7" height="30" fill="#92400e" stroke="#1e2230" stroke-width="2.4"/>
+        <circle cx="23.5" cy="30" r="16" fill="#22c55e" stroke="#1e2230" stroke-width="2.8"/>
+        <circle cx="14" cy="36" r="10" fill="#4ade80" stroke="#1e2230" stroke-width="2.4"/>
+        <circle cx="33" cy="36" r="10" fill="#16a34a" stroke="#1e2230" stroke-width="2.4"/>
+        <rect x="44" y="50" width="44" height="32" rx="6" fill="#334155" stroke="#1e2230" stroke-width="3"/>
+        <rect x="52" y="43" width="14" height="7" rx="2" fill="#64748b" stroke="#1e2230" stroke-width="2.4"/>
+        <circle cx="66" cy="66" r="11" fill="#bae6fd" stroke="#ffffff" stroke-width="3"/>
+        <circle cx="66" cy="66" r="5" fill="#0284c7"/>
+        <path d="M80 28 L83 20 L86 28 L94 31 L86 34 L83 42 L80 34 L72 31 Z" fill="#fde047" stroke="#1e2230" stroke-width="1.8"/>
+      </svg>`,
+
+      closedBox: `<svg viewBox="0 0 100 100" aria-label="蓋緊的盒子">
+        <rect x="18" y="36" width="64" height="48" rx="5" fill="#f59e0b" stroke="#1e2230" stroke-width="3.2"/>
+        <rect x="14" y="24" width="72" height="15" rx="4" fill="#fbbf24" stroke="#1e2230" stroke-width="3.2"/>
+        <rect x="45" y="24" width="10" height="60" fill="#ef4444" stroke="#1e2230" stroke-width="2.4"/>
+        <rect x="43" y="35" width="14" height="12" rx="3" fill="#fde047" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="50" cy="41" r="2.2" fill="#1e2230"/>
+      </svg>`,
+
+      rewardStar: `<svg viewBox="0 0 100 100" aria-label="獎勵徽章">
+        <polygon points="38,58 28,90 40,83 48,92 52,62" fill="#ef4444" stroke="#1e2230" stroke-width="2.6" stroke-linejoin="round"/>
+        <polygon points="62,58 72,90 60,83 52,92 48,62" fill="#dc2626" stroke="#1e2230" stroke-width="2.6" stroke-linejoin="round"/>
+        <circle cx="50" cy="42" r="28" fill="#fbbf24" stroke="#1e2230" stroke-width="3.2"/>
+        <circle cx="50" cy="42" r="22" fill="#fef08a" stroke="#d97706" stroke-width="2"/>
+        <polygon points="50,24 55,36 68,37 58,45 61,58 50,51 39,58 42,45 32,37 45,36" fill="#f59e0b" stroke="#1e2230" stroke-width="2.2" stroke-linejoin="round"/>
+      </svg>`,
+
+      piano: `<svg viewBox="0 0 100 100" aria-label="鋼琴">
+        <rect x="20" y="72" width="6" height="18" fill="#1e2230"/>
+        <rect x="74" y="72" width="6" height="18" fill="#1e2230"/>
+        <rect x="44" y="83" width="12" height="5" rx="2" fill="#fbbf24" stroke="#1e2230" stroke-width="1.8"/>
+        <path d="M16 20 H66 Q84 20 84 42 V72 H16 Z" fill="#1e293b" stroke="#1e2230" stroke-width="3.2"/>
+        <line x1="68" y1="20" x2="82" y2="10" stroke="#475569" stroke-width="3" stroke-linecap="round"/>
+        <rect x="14" y="52" width="72" height="18" rx="2" fill="#ffffff" stroke="#1e2230" stroke-width="2.8"/>
+        <line x1="26" y1="52" x2="26" y2="70" stroke="#1e2230" stroke-width="1.8"/>
+        <line x1="38" y1="52" x2="38" y2="70" stroke="#1e2230" stroke-width="1.8"/>
+        <line x1="50" y1="52" x2="50" y2="70" stroke="#1e2230" stroke-width="1.8"/>
+        <line x1="62" y1="52" x2="62" y2="70" stroke="#1e2230" stroke-width="1.8"/>
+        <line x1="74" y1="52" x2="74" y2="70" stroke="#1e2230" stroke-width="1.8"/>
+        <rect x="23" y="52" width="6" height="11" fill="#1e2230"/>
+        <rect x="35" y="52" width="6" height="11" fill="#1e2230"/>
+        <rect x="59" y="52" width="6" height="11" fill="#1e2230"/>
+        <rect x="71" y="52" width="6" height="11" fill="#1e2230"/>
+      </svg>`,
+
+      hotSpring: `<svg viewBox="0 0 100 100" aria-label="溫泉場景">
+        <path d="M12 48 L30 22 L48 46 L68 20 L88 48 Z" fill="#86efac" stroke="#1e2230" stroke-width="2.5" stroke-linejoin="round"/>
+        <ellipse cx="50" cy="68" rx="39" ry="18" fill="#38bdf8" stroke="#1e2230" stroke-width="3"/>
+        <circle cx="16" cy="62" r="8" fill="#94a3b8" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="28" cy="54" r="7" fill="#cbd5e1" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="73" cy="54" r="7.5" fill="#94a3b8" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="84" cy="62" r="8" fill="#cbd5e1" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="24" cy="80" r="8" fill="#cbd5e1" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="76" cy="80" r="8" fill="#94a3b8" stroke="#1e2230" stroke-width="2.6"/>
+        <ellipse cx="50" cy="84" rx="14" ry="6" fill="#94a3b8" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M36 52 Q33 43 38 35 M50 54 Q47 44 52 34 M64 52 Q61 43 66 35" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M36 52 Q33 43 38 35 M50 54 Q47 44 52 34 M64 52 Q61 43 66 35" fill="none" stroke="#64748b" stroke-width="1.4" stroke-linecap="round"/>
+      </svg>`,
+
+      trainStation: `<svg viewBox="0 0 100 100" aria-label="火車站場景">
+        <rect x="8" y="76" width="84" height="12" fill="#94a3b8" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M10 26 L50 12 L90 26 Z" fill="#dc2626" stroke="#1e2230" stroke-width="2.8"/>
+        <rect x="18" y="26" width="6" height="50" fill="#64748b" stroke="#1e2230" stroke-width="2.2"/>
+        <rect x="76" y="26" width="6" height="50" fill="#64748b" stroke="#1e2230" stroke-width="2.2"/>
+        <circle cx="50" cy="23" r="7" fill="#ffffff" stroke="#1e2230" stroke-width="2.2"/>
+        <path d="M50 19 V23 L53 25" fill="none" stroke="#1e2230" stroke-width="1.8" stroke-linecap="round"/>
+        <rect x="24" y="44" width="58" height="28" rx="6" fill="#2563eb" stroke="#1e2230" stroke-width="2.8"/>
+        <rect x="29" y="49" width="12" height="10" rx="2" fill="#e0f2fe" stroke="#1e2230" stroke-width="2"/>
+        <rect x="45" y="49" width="12" height="10" rx="2" fill="#e0f2fe" stroke="#1e2230" stroke-width="2"/>
+        <rect x="61" y="49" width="14" height="18" rx="2" fill="#fde047" stroke="#1e2230" stroke-width="2"/>
+      </svg>`,
+
+      busStop: `<svg viewBox="0 0 100 100" aria-label="公車站場景">
+        <rect x="6" y="80" width="88" height="10" fill="#cbd5e1" stroke="#1e2230" stroke-width="2.4"/>
+        <line x1="20" y1="30" x2="20" y2="80" stroke="#475569" stroke-width="3.5"/>
+        <circle cx="20" cy="22" r="9" fill="#ef4444" stroke="#1e2230" stroke-width="2.6"/>
+        <rect x="15" y="19" width="10" height="6" rx="1" fill="#ffffff"/>
+        <rect x="34" y="38" width="58" height="36" rx="6" fill="#22c55e" stroke="#1e2230" stroke-width="3"/>
+        <rect x="39" y="44" width="13" height="13" rx="2" fill="#e0f2fe" stroke="#1e2230" stroke-width="2"/>
+        <rect x="56" y="44" width="13" height="13" rx="2" fill="#e0f2fe" stroke="#1e2230" stroke-width="2"/>
+        <rect x="73" y="44" width="13" height="24" rx="2" fill="#fde047" stroke="#1e2230" stroke-width="2"/>
+        <circle cx="48" cy="76" r="7.5" fill="#1e2230"/><circle cx="48" cy="76" r="3" fill="#e2e8f0"/>
+        <circle cx="78" cy="76" r="7.5" fill="#1e2230"/><circle cx="78" cy="76" r="3" fill="#e2e8f0"/>
+      </svg>`,
+
+      parkingLot: `<svg viewBox="0 0 100 100" aria-label="停車場場景">
+        <rect x="8" y="34" width="84" height="54" rx="5" fill="#64748b" stroke="#1e2230" stroke-width="2.8"/>
+        <line x1="36" y1="42" x2="36" y2="84" stroke="#ffffff" stroke-width="3" stroke-dasharray="6 4"/>
+        <line x1="64" y1="42" x2="64" y2="84" stroke="#ffffff" stroke-width="3" stroke-dasharray="6 4"/>
+        <rect x="14" y="48" width="17" height="30" rx="5" fill="#ef4444" stroke="#1e2230" stroke-width="2.4"/>
+        <rect x="16" y="54" width="13" height="8" rx="2" fill="#bae6fd"/>
+        <rect x="41.5" y="48" width="17" height="30" rx="5" fill="#facc15" stroke="#1e2230" stroke-width="2.4"/>
+        <rect x="43.5" y="54" width="13" height="8" rx="2" fill="#bae6fd"/>
+        <rect x="69" y="48" width="17" height="30" rx="5" fill="#3b82f6" stroke="#1e2230" stroke-width="2.4"/>
+        <rect x="71" y="54" width="13" height="8" rx="2" fill="#bae6fd"/>
+        <rect x="12" y="16" width="8" height="18" fill="#f97316" stroke="#1e2230" stroke-width="2.4"/>
+        <line x1="20" y1="22" x2="62" y2="14" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
+      </svg>`,
+
+      gasStation: `<svg viewBox="0 0 100 100" aria-label="加油站場景">
+        <rect x="8" y="12" width="84" height="11" rx="3" fill="#2563eb" stroke="#1e2230" stroke-width="2.6"/>
+        <rect x="16" y="23" width="5" height="61" fill="#94a3b8" stroke="#1e2230" stroke-width="2"/>
+        <rect x="79" y="23" width="5" height="61" fill="#94a3b8" stroke="#1e2230" stroke-width="2"/>
+        <rect x="24" y="36" width="22" height="48" rx="4" fill="#ef4444" stroke="#1e2230" stroke-width="2.8"/>
+        <rect x="28" y="42" width="14" height="11" rx="2" fill="#e0f2fe" stroke="#1e2230" stroke-width="2"/>
+        <path d="M46 54 C54 54 54 72 60 66" fill="none" stroke="#1e2230" stroke-width="3" stroke-linecap="round"/>
+        <path d="M54 62 H86 L90 72 V82 H52 V70 Z" fill="#facc15" stroke="#1e2230" stroke-width="2.6" stroke-linejoin="round"/>
+        <circle cx="62" cy="83" r="6" fill="#1e2230"/><circle cx="80" cy="83" r="6" fill="#1e2230"/>
+      </svg>`,
+
+      partyHat: `<svg viewBox="0 0 100 100" aria-label="派對帽">
+        <polygon points="50,18 82,82 18,82" fill="#ec4899" stroke="#1e2230" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M37 44 L66 50 M27 64 L75 70" stroke="#fde047" stroke-width="5" stroke-linecap="round"/>
+        <circle cx="48" cy="34" r="3.5" fill="#38bdf8"/>
+        <circle cx="56" cy="58" r="4" fill="#4ade80"/>
+        <circle cx="38" cy="73" r="3.8" fill="#38bdf8"/>
+        <ellipse cx="50" cy="82" rx="33" ry="6" fill="#a855f7" stroke="#1e2230" stroke-width="2.8"/>
+        <circle cx="50" cy="15" r="8" fill="#fde047" stroke="#1e2230" stroke-width="2.6"/>
+      </svg>`,
+
+      makeWish: `<svg viewBox="0 0 100 100" aria-label="對著蛋糕許願">
+        <circle cx="34" cy="36" r="17" fill="#fde68a" stroke="#1e2230" stroke-width="2.8"/>
+        <path d="M27 35 Q30 39 33 35 M36 35 Q39 39 42 35" fill="none" stroke="#1e2230" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M30 43 Q34 47 38 43" fill="none" stroke="#e11d48" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M34 55 L28 76 H40 Z" fill="#60a5fa" stroke="#1e2230" stroke-width="2.6" stroke-linejoin="round"/>
+        <rect x="54" y="62" width="34" height="22" rx="4" fill="#f472b6" stroke="#1e2230" stroke-width="2.8"/>
+        <path d="M54 70 Q62 75 71 70 Q80 75 88 70" fill="none" stroke="#ffffff" stroke-width="3"/>
+        <rect x="69" y="46" width="5" height="16" fill="#38bdf8" stroke="#1e2230" stroke-width="2"/>
+        <path d="M71.5 35 C67 41 69 46 71.5 46 C74 46 76 41 71.5 35 Z" fill="#facc15" stroke="#ea580c" stroke-width="1.8"/>
+        <path d="M62 20 L64 14 L66 20 L72 22 L66 24 L64 30 L62 24 L56 22 Z" fill="#fde047" stroke="#1e2230" stroke-width="1.5"/>
+      </svg>`,
+
+      cutCake: `<svg viewBox="0 0 100 100" aria-label="切蛋糕">
+        <ellipse cx="48" cy="80" rx="36" ry="9" fill="#e2e8f0" stroke="#1e2230" stroke-width="2.5"/>
+        <rect x="20" y="50" width="56" height="28" rx="6" fill="#fb7185" stroke="#1e2230" stroke-width="3"/>
+        <path d="M20 58 Q30 64 40 58 Q50 64 60 58 Q68 64 76 58" fill="none" stroke="#ffffff" stroke-width="4"/>
+        <circle cx="34" cy="48" r="4.5" fill="#ef4444" stroke="#1e2230" stroke-width="1.8"/>
+        <circle cx="62" cy="48" r="4.5" fill="#ef4444" stroke="#1e2230" stroke-width="1.8"/>
+        <path d="M46 46 L72 24 L77 32 L48 58 Z" fill="#cbd5e1" stroke="#1e2230" stroke-width="2.6" stroke-linejoin="round"/>
+        <rect x="72" y="18" width="18" height="8" rx="3" transform="rotate(-32 72 18)" fill="#b45309" stroke="#1e2230" stroke-width="2.4"/>
+      </svg>`,
+
+      clapSing: `<svg viewBox="0 0 100 100" aria-label="拍手唱歌">
+        <circle cx="42" cy="36" r="18" fill="#fde68a" stroke="#1e2230" stroke-width="2.8"/>
+        <circle cx="36" cy="33" r="2.2" fill="#1e2230"/><circle cx="48" cy="33" r="2.2" fill="#1e2230"/>
+        <ellipse cx="42" cy="43" rx="5.5" ry="6.5" fill="#ef4444" stroke="#1e2230" stroke-width="2.2"/>
+        <ellipse cx="38" cy="74" rx="10" ry="7" transform="rotate(-25 38 74)" fill="#fed7aa" stroke="#1e2230" stroke-width="2.6"/>
+        <ellipse cx="52" cy="74" rx="10" ry="7" transform="rotate(25 52 74)" fill="#fdba74" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M24 64 L30 68 M66 64 L60 68 M45 58 V63" stroke="#f59e0b" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="72" cy="34" r="4.5" fill="#2563eb"/><path d="M76 34 V18 L88 21 V37" fill="none" stroke="#2563eb" stroke-width="3"/><circle cx="84" cy="37" r="4.5" fill="#2563eb"/>
+      </svg>`,
+
+      tangerine: `<svg viewBox="0 0 100 100" aria-label="橘子">
+        <ellipse cx="46" cy="58" rx="31" ry="25" fill="#f97316" stroke="#1e2230" stroke-width="3.2"/>
+        <path d="M46 33 V23" stroke="#78350f" stroke-width="3.5" stroke-linecap="round"/>
+        <path d="M46 27 C32 16 20 24 30 34 C36 37 42 33 46 27 Z" fill="#22c55e" stroke="#1e2230" stroke-width="2.4"/>
+        <path d="M46 27 C58 15 72 22 62 33 C56 36 50 32 46 27 Z" fill="#16a34a" stroke="#1e2230" stroke-width="2.4"/>
+        <circle cx="32" cy="54" r="1.6" fill="#c2410c"/><circle cx="38" cy="64" r="1.6" fill="#c2410c"/><circle cx="27" cy="63" r="1.6" fill="#c2410c"/>
+        <path d="M64 64 C78 58 92 68 86 82 C80 90 64 86 62 76 Z" fill="#fb923c" stroke="#1e2230" stroke-width="2.8"/>
+        <path d="M67 69 Q77 67 81 78" fill="none" stroke="#ffedd5" stroke-width="2.5" stroke-linecap="round"/>
+      </svg>`,
+
+      peachCandle: `<svg viewBox="0 0 100 100" aria-label="碧姬公主吹蠟燭">
+        <path d="M10 38 L14 24 L21 31 L27 21 L33 31 L40 24 L44 38 Z" fill="#fbbf24" stroke="#1e2230" stroke-width="2.2"/>
+        <circle cx="27" cy="54" r="18" fill="#ffedd5" stroke="#1e2230" stroke-width="2.8"/>
+        <circle cx="23" cy="51" r="2.2" fill="#2563eb"/><circle cx="33" cy="51" r="2.2" fill="#2563eb"/>
+        <circle cx="38" cy="59" r="3" fill="#e11d48"/>
+        <path d="M46 58 H58 M48 53 L56 55 M48 63 L56 61" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round"/>
+        <rect x="60" y="64" width="32" height="22" rx="4" fill="#f472b6" stroke="#1e2230" stroke-width="2.6"/>
+        <rect x="73" y="46" width="6" height="18" fill="#fde047" stroke="#1e2230" stroke-width="2"/>
+        <path d="M76 34 C72 40 74 45 79 44 C83 43 81 37 76 34 Z" fill="#f97316" stroke="#1e2230" stroke-width="1.8"/>
+      </svg>`,
+
+      coupletLantern: `<svg viewBox="0 0 100 100" aria-label="貼春聯掛燈籠">
+        <rect x="12" y="16" width="22" height="68" rx="2" fill="#dc2626" stroke="#1e2230" stroke-width="2.8"/>
+        <rect x="15" y="19" width="16" height="62" fill="none" stroke="#facc15" stroke-width="1.4"/>
+        <path d="M19 28 H27 M23 25 V33 M19 46 Q24 50 21 56 M19 68 H27" fill="none" stroke="#1e2230" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="68" y1="10" x2="68" y2="24" stroke="#1e2230" stroke-width="2.8"/>
+        <rect x="58" y="22" width="20" height="6" rx="2" fill="#facc15" stroke="#1e2230" stroke-width="2.2"/>
+        <ellipse cx="68" cy="48" rx="22" ry="20" fill="#ef4444" stroke="#1e2230" stroke-width="2.8"/>
+        <path d="M60 29 Q54 48 60 67 M76 29 Q82 48 76 67" fill="none" stroke="#facc15" stroke-width="2"/>
+        <rect x="58" y="67" width="20" height="6" rx="2" fill="#facc15" stroke="#1e2230" stroke-width="2.2"/>
+        <path d="M63 73 V86 M68 73 V88 M73 73 V86" stroke="#dc2626" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`,
+
+      bainianTangerine: `<svg viewBox="0 0 100 100" aria-label="拜年吃橘子">
+        <path d="M10 86 C10 64 18 56 32 56 C46 56 54 64 54 86 Z" fill="#dc2626" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="32" cy="36" r="16" fill="#fde68a" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M25 35 Q27 32 29 35 M35 35 Q37 32 39 35" fill="none" stroke="#1e2230" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M27 42 Q32 47 37 42" fill="none" stroke="#1e2230" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="29" cy="69" r="6" fill="#fde68a" stroke="#1e2230" stroke-width="2.2"/>
+        <circle cx="35" cy="69" r="6" fill="#fcd34d" stroke="#1e2230" stroke-width="2.2"/>
+        <ellipse cx="75" cy="64" rx="18" ry="15" fill="#f97316" stroke="#1e2230" stroke-width="2.8"/>
+        <path d="M75 49 C68 41 61 46 67 51 Z" fill="#22c55e" stroke="#1e2230" stroke-width="2"/>
+        <path d="M75 49 C82 41 89 46 83 51 Z" fill="#16a34a" stroke="#1e2230" stroke-width="2"/>
+      </svg>`,
+
+      thunderTear: `<svg viewBox="0 0 100 100" aria-label="打雷與流眼淚">
+        <path d="M14 40 Q10 40 10 33 Q10 26 18 26 Q22 17 32 19 Q40 19 42 27 Q48 28 48 34 Q48 40 40 40 Z" fill="#64748b" stroke="#1e2230" stroke-width="2.6"/>
+        <polygon points="30,40 20,58 29,58 23,76 40,53 31,53" fill="#fde047" stroke="#1e2230" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M52 44 Q72 28 92 44 Q72 60 52 44 Z" fill="#ffffff" stroke="#1e2230" stroke-width="2.8"/>
+        <circle cx="72" cy="44" r="8" fill="#1e2230"/>
+        <circle cx="70" cy="41.5" r="2.5" fill="#ffffff"/>
+        <path d="M63 55 C59 63 60 70 64 70 C68 70 69 63 63 55 Z" fill="#38bdf8" stroke="#1e2230" stroke-width="2"/>
+        <path d="M80 57 C76 66 77 74 81 74 C85 74 86 66 80 57 Z" fill="#38bdf8" stroke="#1e2230" stroke-width="2"/>
+      </svg>`,
+
+      zipperGift: `<svg viewBox="0 0 100 100" aria-label="拉鍊與禮物">
+        <path d="M14 14 L28 48 V86 H14 Z" fill="#60a5fa" stroke="#1e2230" stroke-width="2.6"/>
+        <path d="M46 14 L32 48 V86 H46 Z" fill="#60a5fa" stroke="#1e2230" stroke-width="2.6"/>
+        <line x1="28" y1="54" x2="32" y2="54" stroke="#cbd5e1" stroke-width="4"/>
+        <line x1="28" y1="62" x2="32" y2="62" stroke="#cbd5e1" stroke-width="4"/>
+        <line x1="28" y1="70" x2="32" y2="70" stroke="#cbd5e1" stroke-width="4"/>
+        <line x1="28" y1="78" x2="32" y2="78" stroke="#cbd5e1" stroke-width="4"/>
+        <rect x="24" y="42" width="12" height="13" rx="3" fill="#e2e8f0" stroke="#1e2230" stroke-width="2.4"/>
+        <rect x="26.5" y="53" width="7" height="11" rx="2" fill="#facc15" stroke="#1e2230" stroke-width="2.2"/>
+        <rect x="56" y="48" width="34" height="34" rx="4" fill="#fb7185" stroke="#1e2230" stroke-width="2.8"/>
+        <line x1="73" y1="48" x2="73" y2="82" stroke="#fde047" stroke-width="5"/>
+        <line x1="56" y1="65" x2="90" y2="65" stroke="#fde047" stroke-width="5"/>
+        <path d="M73 48 C64 38 60 46 73 48 C86 46 82 38 73 48 Z" fill="#fde047" stroke="#1e2230" stroke-width="2.2"/>
+      </svg>`,
+
+      dairyCow: `<svg viewBox="0 0 100 100" aria-label="黑白乳牛">
+        <rect x="26" y="72" width="7" height="18" rx="3" fill="#ffffff" stroke="#1e2230" stroke-width="2.6"/>
+        <rect x="40" y="72" width="7" height="18" rx="3" fill="#ffffff" stroke="#1e2230" stroke-width="2.6"/>
+        <rect x="64" y="72" width="7" height="18" rx="3" fill="#ffffff" stroke="#1e2230" stroke-width="2.6"/>
+        <rect x="77" y="72" width="7" height="18" rx="3" fill="#ffffff" stroke="#1e2230" stroke-width="2.6"/>
+        <ellipse cx="56" cy="74" rx="10" ry="6.5" fill="#f9a8d4" stroke="#1e2230" stroke-width="2.2"/>
+        <rect x="22" y="42" width="64" height="34" rx="14" fill="#ffffff" stroke="#1e2230" stroke-width="3.2"/>
+        <path d="M38 43 C38 55 52 57 54 43 Z" fill="#1e2230"/>
+        <path d="M64 56 C58 64 66 75 78 72 C82 64 74 54 64 56 Z" fill="#1e2230"/>
+        <path d="M16 22 Q14 14 22 18" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+        <path d="M40 22 Q42 14 34 18" fill="none" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+        <ellipse cx="28" cy="36" rx="16" ry="14" fill="#ffffff" stroke="#1e2230" stroke-width="3"/>
+        <ellipse cx="28" cy="44" rx="13" ry="8.5" fill="#fbcfe8" stroke="#1e2230" stroke-width="2.6"/>
+        <circle cx="22" cy="32" r="2.3" fill="#1e2230"/><circle cx="34" cy="32" r="2.3" fill="#1e2230"/>
+        <circle cx="24" cy="44" r="1.8" fill="#be185d"/><circle cx="32" cy="44" r="1.8" fill="#be185d"/>
+      </svg>`,
+
+      scallion: `<svg viewBox="0 0 100 100" aria-label="青蔥">
+        <path d="M24 88 C30 74 38 62 46 48" fill="none" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+        <path d="M24 88 C30 74 38 62 46 48" fill="none" stroke="#1e2230" stroke-width="3" stroke-linecap="round"/>
+        <path d="M28 84 C34 72 41 60 48 48" fill="none" stroke="#f1f5f9" stroke-width="6" stroke-linecap="round"/>
+        <path d="M46 50 C54 34 62 20 68 12" fill="none" stroke="#16a34a" stroke-width="8" stroke-linecap="round"/>
+        <path d="M47 52 C60 38 74 28 84 22" fill="none" stroke="#22c55e" stroke-width="7.5" stroke-linecap="round"/>
+        <path d="M45 48 C48 32 50 20 49 11" fill="none" stroke="#4ade80" stroke-width="6.5" stroke-linecap="round"/>
+        <path d="M22 89 L16 94 M25 90 L21 96 M28 89 L27 95" stroke="#94a3b8" stroke-width="2" stroke-linecap="round"/>
       </svg>`
     };
 
@@ -1735,79 +2073,79 @@
     // ===================== DATA BANK (Aligned to 115 IEP Goals & Teaching Logs) =====================
     const DATA = {
       w1_birthday: [
-        { id: 'b1', word: '蛋糕', ruby: [['蛋','ㄉㄢˋ'],['糕','ㄍㄠ']], emoji: '🎂', sounds: ['ㄍ'], cue: '擴展法：若說「吃/吹」，回應「對！生日要吃『蛋糕』！」' },
-        { id: 'b2', word: '蠟燭', ruby: [['蠟','ㄌㄚˋ',1],['燭','ㄓㄨˊ']], emoji: '🕯️', sounds: ['ㄌ'], cue: '目標音 ㄌ：提醒舌尖輕頂上牙齦「ㄌㄚˋ」；若說「火/吹」，擴展「吹『蠟燭』！」' },
-        { id: 'b3', word: '氣球', ruby: [['氣','ㄑㄧˋ',1],['球','ㄑㄧㄡˊ',1]], emoji: '🎈', sounds: ['ㄑ'], cue: '目標音 ㄑ：送氣舌面音「ㄑㄧˋ ㄑㄧㄡˊ」，防範舌尖化成 ㄉ。' },
-        { id: 'b4', word: '禮物', ruby: [['禮','ㄌㄧˇ',1],['物','ㄨˋ']], emoji: '🎁', sounds: ['ㄌ'], cue: '目標音 ㄌ：可搭「瑪利歐送『禮物』給碧姬公主」。' },
-        { id: 'b5', word: '派對帽', ruby: [['派','ㄆㄞˋ'],['對','ㄉㄨㄟˋ'],['帽','ㄇㄠˋ']], emoji: '🥳', sounds: ['ㄆ'], cue: '若說「帽子」，擴展：「對！生日戴的『派對帽』！」' },
-        { id: 'b6', word: '許願', ruby: [['許','ㄒㄩˇ'],['願','ㄩㄢˋ']], emoji: '🙏', sounds: ['ㄒ'], cue: '動作連結：雙手合十閉眼睛「許願」！' },
-        { id: 'b7', word: '切蛋糕', ruby: [['切','ㄑㄧㄝ',1],['蛋','ㄉㄢˋ'],['糕','ㄍㄠ',1]], emoji: '🍰', sounds: ['ㄑ','ㄍ'], cue: '活動詞彙＋目標音 ㄑ、ㄍ，配合手切動作示範。' },
-        { id: 'b8', word: '拍手唱歌', ruby: [['拍','ㄆㄞ'],['手','ㄕㄡˇ'],['唱','ㄔㄤˋ'],['歌','ㄍㄜ',1]], emoji: '👏', sounds: ['ㄍ'], cue: '生日活動詞彙：引導說出唱「生日快樂歌」。' }
+        { id: 'b1', word: '蛋糕', catTag: '派對物品', ruby: [['蛋','ㄉㄢˋ'],['糕','ㄍㄠ']], emoji: '🎂', sounds: ['ㄍ'], cue: '擴展法：若說「吃/吹」，回應「對！生日要吃『蛋糕』！」' },
+        { id: 'b2', word: '蠟燭', catTag: '派對物品', ruby: [['蠟','ㄌㄚˋ',1],['燭','ㄓㄨˊ']], emoji: '🕯️', sounds: ['ㄌ'], cue: '目標音 ㄌ：提醒舌尖輕頂上牙齦「ㄌㄚˋ」；若說「火/吹」，擴展「吹『蠟燭』！」' },
+        { id: 'b3', word: '氣球', catTag: '派對物品', ruby: [['氣','ㄑㄧˋ',1],['球','ㄑㄧㄡˊ',1]], emoji: '🎈', sounds: ['ㄑ'], cue: '目標音 ㄑ：送氣舌面音「ㄑㄧˋ ㄑㄧㄡˊ」，防範舌尖化成 ㄉ。' },
+        { id: 'b4', word: '禮物', catTag: '派對物品', ruby: [['禮','ㄌㄧˇ',1],['物','ㄨˋ']], emoji: '🎁', sounds: ['ㄌ'], cue: '目標音 ㄌ：可搭「瑪利歐送『禮物』給碧姬公主」。' },
+        { id: 'b5', word: '派對帽', catTag: '派對物品', ruby: [['派','ㄆㄞˋ'],['對','ㄉㄨㄟˋ'],['帽','ㄇㄠˋ']], emoji: '🥳', svg: 'partyHat', sounds: ['ㄆ'], cue: '若說「帽子」，擴展：「對！生日戴的尖尖彩色『派對帽』！」' },
+        { id: 'b6', word: '許願', catTag: '派對活動', ruby: [['許','ㄒㄩˇ'],['願','ㄩㄢˋ']], emoji: '🙏', svg: 'makeWish', sounds: ['ㄒ'], cue: '派對活動片語：對著生日蛋糕閉眼睛雙手合十「許願」！' },
+        { id: 'b7', word: '切蛋糕', catTag: '派對活動', ruby: [['切','ㄑㄧㄝ',1],['蛋','ㄉㄢˋ'],['糕','ㄍㄠ',1]], emoji: '🍰', svg: 'cutCake', sounds: ['ㄑ','ㄍ'], cue: '派對活動片語＋目標音 ㄑ、ㄍ：拿刀子把蛋糕切開分享。' },
+        { id: 'b8', word: '拍手唱歌', catTag: '派對活動', ruby: [['拍','ㄆㄞ'],['手','ㄕㄡˇ'],['唱','ㄔㄤˋ'],['歌','ㄍㄜ',1]], emoji: '👏', svg: 'clapSing', sounds: ['ㄍ'], cue: '派對活動片語：一邊拍手、一邊張嘴唱生日快樂歌。' }
       ],
       w1_cny: [
         { id: 'c1', word: '紅包', ruby: [['紅','ㄏㄨㄥˊ'],['包','ㄅㄠ']], emoji: '🧧', sounds: ['ㄏ'], cue: '若說「錢」，擴展：「對！裡面裝壓歲錢的『紅包』！」' },
         { id: 'c2', word: '燈籠', ruby: [['燈','ㄉㄥ'],['籠','ㄌㄨㄥˊ',1]], emoji: '🏮', sounds: ['ㄌ'], cue: '目標音 ㄌ：注意「籠」ㄌㄨㄥˊ 清晰度。' },
         { id: 'c3', word: '鞭炮', ruby: [['鞭','ㄅㄧㄢ'],['炮','ㄆㄠˋ']], emoji: '🧨', sounds: ['ㄆ'], cue: '防範 ㄆ 不送氣成 ㄅ（呼應期初「跑」偏誤），手放嘴前感覺送氣。' },
-        { id: 'c4', word: '春聯', ruby: [['春','ㄔㄨㄣ'],['聯','ㄌㄧㄢˊ',1]], emoji: '🧧', svg: 'springCouplet', sounds: ['ㄌ'], cue: '目標音 ㄌ：貼在門上的紅色「春聯」。' },
+        { id: 'c4', word: '春聯', ruby: [['春','ㄔㄨㄣ'],['聯','ㄌㄧㄢˊ',1]], emoji: '🧧', svg: 'springCouplet', sounds: ['ㄌ'], cue: '目標音 ㄌ：過年貼在大門兩邊和上面的紅紙叫「春聯」。' },
         { id: 'c5', word: '舞獅', ruby: [['舞','ㄨˇ'],['獅','ㄕ']], emoji: '🦁', svg: 'lionDance', sounds: ['ㄕ'], cue: '區辨動物園「獅子」與過年跳躍舞動的「舞獅」。' },
         { id: 'c6', word: '圍爐', ruby: [['圍','ㄨㄟˊ'],['爐','ㄌㄨˊ',1]], emoji: '🍲', svg: 'weilu', sounds: ['ㄌ'], cue: '目標音 ㄌ：全家人過年一起圍在圓桌吃火鍋叫「圍爐」。' },
-        { id: 'c7', word: '橘子', ruby: [['橘','ㄐㄩˊ',1],['子','ㄗ˙']], emoji: '🍊', sounds: ['ㄐ'], cue: '目標音 ㄐ：過年吃「橘子」大吉大利！（避免說成水果/柳丁）' },
+        { id: 'c7', word: '橘子', ruby: [['橘','ㄐㄩˊ',1],['子','˙ㄗ']], emoji: '🍊', svg: 'tangerine', sounds: ['ㄐ'], cue: '目標音 ㄐ：過年剝皮一瓣一瓣吃的是「橘子」！（區辨切開的柳丁）' },
         { id: 'c8', word: '拜年', ruby: [['拜','ㄅㄞˋ'],['年','ㄋㄧㄢˊ']], emoji: '🏮', svg: 'bainian', sounds: ['ㄅ'], cue: '動作連結：雙手拱手抱拳說「恭喜發財」，這個動作叫「拜年」。' }
       ],
       w1_sentences: [
-        { id: 's1', text: '碧姬公主吹蠟燭。', ruby: [['碧','ㄅㄧˋ'],['姬','ㄐㄧ',1],['公','ㄍㄨㄥ',1],['主','ㄓㄨˇ'],['吹','ㄔㄨㄟ'],['蠟','ㄌㄚˋ',1],['燭','ㄓㄨˊ'],['。','']], emoji: '👑🕯️', sounds: ['ㄐ','ㄍ','ㄌ'], cue: '視覺看圖唸句（目標 1-2）：先指圖說主角與動作，再完整唸讀。' },
-        { id: 's2', text: '大家一起切蛋糕。', ruby: [['大','ㄉㄚˋ'],['家','ㄐㄧㄚ',1],['一','ㄧˋ'],['起','ㄑㄧˇ',1],['切','ㄑㄧㄝ',1],['蛋','ㄉㄢˋ'],['糕','ㄍㄠ',1],['。','']], emoji: '🎂🔪', sounds: ['ㄐ','ㄑ','ㄍ'], cue: '連續 ㄑ（起、切）檢核，節奏放慢分段唸讀。' },
+        { id: 's1', text: '碧姬公主吹蠟燭。', ruby: [['碧','ㄅㄧˋ'],['姬','ㄐㄧ',1],['公','ㄍㄨㄥ',1],['主','ㄓㄨˇ'],['吹','ㄔㄨㄟ'],['蠟','ㄌㄚˋ',1],['燭','ㄓㄨˊ'],['。','']], emoji: '👑🕯️', svg: 'peachCandle', sounds: ['ㄐ','ㄍ','ㄌ'], cue: '視覺看圖唸句（目標 1-2）：先看碧姬公主與蠟燭蛋糕，再完整唸讀。' },
+        { id: 's2', text: '大家一起切蛋糕。', ruby: [['大','ㄉㄚˋ'],['家','ㄐㄧㄚ',1],['一','ㄧˋ'],['起','ㄑㄧˇ',1],['切','ㄑㄧㄝ',1],['蛋','ㄉㄢˋ'],['糕','ㄍㄠ',1],['。','']], emoji: '🎂🔪', svg: 'cutCake', sounds: ['ㄐ','ㄑ','ㄍ'], cue: '連續 ㄑ（起、切）檢核，節奏放慢分段唸讀。' },
         { id: 's3', text: '打開禮物好開心。', ruby: [['打','ㄉㄚˇ'],['開','ㄎㄞ',1],['禮','ㄌㄧˇ',1],['物','ㄨˋ'],['好','ㄏㄠˇ'],['開','ㄎㄞ',1],['心','ㄒㄧㄣ'],['。','']], emoji: '🎁😊', sounds: ['ㄎ','ㄌ'], cue: '目標音 ㄎ、ㄌ，提醒清楚唸出「禮物」。' },
         { id: 's4', text: '過年發紅包、放鞭炮。', ruby: [['過','ㄍㄨㄛˋ',1],['年','ㄋㄧㄢˊ'],['發','ㄈㄚ',1],['紅','ㄏㄨㄥˊ'],['包','ㄅㄠ'],['、',''],['放','ㄈㄤˋ',1],['鞭','ㄅㄧㄢ'],['炮','ㄆㄠˋ'],['。','']], emoji: '🧧🧨', sounds: ['ㄍㄨㄛˋ','ㄈ','ㄆ'], cue: '唇齒擦音 ㄈ（發、放）咬下唇吹氣＋介音 ㄍㄨㄛˋ。' },
-        { id: 's5', text: '貼春聯、掛燈籠。', ruby: [['貼','ㄊㄧㄝ',1],['春','ㄔㄨㄣ'],['聯','ㄌㄧㄢˊ',1],['、',''],['掛','ㄍㄨㄚˋ',1],['燈','ㄉㄥ'],['籠','ㄌㄨㄥˊ',1],['。','']], emoji: '🏮', svg: 'springCouplet', sounds: ['ㄊ','ㄌ','ㄍㄨㄚˋ'], cue: '注意介音 ㄨ（掛 ㄍㄨㄚˋ）與兩個 ㄌ 音清晰度。' },
-        { id: 's6', text: '大家去拜年、吃橘子。', ruby: [['大','ㄉㄚˋ'],['家','ㄐㄧㄚ',1],['去','ㄑㄩˋ',1],['拜','ㄅㄞˋ'],['年','ㄋㄧㄢˊ'],['、',''],['吃','ㄔ'],['橘','ㄐㄩˊ',1],['子','ㄗ˙'],['。','']], emoji: '🍊', svg: 'bainian', sounds: ['ㄐ','ㄑ'], cue: '舌面音 ㄐ、ㄑ 精熟鞏固句。' }
+        { id: 's5', text: '貼春聯、掛燈籠。', ruby: [['貼','ㄊㄧㄝ',1],['春','ㄔㄨㄣ'],['聯','ㄌㄧㄢˊ',1],['、',''],['掛','ㄍㄨㄚˋ',1],['燈','ㄉㄥ'],['籠','ㄌㄨㄥˊ',1],['。','']], emoji: '🏮', svg: 'coupletLantern', sounds: ['ㄊ','ㄌ','ㄍㄨㄚˋ'], cue: '對照圖中春聯與紅燈籠，注意介音 ㄨ（掛 ㄍㄨㄚˋ）與兩個 ㄌ 音清晰度。' },
+        { id: 's6', text: '大家去拜年、吃橘子。', ruby: [['大','ㄉㄚˋ'],['家','ㄐㄧㄚ',1],['去','ㄑㄩˋ',1],['拜','ㄅㄞˋ'],['年','ㄋㄧㄢˊ'],['、',''],['吃','ㄔ'],['橘','ㄐㄩˊ',1],['子','˙ㄗ'],['。','']], emoji: '🍊', svg: 'bainianTangerine', sounds: ['ㄐ','ㄑ'], cue: '對照拜年與橘子雙圖示，鞏固舌面音 ㄐ、ㄑ。' }
       ],
 
       w2_zoo: [
         { id: 'z1', word: '大象', sentence: '我想看大象。', ruby: [['大','ㄉㄚˋ'],['象','ㄒㄧㄤˋ']], emoji: '🐘', sounds: ['ㄒ'], cue: '口頭提示（O）：「到動物園，你想看什麼？用『我想看…』試著說！」' },
         { id: 'z2', word: '長頸鹿', sentence: '我想看長頸鹿。', ruby: [['長','ㄔㄤˊ'],['頸','ㄐㄧㄥˇ',1],['鹿','ㄌㄨˋ',1]], emoji: '🦒', sounds: ['ㄐ','ㄌ'], cue: '注意 ㄐ、ㄌ，並留意音量清楚宏亮。' },
-        { id: 'z3', word: '駱駝', sentence: '我想看駱駝。', ruby: [['駱','ㄌㄨㄛˋ',1],['駝','ㄊㄨㄛˊ',1]], emoji: '🐪', sounds: ['ㄌ','ㄊㄨㄛˊ'], must: true, cue: '⭐ 10/07 未熟詞＋11/25 ㄊㄨㄛ 介音複習！背上有駝峰的是「駱駝」。' },
+        { id: 'z3', word: '駱駝', sentence: '我想看駱駝。', ruby: [['駱','ㄌㄨㄛˋ',1],['駝','ㄊㄨㄛˊ',1]], emoji: '🐪', sounds: ['ㄌ','ㄊㄨㄛˊ'], must: true, cue: '⭐ 10/07 未熟詞＋11/25 ㄊㄨㄛ 介音複習！背上有駝峰的是「駱駝」（駝讀二聲 ㄊㄨㄛˊ）。' },
         { id: 'z4', word: '企鵝', sentence: '我想看企鵝。', ruby: [['企','ㄑㄧˋ',1],['鵝','ㄜˊ']], emoji: '🐧', sounds: ['ㄑ'], cue: '目標音 ㄑ：確認不說成「ㄉㄧˋ ㄜˊ」。' },
         { id: 'z5', word: '貓熊', sentence: '我想看貓熊。', ruby: [['貓','ㄇㄠ'],['熊','ㄒㄩㄥˊ']], emoji: '🐼', sounds: ['ㄇ'], cue: '黑白愛吃竹子的是「貓熊」（熊貓亦可，重點在完整句型）。' },
-        { id: 'z6', word: '獅子', sentence: '我想看獅子。', ruby: [['獅','ㄕ'],['子','ㄗ˙']], emoji: '🦁', sounds: ['ㄕ'], cue: '鼓勵用清楚音量說出完整句「我想看獅子！」。' }
+        { id: 'z6', word: '獅子', sentence: '我想看獅子。', ruby: [['獅','ㄕ'],['子','˙ㄗ']], emoji: '🦁', sounds: ['ㄕ'], cue: '鼓勵用清楚音量說出完整句「我想看獅子！」。' }
       ],
       w2_park: [
         { id: 'p1', word: '摩天輪', sentence: '我要玩摩天輪。', ruby: [['摩','ㄇㄛˊ'],['天','ㄊㄧㄢ',1],['輪','ㄌㄨㄣˊ',1]], emoji: '🎡', sounds: ['ㄊ','ㄌ'], cue: '口頭提示（O）：「在遊樂園轉高空看風景的是什麼？用『我要玩…』說！」' },
         { id: 'p2', word: '旋轉木馬', sentence: '我要玩旋轉木馬。', ruby: [['旋','ㄒㄩㄢˊ'],['轉','ㄓㄨㄢˇ'],['木','ㄇㄨˋ'],['馬','ㄇㄚˇ']], emoji: '🎠', sounds: ['ㄇ'], cue: '破除固著：提醒不是「斑馬」，在遊樂園原地旋轉騎的是「旋轉木馬」。' },
         { id: 'p3', word: '雲霄飛車', sentence: '我要玩雲霄飛車。', ruby: [['雲','ㄩㄣˊ'],['霄','ㄒㄧㄠ'],['飛','ㄈㄟ',1],['車','ㄔㄜ']], emoji: '🎢', sounds: ['ㄈ'], cue: '目標音 ㄈ：清楚咬下唇發出「飛」。' },
-        { id: 'p4', word: '卡丁車', sentence: '我要玩卡丁車。', ruby: [['卡','ㄎㄚˇ',1],['丁','ㄉㄧㄥ'],['車','ㄔㄜ']], emoji: '🚗', sounds: ['ㄆ'], cue: '區辨一般小汽車，互相碰撞玩的叫「卡丁車」。' },
+        { id: 'p4', word: '卡丁車', sentence: '我要玩卡丁車。', ruby: [['卡','ㄎㄚˇ',1],['丁','ㄉㄧㄥ',2],['車','ㄔㄜ']], emoji: '🏎️', svg: 'kart', sounds: ['ㄎ','ㄉ'], cue: '區辨一般轎車，在遊樂園賽道握方向盤開的小賽車叫「卡丁車」。' },
         { id: 'p5', word: '溜滑梯', sentence: '我要玩溜滑梯。', ruby: [['溜','ㄌㄧㄡ',1],['滑','ㄏㄨㄚˊ'],['梯','ㄊㄧ',1]], emoji: '🛝', sounds: ['ㄌ','ㄊ'], must: true, cue: '⭐ 09/02 紀錄「溜」前字 ㄌ 脫落！提醒舌尖先發「ㄌㄧㄡ」。' },
         { id: 'p6', word: '海盜船', sentence: '我要玩海盜船。', ruby: [['海','ㄏㄞˇ'],['盜','ㄉㄠˋ'],['船','ㄔㄨㄢˊ']], emoji: '🏴‍☠️', svg: 'pirateShip', sounds: ['ㄔ'], cue: '遊樂園前後盪高空的大船叫「海盜船」，提醒清楚音量說整句。' }
       ],
       w2_sentences: [
         { id: 'ts1', text: '我想看長頸鹿和駱駝。', ruby: [['我','ㄨㄛˇ'],['想','ㄒㄧㄤˇ'],['看','ㄎㄢˋ',1],['長','ㄔㄤˊ'],['頸','ㄐㄧㄥˇ',1],['鹿','ㄌㄨˋ',1],['和','ㄏㄢˋ'],['駱','ㄌㄨㄛˋ',1],['駝','ㄊㄨㄛˊ',1],['。','']], emoji: '🦒🐪', sounds: ['ㄎ','ㄐ','ㄌ','ㄊㄨㄛˊ'], cue: '旅遊長句（目標 1-2）：含兩個 ㄌ 與 ㄊㄨㄛˊ，可分段拍手唸。' },
         { id: 'ts2', text: '坐摩天輪看風景。', ruby: [['坐','ㄗㄨㄛˋ'],['摩','ㄇㄛˊ'],['天','ㄊㄧㄢ',1],['輪','ㄌㄨㄣˊ',1],['看','ㄎㄢˋ',1],['風','ㄈㄥ',1],['景','ㄐㄧㄥˇ',1],['。','']], emoji: '🎡🌄', sounds: ['ㄊ','ㄌ','ㄎ','ㄈ','ㄐ'], cue: '五個重點音綜合檢核句，先看圖再唸讀。' },
-        { id: 'ts3', text: '我要玩溜滑梯和卡丁車。', ruby: [['我','ㄨㄛˇ'],['要','ㄧㄠˋ'],['玩','ㄨㄢˊ'],['溜','ㄌㄧㄡ',1],['滑','ㄏㄨㄚˊ'],['梯','ㄊㄧ',1],['和','ㄏㄢˋ'],['卡','ㄎㄚˇ',1],['丁','ㄉㄧㄥ'],['車','ㄔㄜ'],['。','']], emoji: '🛝🚗', sounds: ['ㄌ','ㄊ'], cue: '注意「溜」的 ㄌ 不脫落，可拆成「我要玩溜滑梯 / 和卡丁車」。' },
+        { id: 'ts3', text: '我要玩溜滑梯和卡丁車。', ruby: [['我','ㄨㄛˇ'],['要','ㄧㄠˋ'],['玩','ㄨㄢˊ'],['溜','ㄌㄧㄡ',1],['滑','ㄏㄨㄚˊ'],['梯','ㄊㄧ',1],['和','ㄏㄢˋ'],['卡','ㄎㄚˇ',1],['丁','ㄉㄧㄥ',2],['車','ㄔㄜ'],['。','']], emoji: '🛝🏎️', svg: 'slideKart', sounds: ['ㄌ','ㄊ','ㄎ','ㄉ'], cue: '注意「溜」的 ㄌ 不脫落，可拆成「我要玩溜滑梯 / 和卡丁車」。' },
         { id: 'ts4', text: '搭火車去遊樂園玩。', ruby: [['搭','ㄉㄚ'],['火','ㄏㄨㄛˇ'],['車','ㄔㄜ'],['去','ㄑㄩˋ',1],['遊','ㄧㄡˊ'],['樂','ㄌㄜˋ',1],['園','ㄩㄢˊ'],['玩','ㄨㄢˊ'],['。','']], emoji: '🚂🎠', sounds: ['ㄑ','ㄌ'], cue: '呼應 10/20 城市交通「火車站」複習＋目標音 ㄑ、ㄌ。' },
-        { id: 'ts5', text: '瑪利歐去公園逛街拍照。', ruby: [['瑪','ㄇㄚˇ'],['利','ㄌㄧˋ',1],['歐','ㄡ'],['去','ㄑㄩˋ',1],['公','ㄍㄨㄥ',1],['園','ㄩㄢˊ'],['逛','ㄍㄨㄤˋ',1],['街','ㄐㄧㄝ',1],['拍','ㄆㄞ'],['照','ㄓㄠˋ'],['。','']], emoji: '🧢📸', sounds: ['ㄌ','ㄑ','ㄍㄨㄤˋ','ㄐ'], cue: '⭐ 刻意納入 11/25 待練的「ㄍㄨㄤˋ（逛）」介音 ㄨ！' },
+        { id: 'ts5', text: '瑪利歐去公園拍照。', ruby: [['瑪','ㄇㄚˇ'],['利','ㄌㄧˋ',1],['歐','ㄡ'],['去','ㄑㄩˋ',1],['公','ㄍㄨㄥ',1],['園','ㄩㄢˊ'],['拍','ㄆㄞ'],['照','ㄓㄠˋ'],['。','']], emoji: '🌳📷', svg: 'parkPhoto', sounds: ['ㄌ','ㄑ','ㄍ'], cue: '旅遊看圖唸句：對照公園大樹與照相機圖示，平穩唸出完整句。' },
         { id: 'ts6', text: '搭飛機出門去旅遊。', ruby: [['搭','ㄉㄚ'],['飛','ㄈㄟ',1],['機','ㄐㄧ',1],['出','ㄔㄨ'],['門','ㄇㄣˊ'],['去','ㄑㄩˋ',1],['旅','ㄌㄩˇ',1],['遊','ㄧㄡˊ'],['。','']], emoji: '✈️🧳', sounds: ['ㄈ','ㄐ','ㄑ','ㄌ'], cue: '旅遊情境短句：ㄈ、ㄐ、ㄑ、ㄌ 一次檢核。' }
       ],
 
       w3_home: [
-        // 浴室
-        { id: 'h1', room: '浴室', word: '鏡子', ruby: [['鏡','ㄐㄧㄥˋ',1],['子','ㄗ˙']], emoji: '🪞', sounds: ['ㄐ'], must: true, cue: '⭐ 11/10 紀錄生疏必測！引導：「照臉整理頭髮用的『鏡子』」。' },
+        // 浴室（5題）
+        { id: 'h1', room: '浴室', word: '鏡子', ruby: [['鏡','ㄐㄧㄥˋ',1],['子','˙ㄗ']], emoji: '🪞', sounds: ['ㄐ'], must: true, cue: '⭐ 11/10 紀錄生疏必測！引導：「照臉整理頭髮用的『鏡子』」。' },
         { id: 'h2', room: '浴室', word: '牙刷', ruby: [['牙','ㄧㄚˊ'],['刷','ㄕㄨㄚ']], emoji: '🪥', sounds: ['ㄕ'], cue: '破除功能代稱：若說「刷牙」，擴展「拿『牙刷』刷牙！」' },
         { id: 'h3', room: '浴室', word: '毛巾', ruby: [['毛','ㄇㄠˊ'],['巾','ㄐㄧㄣ',1]], emoji: '🧺', svg: 'towel', sounds: ['ㄐ'], cue: '若說「擦臉」，擴展「用『毛巾』擦臉！」（搭配口語提示）' },
         { id: 'h4', room: '浴室', word: '肥皂', ruby: [['肥','ㄈㄟˊ',1],['皂','ㄗㄠˋ']], emoji: '🧼', sounds: ['ㄈ'], cue: '目標音 ㄈ：洗手搓洗雙手用的是「肥皂」。' },
-        // 臥室
+        { id: 'h11', room: '浴室', word: '指甲剪', ruby: [['指','ㄓˇ'],['甲','ㄐㄧㄚˇ',1],['剪','ㄐㄧㄢˇ',1]], emoji: '💅', svg: 'nailClipper', sounds: ['ㄐ'], must: true, cue: '⭐ 11/10 生疏＋09/02「剪」音必測！洗完澡修剪指甲用的是「指甲剪」。' },
+        // 臥室（5題）
         { id: 'h5', room: '臥室', word: '床', ruby: [['床','ㄔㄨㄤˊ']], emoji: '🛏️', sounds: ['ㄔ'], cue: '晚上在臥室躺著睡覺的是「床」（若說睡覺，擴展「躺在『床』上睡覺！」）。' },
-        { id: 'h6', room: '臥室', word: '枕頭', ruby: [['枕','ㄓㄣˇ'],['頭','ㄊㄡˊ',1]], emoji: '🛏️', svg: 'pillow', sounds: ['ㄊ'], cue: '目標音 ㄊ：睡覺頭靠著柔軟是「枕頭」。' },
+        { id: 'h6', room: '臥室', word: '枕頭', ruby: [['枕','ㄓㄣˇ'],['頭','ㄊㄡˊ',1]], emoji: '🛏️', svg: 'pillow', sounds: ['ㄊ'], cue: '目標音 ㄊ：睡覺頭靠著柔軟的是「枕頭」（頭讀二聲 ㄊㄡˊ）。' },
         { id: 'h7', room: '臥室', word: '衣櫃', ruby: [['衣','ㄧ'],['櫃','ㄍㄨㄟˋ',1]], emoji: '👕', svg: 'wardrobe', sounds: ['ㄍ'], cue: '目標音 ㄍ（含介音ㄨ）：掛衣服、收衣服的大櫃子是「衣櫃」。' },
         { id: 'h8', room: '臥室', word: '鬧鐘', ruby: [['鬧','ㄋㄠˋ'],['鐘','ㄓㄨㄥ']], emoji: '⏰', sounds: ['ㄓ'], cue: '早上清脆響聲叫人起床的是「鬧鐘」。' },
-        // 客廳
-        { id: 'h9', room: '客廳', word: '沙發', ruby: [['沙','ㄕㄚ'],['發','ㄈㄚ',1]], emoji: '🛋️', sounds: ['ㄈ'], cue: '目標音 ㄈ：在客廳坐著看電視柔軟是「沙發」。' },
+        { id: 'h12', room: '臥室', word: '拖鞋', ruby: [['拖','ㄊㄨㄛ',1],['鞋','ㄒㄧㄝˊ']], emoji: '🩴', sounds: ['ㄊㄨㄛ'], must: true, cue: '⭐ 09/02 生疏＋11/25「ㄊㄨㄛ」介音必測！下床在房間穿的是「拖鞋」。' },
+        // 客廳（2題）
+        { id: 'h9', room: '客廳', word: '沙發', ruby: [['沙','ㄕㄚ'],['發','ㄈㄚ',1]], emoji: '🛋️', sounds: ['ㄈ'], cue: '目標音 ㄈ：在客廳坐著看電視柔軟的是「沙發」。' },
         { id: 'h10', room: '客廳', word: '電視', ruby: [['電','ㄉㄧㄢˋ'],['視','ㄕˋ']], emoji: '📺', sounds: ['ㄕ'], cue: '避免說成「卡通」，擴展「用『電視』看瑪利歐卡通！」' },
-        { id: 'h11', room: '客廳', word: '指甲剪', ruby: [['指','ㄓˇ'],['甲','ㄐㄧㄚˇ',1],['剪','ㄐㄧㄢˇ',1]], emoji: '💅', svg: 'nailClipper', sounds: ['ㄐ'], must: true, cue: '⭐ 11/10 生疏＋09/02「剪」音必測！剪指甲用的是「指甲剪」。' },
-        { id: 'h12', room: '客廳', word: '拖鞋', ruby: [['拖','ㄊㄨㄛ',1],['鞋','ㄒㄧㄝˊ']], emoji: '🩴', sounds: ['ㄊㄨㄛ'], must: true, cue: '⭐ 09/02 生疏＋11/25「ㄊㄨㄛ」介音必測！在家穿的是「拖鞋」。' },
-        // 廚房
+        // 廚房（4題）
         { id: 'h13', room: '廚房', word: '冰箱', ruby: [['冰','ㄅㄧㄥ'],['箱','ㄒㄧㄤ']], emoji: '❄️', svg: 'fridge', sounds: ['ㄅ'], cue: '放牛奶、冰淇淋冰涼大櫃子是「冰箱」。' },
         { id: 'h14', room: '廚房', word: '湯匙', ruby: [['湯','ㄊㄤ',1],['匙','ㄔˊ']], emoji: '🥄', sounds: ['ㄊ'], cue: '目標音 ㄊ：喝湯、吃飯舀起來用的是「湯匙」。' },
-        { id: 'h15', room: '廚房', word: '叉子', ruby: [['叉','ㄔㄚ'],['子','ㄗ˙']], emoji: '🍴', sounds: ['ㄔ'], must: true, cue: '⭐ 09/02 評估不知詞必測！吃水果、吃麵叉起來用的是「叉子」。' },
+        { id: 'h15', room: '廚房', word: '叉子', ruby: [['叉','ㄔㄚ'],['子','˙ㄗ']], emoji: '🍴', svg: 'fork', sounds: ['ㄔ'], must: true, cue: '⭐ 09/02 評估不知詞必測！單支四齒、吃水果吃麵叉起來用的是「叉子」。' },
         { id: 'h16', room: '廚房', word: '炒鍋', ruby: [['炒','ㄔㄠˇ'],['鍋','ㄍㄨㄛ',1]], emoji: '🥘', svg: 'wok', sounds: ['ㄍㄨㄛ'], cue: '目標音 ㄍㄨㄛ（含介音ㄨ）：煮菜用的大黑鍋是「炒鍋」。' }
       ],
 
@@ -1815,29 +2153,40 @@
         { id: 'n1', label: '想喝水', sentence: '老師，我想喝水。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['我','ㄨㄛˇ'],['想','ㄒㄧㄤˇ'],['喝','ㄏㄜ'],['水','ㄕㄨㄟˇ'],['。','']], emoji: '💧', cue: '實作（E）／示範（M）：課間放水壺在旁，引導看著老師清楚說出需求。' },
         { id: 'n2', label: '上廁所', sentence: '老師，我要上廁所。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['我','ㄨㄛˇ'],['要','ㄧㄠˋ'],['上','ㄕㄤˋ'],['廁','ㄘㄜˋ'],['所','ㄙㄨㄛˇ'],['。','']], emoji: '🚻', cue: '實作（E）／示範（M）：模擬下課前或課中舉手，以適當音量表達。' },
         { id: 'n3', label: '借文具', sentence: '老師，請借我鉛筆。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['請','ㄑㄧㄥˇ',1],['借','ㄐㄧㄝˋ',1],['我','ㄨㄛˇ'],['鉛','ㄑㄧㄢ',1],['筆','ㄅㄧˇ'],['。','']], emoji: '✏️', cue: '故意不放鉛筆／蠟筆在桌上，創造真實溝通需求（含 ㄑ、ㄐ）。' },
-        { id: 'n4', label: '請求幫忙', sentence: '老師，請幫我打開。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['請','ㄑㄧㄥˇ',1],['幫','ㄅㄤ'],['我','ㄨㄛˇ'],['打','ㄉㄚˇ'],['開','ㄎㄞ',1],['。','']], emoji: '🙋', cue: '將瑪利歐圖卡／獎勵盒蓋緊，鼓勵主動開口求助。' },
-        { id: 'n5', label: '休息一下', sentence: '老師，我想休息一下。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['我','ㄨㄛˇ'],['想','ㄒㄧㄤˇ'],['休','ㄒㄧㄡ'],['息','ㄒㄧˊ'],['一','ㄧˊ'],['下','ㄒㄧㄚˋ'],['。','']], emoji: '⏸️', cue: '練完兩關後練習禮貌表達休息需求，強化自我倡議。' },
-        { id: 'n6', label: '完成領獎', sentence: '老師，我完成了！', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['我','ㄨㄛˇ'],['完','ㄨㄢˊ'],['成','ㄔㄥˊ'],['了','ㄌㄜ˙',1],['！','']], emoji: '⭐', cue: '每關通關時大聲清楚向老師報告，領取金幣或瑪利歐印章！' }
+        { id: 'n4', label: '請求幫忙', sentence: '老師，請幫我打開盒子。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['請','ㄑㄧㄥˇ',1],['幫','ㄅㄤ'],['我','ㄨㄛˇ'],['打','ㄉㄚˇ'],['開','ㄎㄞ',1],['盒','ㄏㄜˊ'],['子','˙ㄗ'],['。','']], emoji: '📦', svg: 'closedBox', cue: '將裝著圖卡或印章的「盒子」蓋緊，鼓勵看著老師清楚說出完整求助句。' },
+        { id: 'n5', label: '休息一下', sentence: '老師，我想休息一下。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['我','ㄨㄛˇ'],['想','ㄒㄧㄤˇ'],['休','ㄒㄧㄡ'],['息','ㄒㄧˊ'],['一','ㄧˊ'],['下','ㄒㄧㄚˋ'],['。','']], emoji: '⏸️', cue: '練完兩關後練習禮貌表達休息需求（息讀二聲 ㄒㄧˊ），強化自我倡議。' },
+        { id: 'n6', label: '完成領獎', sentence: '老師，我完成了，請給我獎勵。', ruby: [['老','ㄌㄠˇ',1],['師','ㄕ'],['，',''],['我','ㄨㄛˇ'],['完','ㄨㄢˊ'],['成','ㄔㄥˊ'],['了','˙ㄌㄜ',1],['，',''],['請','ㄑㄧㄥˇ',2],['給','ㄍㄟˇ',2],['我','ㄨㄛˇ'],['獎','ㄐㄧㄤˇ',2],['勵','ㄌㄧˋ',1],['。','']], emoji: '⭐', svg: 'rewardStar', cue: '每關通關時大聲清楚向老師報告完成，並完整說出「請給我獎勵」！' }
       ],
 
       w5_life: [
-        { id: 'lf1', word: '蜻蜓', ruby: [['蜻','ㄑㄧㄥ',1],['蜓','ㄊㄧㄥˊ',2]], emoji: '🪰', sounds: ['ㄑ','ㄊ'], must: true, oral: '舌面送氣「ㄑ」接舌尖「ㄊ」，雙音節清楚分明。', cue: '生活詞彙必測複習：池塘邊飛行的昆蟲，四片透明翅膀是「蜻蜓」。' },
-        { id: 'lf2', word: '裙子', ruby: [['裙','ㄑㄩㄣˊ',1],['子','ㄗ˙']], emoji: '👗', sounds: ['ㄑㄩㄣˊ'], must: true, oral: '撮口圓唇送氣發「ㄑㄩㄣˊ」，避免唇形過扁。', cue: '生活詞彙必測複習：下身穿著的服飾是「裙子」。' },
-        { id: 'lf3', word: '鋼琴', ruby: [['鋼','ㄍㄤ',2],['琴','ㄑㄧㄣˊ',1]], emoji: '🎹', sounds: ['ㄍ','ㄑ'], must: true, oral: '舌根「ㄍ」轉換至舌面送氣「ㄑㄧㄣˊ」，手勢提示轉換。', cue: '生活詞彙必測複習：黑白按鍵彈奏音樂的大型樂器是「鋼琴」。' },
-        { id: 'lf4', word: '溫泉', ruby: [['溫','ㄨㄣ'],['泉','ㄑㄩㄢˊ',1]], emoji: '♨️', sounds: ['ㄑㄩㄢˊ'], must: true, oral: '圓唇送氣接結合韻「ㄑㄩㄢˊ」，放慢語速確認清晰。', cue: '生活詞彙必測複習：冬天可以泡熱水放鬆的地方是「溫泉」。' },
-        { id: 'lf5', word: '火車站', ruby: [['火','ㄏㄨㄛˇ'],['車','ㄔㄜ'],['站','ㄓㄢˋ']], emoji: '🚉', sounds: ['ㄏ','ㄔ'], cue: '城市交通易混淆詞對比：搭火車候車的建築是「火車站」。' },
-        { id: 'lf6', word: '公車站', ruby: [['公','ㄍㄨㄥ',2],['車','ㄔㄜ'],['站','ㄓㄢˋ']], emoji: '🚏', sounds: ['ㄍ','ㄔ'], cue: '與「火車站」對比辨識：路邊等公車的站牌是「公車站」。' },
-        { id: 'lf7', word: '停車場', ruby: [['停','ㄊㄧㄥˊ',2],['車','ㄔㄜ'],['場','ㄔㄤˇ']], emoji: '🅿️', sounds: ['ㄊ','ㄔ'], cue: '城市建築複習：專門停放車輛的空間是「停車場」。' },
-        { id: 'lf8', word: '加油站', ruby: [['加','ㄐㄧㄚ',1],['油','ㄧㄡˊ'],['站','ㄓㄢˋ']], emoji: '⛽', sounds: ['ㄐ'], cue: '城市建築複習：汽車與機車補充汽油的地方是「加油站」。' }
+        { id: 'lf1', word: '蜻蜓', ruby: [['蜻','ㄑㄧㄥ',1],['蜓','ㄊㄧㄥˊ',2]], emoji: '🪰', svg: 'dragonfly', sounds: ['ㄑ','ㄊ'], must: true, oral: '舌面送氣「ㄑ」接舌尖「ㄊ」，雙音節清楚分明。', cue: '生活詞彙必測複習：池塘邊飛行的昆蟲，四片透明翅膀、細長身體是「蜻蜓」。' },
+        { id: 'lf2', word: '裙子', ruby: [['裙','ㄑㄩㄣˊ',1],['子','˙ㄗ']], emoji: '👗', svg: 'skirt', sounds: ['ㄑㄩㄣˊ'], must: true, oral: '撮口圓唇送氣發「ㄑㄩㄣˊ」，避免唇形過扁。', cue: '生活詞彙必測複習：下身穿著的服飾是「裙子」。' },
+        { id: 'lf3', word: '鋼琴', ruby: [['鋼','ㄍㄤ',2],['琴','ㄑㄧㄣˊ',1]], emoji: '🎹', svg: 'piano', sounds: ['ㄍ','ㄑ'], must: true, oral: '舌根「ㄍ」轉換至舌面送氣「ㄑㄧㄣˊ」，手勢提示轉換。', cue: '生活詞彙必測複習：有黑白琴鍵與踏板、彈奏音樂的樂器是「鋼琴」。' },
+        { id: 'lf4', word: '溫泉', ruby: [['溫','ㄨㄣ'],['泉','ㄑㄩㄢˊ',1]], emoji: '♨️', svg: 'hotSpring', sounds: ['ㄑㄩㄢˊ'], must: true, oral: '圓唇送氣接結合韻「ㄑㄩㄢˊ」，放慢語速確認清晰。', cue: '生活詞彙必測複習：石頭池子冒出熱氣、冬天可以泡熱水放鬆的地方是「溫泉」。' },
+        { id: 'lf5', word: '火車站', ruby: [['火','ㄏㄨㄛˇ'],['車','ㄔㄜ'],['站','ㄓㄢˋ']], emoji: '🚉', svg: 'trainStation', sounds: ['ㄏ','ㄔ'], cue: '城市交通易混淆詞對比：有月台時鐘與火車停靠的建築是「火車站」。' },
+        { id: 'lf6', word: '公車站', ruby: [['公','ㄍㄨㄥ',2],['車','ㄔㄜ'],['站','ㄓㄢˋ']], emoji: '🚏', svg: 'busStop', sounds: ['ㄍ','ㄔ'], cue: '與「火車站」對比辨識：路邊有站牌與公車停靠載客的是「公車站」。' },
+        { id: 'lf7', word: '停車場', ruby: [['停','ㄊㄧㄥˊ',2],['車','ㄔㄜ'],['場','ㄔㄤˇ']], emoji: '🅿️', svg: 'parkingLot', sounds: ['ㄊ','ㄔ'], cue: '城市建築複習：畫有白色停車格、停放許多汽車的空間是「停車場」。' },
+        { id: 'lf8', word: '加油站', ruby: [['加','ㄐㄧㄚ',1],['油','ㄧㄡˊ'],['站','ㄓㄢˋ']], emoji: '⛽', svg: 'gasStation', sounds: ['ㄐ'], cue: '城市建築複習：有加油機幫汽車補充汽油的地方是「加油站」。' }
       ],
 
       w5_l_switch: [
-        { id: 'ls1', syl: 'ㄌㄧ', word: '梨子・禮物', text: '梨子和禮物都在這裡。', ruby: [['梨','ㄌㄧˊ',1],['子','ㄗ˙'],['和','ㄏㄢˋ'],['禮','ㄌㄧˇ',1],['物','ㄨˋ'],['都','ㄉㄡ'],['在','ㄗㄞˋ'],['這','ㄓㄜˋ'],['裡','ㄌㄧˇ',1],['。','']], emoji: '🍐🎁', sounds: ['ㄌㄧ'], oral: '【ㄌㄧ】舌尖輕抵上齒齦、嘴角向兩側展開發「ㄌㄧ」。', cue: 'ㄌㄧ 音節轉換：檢核「梨、禮、裡」連續 ㄌㄧ 清晰不脫落。' },
-        { id: 'ls2', syl: 'ㄌㄚ', word: '蠟燭・辣椒', text: '桌上有蠟燭和紅辣椒。', ruby: [['桌','ㄓㄨㄛ'],['上','ㄕㄤˋ'],['有','ㄧㄡˇ'],['蠟','ㄌㄚˋ',1],['燭','ㄓㄨˊ'],['和','ㄏㄢˋ'],['紅','ㄏㄨㄥˊ'],['辣','ㄌㄚˋ',1],['椒','ㄐㄧㄠ',2],['。','']], emoji: '🕯️🌶️', sounds: ['ㄌㄚ','ㄐ'], oral: '【ㄌㄚ】舌尖抵上齒齦後立刻向下張大嘴巴發「ㄌㄚ」。', cue: 'ㄌㄚ 音節轉換：注意口腔垂直打開，避免含糊。' },
-        { id: 'ls3', syl: 'ㄌㄨ', word: '馬路・小鹿', text: '梅花鹿小心走過馬路。', ruby: [['梅','ㄇㄟˊ'],['花','ㄏㄨㄚ'],['鹿','ㄌㄨˋ',1],['小','ㄒㄧㄠˇ'],['心','ㄒㄧㄣ'],['走','ㄗㄡˇ'],['過','ㄍㄨㄛˋ',2],['馬','ㄇㄚˇ'],['路','ㄌㄨˋ',1],['。','']], emoji: '🦌🛣️', sounds: ['ㄌㄨ','ㄍㄨㄛˋ'], oral: '【ㄌㄨ】舌尖抵上齒齦、雙唇向前噘圓發「ㄌㄨ」。', cue: 'ㄌㄨ 音節轉換：由「鹿」過渡到「路」，留意圓唇維持。' },
-        { id: 'ls4', syl: 'ㄌㄟ', word: '打雷・流淚', text: '外面打雷讓人好想流淚。', ruby: [['外','ㄨㄞˋ'],['面','ㄇㄧㄢˋ'],['打','ㄉㄚˇ'],['雷','ㄌㄟˊ',1],['讓','ㄖㄤˋ'],['人','ㄖㄣˊ'],['好','ㄏㄠˇ'],['想','ㄒㄧㄤˇ'],['流','ㄌㄧㄡˊ',1],['淚','ㄌㄟˋ',1],['。','']], emoji: '⛈️💧', sounds: ['ㄌㄟ','ㄌㄧㄡˊ'], oral: '【ㄌㄟ】舌尖彈開後由「ㄜ」滑向「ㄧ」，氣流平穩。', cue: 'ㄌㄟ 音節轉換：比較「雷」與「淚」，注意韻母滑音完整。' },
-        { id: 'ls5', syl: 'ㄌㄧ→ㄌㄚ', word: '禮物・拉鍊', text: '拉開拉鍊拿出美麗禮物。', ruby: [['拉','ㄌㄚ',1],['開','ㄎㄞ',2],['拉','ㄌㄚ',1],['鍊','ㄌㄧㄢˋ',1],['拿','ㄋㄚˊ'],['出','ㄔㄨ'],['美','ㄇㄟˇ'],['麗','ㄌㄧˋ',1],['禮','ㄌㄧˇ',1],['物','ㄨˋ'],['。','']], emoji: '🧥🎁', sounds: ['ㄌㄚ','ㄌㄧ','ㄎ'], oral: '【ㄌㄚ↔ㄌㄧ】開口大（ㄌㄚ）快速切換為微笑唇（ㄌㄧ）。', cue: '四音節混合轉換：連續 ㄌ 音放慢節拍逐字唸清。' },
-        { id: 'ls6', syl: 'ㄌㄨ→ㄌㄟ', word: '走路・很累', text: '走路去泡溫泉有一點累。', ruby: [['走','ㄗㄡˇ'],['路','ㄌㄨˋ',1],['去','ㄑㄩˋ',2],['泡','ㄆㄠˋ'],['溫','ㄨㄣ'],['泉','ㄑㄩㄢˊ',2],['有','ㄧㄡˇ'],['一','ㄧˋ'],['點','ㄉㄧㄢˇ'],['累','ㄌㄟˋ',1],['。','']], emoji: '🚶♨️', sounds: ['ㄌㄨ','ㄌㄟ','ㄑ'], oral: '【ㄌㄨ↔ㄌㄟ】圓唇（ㄌㄨ）自然展開成滑音（ㄌㄟ），結合「溫泉」複習。', cue: '綜合類化句：同時串聯「溫泉」與「ㄌㄨ→ㄌㄟ」轉換。' }
+        { id: 'ls1', syl: 'ㄌㄧ', word: '梨子・禮物', text: '梨子和禮物都在這裡。', ruby: [['梨','ㄌㄧˊ',1],['子','˙ㄗ'],['和','ㄏㄢˋ'],['禮','ㄌㄧˇ',1],['物','ㄨˋ'],['都','ㄉㄡ'],['在','ㄗㄞˋ'],['這','ㄓㄜˋ'],['裡','ㄌㄧˇ',1],['。','']], emoji: '🍐🎁', sounds: ['ㄌㄧ'], oral: '【ㄌㄧ】舌尖輕抵上齒齦、嘴角向兩側展開發「ㄌㄧ」。', cue: 'ㄌㄧ 音節轉換：檢核「梨、禮、裡」連續 ㄌㄧ 清晰不脫落。' },
+        { id: 'ls2', syl: 'ㄌㄚ', word: '蠟燭・辣椒', text: '桌上有蠟燭和紅辣椒。', ruby: [['桌','ㄓㄨㄛ'],['上','ㄕㄤˋ'],['有','ㄧㄡˇ'],['蠟','ㄌㄚˋ',1],['燭','ㄓㄨˊ'],['和','ㄏㄢˋ'],['紅','ㄏㄨㄥˊ'],['辣','ㄌㄚˋ',1],['椒','ㄐㄧㄠ'],['。','']], emoji: '🕯️🌶️', sounds: ['ㄌㄚ'], oral: '【ㄌㄚ】舌尖抵上齒齦後立刻向下張大嘴巴發「ㄌㄚ」。', cue: 'ㄌㄚ 音節轉換：專注兩個「ㄌㄚˋ」口腔垂直打開，避免含糊。' },
+        { id: 'ls3', syl: 'ㄌㄨ', word: '馬路・小鹿', text: '梅花鹿小心走過馬路。', ruby: [['梅','ㄇㄟˊ'],['花','ㄏㄨㄚ'],['鹿','ㄌㄨˋ',1],['小','ㄒㄧㄠˇ'],['心','ㄒㄧㄣ'],['走','ㄗㄡˇ'],['過','ㄍㄨㄛˋ'],['馬','ㄇㄚˇ'],['路','ㄌㄨˋ',1],['。','']], emoji: '🦌🛣️', sounds: ['ㄌㄨ'], oral: '【ㄌㄨ】舌尖抵上齒齦、雙唇向前噘圓發「ㄌㄨ」。', cue: 'ㄌㄨ 音節轉換：由「鹿」過渡到「路」，留意圓唇維持。' },
+        { id: 'ls4', syl: 'ㄌㄟ', word: '打雷・眼淚', text: '打雷嚇得小狗流眼淚。', ruby: [['打','ㄉㄚˇ'],['雷','ㄌㄟˊ',1],['嚇','ㄒㄧㄚˋ'],['得','˙ㄉㄜ'],['小','ㄒㄧㄠˇ'],['狗','ㄍㄡˇ'],['流','ㄌㄧㄡˊ',1],['眼','ㄧㄢˇ'],['淚','ㄌㄟˋ',1],['。','']], emoji: '⛈️😢', svg: 'thunderTear', sounds: ['ㄌㄟ'], oral: '【ㄌㄟ】舌尖彈開後由「ㄜ」滑向「ㄧ」，氣流平穩。', cue: 'ㄌㄟ 音節轉換：自然因果句，比較「雷」與「淚」韻母滑音完整度。' },
+        { id: 'ls5', syl: 'ㄌㄧ→ㄌㄚ', word: '拉鍊・禮物', text: '拉開拉鍊拿出美麗禮物。', ruby: [['拉','ㄌㄚ',1],['開','ㄎㄞ'],['拉','ㄌㄚ',1],['鍊','ㄌㄧㄢˋ',1],['拿','ㄋㄚˊ'],['出','ㄔㄨ'],['美','ㄇㄟˇ'],['麗','ㄌㄧˋ',1],['禮','ㄌㄧˇ',1],['物','ㄨˋ'],['。','']], emoji: '🤐🎁', svg: 'zipperGift', sounds: ['ㄌㄚ','ㄌㄧ'], oral: '【ㄌㄚ↔ㄌㄧ】開口大（ㄌㄚ）快速切換為微笑唇（ㄌㄧ）。', cue: '四音節混合轉換：對照拉鍊與禮物圖，連續 ㄌ 音放慢節拍逐字唸清。' },
+        { id: 'ls6', syl: 'ㄌㄨ→ㄌㄟ', word: '走路・很累', text: '走路去泡溫泉有一點累。', ruby: [['走','ㄗㄡˇ'],['路','ㄌㄨˋ',1],['去','ㄑㄩˋ'],['泡','ㄆㄠˋ'],['溫','ㄨㄣ'],['泉','ㄑㄩㄢˊ'],['有','ㄧㄡˇ'],['一','ㄧˋ'],['點','ㄉㄧㄢˇ'],['累','ㄌㄟˋ',1],['。','']], emoji: '🚶♨️', sounds: ['ㄌㄨ','ㄌㄟ'], oral: '【ㄌㄨ↔ㄌㄟ】圓唇（ㄌㄨ）自然展開成滑音（ㄌㄟ）。', cue: '綜合類化句：專注檢核句首「路（ㄌㄨˋ）」與句尾「累（ㄌㄟˋ）」轉換。' }
+      ],
+
+      w5_dl_farm: [
+        { id: 'dl1', isVocab: true, word: '乳牛', ruby: [['乳','ㄖㄨˇ'],['牛','ㄋㄧㄡˊ']], emoji: '🐄', svg: 'dairyCow', sounds: ['ㄖ','ㄋ'], must: true, oral: '雙唇微噘發「ㄖㄨˇ」，再接鼻音「ㄋㄧㄡˊ」。', cue: '12/16 農場未熟詞必練：身上有黑白斑紋、會產好喝牛奶的是「乳牛」。' },
+        { id: 'dl2', isVocab: true, word: '蔥', ruby: [['蔥','ㄘㄨㄥ']], emoji: '🧅', svg: 'scallion', sounds: ['ㄘㄨㄥ'], must: true, oral: '舌尖送氣平舌音「ㄘ」，接圓唇後鼻音「ㄨㄥ」。', cue: '12/16 農場需提示詞必練：下白上綠長管狀、煮湯切花提味的是「蔥」。' },
+        { id: 'dl3', text: '大象在草地走路。', ruby: [['大','ㄉㄚˋ',2],['象','ㄒㄧㄤˋ'],['在','ㄗㄞˋ'],['草','ㄘㄠˇ'],['地','ㄉㄧˋ',2],['走','ㄗㄡˇ'],['路','ㄌㄨˋ',1],['。','']], emoji: '🐘🌿', sounds: ['ㄉㄚˋ','ㄉㄧˋ','ㄌㄨˋ'], oral: '【ㄉ→ㄌ】藍色「ㄉ」舌尖用力抵住上牙齦彈開；紅色「ㄌ」輕彈滑出。', cue: 'ㄉ音節強化短句：先慢速示範「大、地」爆發塞音，再帶入句尾「路」。' },
+        { id: 'dl4', text: '農夫種稻米和青蔥。', ruby: [['農','ㄋㄨㄥˊ'],['夫','ㄈㄨ'],['種','ㄓㄨㄥˋ'],['稻','ㄉㄠˋ',2],['米','ㄇㄧˇ'],['和','ㄏㄢˋ'],['青','ㄑㄧㄥ'],['蔥','ㄘㄨㄥ'],['。','']], emoji: '🌾🧅', svg: 'scallion', sounds: ['ㄉㄠˋ','ㄘㄨㄥ'], oral: '【ㄉㄠˋ】舌尖用力頂住上牙齦再彈開滑向「ㄠ」，串聯農場詞「青蔥」。', cue: '結合「蔥」詞彙強化與「ㄉㄠˋ」音節穩定度，無提示下測試獨立唸讀。' },
+        { id: 'dl5', text: '乳牛站在大樹下乘涼。', ruby: [['乳','ㄖㄨˇ'],['牛','ㄋㄧㄡˊ'],['站','ㄓㄢˋ'],['在','ㄗㄞˋ'],['大','ㄉㄚˋ',2],['樹','ㄕㄨˋ'],['下','ㄒㄧㄚˋ'],['乘','ㄔㄥˊ'],['涼','ㄌㄧㄤˊ',1],['。','']], emoji: '🐄🌳', svg: 'dairyCow', sounds: ['ㄉㄚˋ','ㄌㄧㄤˊ'], oral: '【ㄉ vs ㄌ】「大（ㄉㄚˋ）」塞音用力彈開，「涼（ㄌㄧㄤˊ）」舌側氣流柔和。', cue: '結合「乳牛」命名與「ㄉ、ㄌ」雙色對比；熟練後可關掉「🎨色彩提示」測試褪除！' },
+        { id: 'dl6', text: '打開袋子拿出禮物。', ruby: [['打','ㄉㄚˇ',2],['開','ㄎㄞ'],['袋','ㄉㄞˋ',2],['子','˙ㄗ'],['拿','ㄋㄚˊ'],['出','ㄔㄨ'],['禮','ㄌㄧˇ',1],['物','ㄨˋ'],['。','']], emoji: '🛍️🎁', sounds: ['ㄉㄚˇ','ㄉㄞˋ','ㄌㄧˇ'], oral: '【連續ㄉ→ㄌ】前兩處藍色「打、袋」閉氣彈開，切換至紅色「禮（ㄌㄧˇ）」。', cue: 'ㄉ、ㄌ近距離轉換句：若「袋」弱化成ㄌ，請示範舌尖封住氣流再彈開。' },
+        { id: 'dl7', text: '搭火車到動物園看駱駝。', ruby: [['搭','ㄉㄚ',2],['火','ㄏㄨㄛˇ'],['車','ㄔㄜ'],['到','ㄉㄠˋ',2],['動','ㄉㄨㄥˋ',2],['物','ㄨˋ'],['園','ㄩㄢˊ'],['看','ㄎㄢˋ'],['駱','ㄌㄨㄛˋ',1],['駝','ㄊㄨㄛˊ'],['。','']], emoji: '🚂🐪', sounds: ['ㄉㄚ','ㄉㄠˋ','ㄉㄨㄥˋ','ㄌㄨㄛˋ'], oral: '【連續三ㄉ→ㄌ】「搭、到、動」維持舌尖塞音力度，句尾轉「駱（ㄌㄨㄛˋ）」。', cue: '長句類化挑戰：先開色彩提示跟讀 1 次，再關色彩提示讓學生獨立看圖唸句。' },
+        { id: 'dl8', text: '過馬路要停下來等綠燈。', ruby: [['過','ㄍㄨㄛˋ'],['馬','ㄇㄚˇ'],['路','ㄌㄨˋ',1],['要','ㄧㄠˋ'],['停','ㄊㄧㄥˊ'],['下','ㄒㄧㄚˋ'],['來','ㄌㄞˊ',1],['等','ㄉㄥˇ',2],['綠','ㄌㄩˋ',1],['燈','ㄉㄥ',2],['。','']], emoji: '🚦🚶', sounds: ['ㄌ↔ㄉ交替'], oral: '【ㄌ↔ㄉ交錯】紅「路、來」→ 藍「等」→ 紅「綠」→ 藍「燈」，放慢穩定切換！', cue: '最高階褪除類化句：「等綠燈（ㄉ-ㄌ-ㄉ）」交替最考驗舌尖控制，建議慢速示範後獨立測。' }
       ]
     };
 
@@ -1846,9 +2195,10 @@
 
     let state = {
       world: 'w5',
-      subtab: { w1: 'birthday', w2: 'zoo', w3: '全部', w4: 'needs', w5: 'life' },
+      subtab: { w1: 'birthday', w2: 'zoo', w3: '全部', w4: 'needs', w5: 'dlfarm' },
       w3Mode: 'naming',
       w3QuizTargetId: null,
+      w3QuizOptionIds: [],
       w2SelectedId: { zoo: 'z1', park: 'p1' },
       scores: {},
       needChecks: {},
@@ -2059,7 +2409,8 @@
         ...DATA.w3_home,
         ...DATA.w4_needs,
         ...DATA.w5_life,
-        ...DATA.w5_l_switch
+        ...DATA.w5_l_switch,
+        ...DATA.w5_dl_farm
       ];
     }
 
@@ -2209,7 +2560,7 @@
       pill.classList.toggle('pass', st.rate !== null && st.rate >= 81);
 
       const worlds = [
-        { id: 'w5', tag: '⭐ 本週新關', title: '生活詞彙＆ㄌ音節', items: [...DATA.w5_life, ...DATA.w5_l_switch] },
+        { id: 'w5', tag: '⭐ 本週衝刺', title: '乳牛蔥＆ㄌㄉ音', items: [...DATA.w5_life, ...DATA.w5_l_switch, ...DATA.w5_dl_farm] },
         { id: 'w1', tag: 'WORLD 1', title: '碧姬派對春節', items: [...DATA.w1_birthday, ...DATA.w1_cny, ...DATA.w1_sentences] },
         { id: 'w2', tag: 'WORLD 2', title: '耀西動物樂園', items: [...DATA.w2_zoo, ...DATA.w2_park, ...DATA.w2_sentences] },
         { id: 'w3', tag: 'WORLD 3', title: '瑪利歐的家', items: DATA.w3_home },
@@ -2261,9 +2612,14 @@
         ? `<div class="word-title">${renderRuby(item.ruby)}</div>`
         : `<div class="word-title masked" onclick="revealWord('${item.id}')">❓ 點我看答案</div>`;
 
+      const badgeLabel = item.catTag || extraBadge;
+      const tagsHtml = (badgeLabel || item.must)
+        ? `<div class="card-tags-wrap">${badgeLabel ? `<span class="card-tag">${badgeLabel}</span>` : ''}${item.must ? '<span class="card-tag must">⭐ 必測複習</span>' : ''}</div>`
+        : '';
+
       return `
         <article class="flashcard ${cls}">
-          ${item.must ? '<span class="card-tag must">⭐ 必測複習</span>' : (extraBadge ? `<span class="card-tag">${extraBadge}</span>` : '')}
+          ${tagsHtml}
           <span class="card-score-badge">${badgeIcon}</span>
           <div class="visual-box" onclick="speak('${item.word}'); playJump();" title="點圖聽發音">
             ${renderVisual(item, 86)}
@@ -2314,7 +2670,7 @@
       const tab = state.subtab.w1;
       let content = '';
       if (tab === 'birthday') {
-        content = `<div class="card-grid">${DATA.w1_birthday.map(it => cardHtml(it, '生日派對')).join('')}</div>`;
+        content = `<div class="card-grid">${DATA.w1_birthday.map(it => cardHtml(it, it.catTag || '生日派對')).join('')}</div>`;
       } else if (tab === 'cny') {
         content = `<div class="card-grid">${DATA.w1_cny.map(it => cardHtml(it, '春節過年')).join('')}</div>`;
       } else {
@@ -2395,7 +2751,10 @@
               const badge = isc === 'ok' ? '🪙' : isc === 'hint' ? '🍄' : isc === 'retry' ? '🐢' : '';
               return `
                 <article class="flashcard ${isc?'scored-'+isc:''}" style="${it.id===sel.id?'outline:4px solid #e52521; outline-offset:2px;':''}">
-                  ${it.must ? '<span class="card-tag must">⭐ 必測複習</span>' : `<span class="card-tag">${isZoo?'動物園':'遊樂園'}</span>`}
+                  <div class="card-tags-wrap">
+                    <span class="card-tag">${isZoo?'動物園':'遊樂園'}</span>
+                    ${it.must ? '<span class="card-tag must">⭐ 必測複習</span>' : ''}
+                  </div>
                   <span class="card-score-badge">${badge}</span>
                   <div class="visual-box" onclick="selectW2Item('${tab}','${it.id}')">${renderVisual(it, 86)}</div>
                   <div class="word-title">${renderRuby(it.ruby)}</div>
@@ -2441,12 +2800,36 @@
       return room === '全部' ? DATA.w3_home : DATA.w3_home.filter(x => x.room === room);
     }
 
+    function buildW3QuizOptions(targetItem) {
+      if (!targetItem) return [];
+      const sameRoom = DATA.w3_home.filter(x => x.room === targetItem.room && x.id !== targetItem.id);
+      for (let i = sameRoom.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [sameRoom[i], sameRoom[j]] = [sameRoom[j], sameRoom[i]];
+      }
+      const picks = [targetItem, ...sameRoom.slice(0, 3)];
+      if (picks.length < 4) {
+        const others = DATA.w3_home.filter(x => x.room !== targetItem.room);
+        for (let i = others.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [others[i], others[j]] = [others[j], others[i]];
+        }
+        picks.push(...others.slice(0, 4 - picks.length));
+      }
+      for (let i = picks.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [picks[i], picks[j]] = [picks[j], picks[i]];
+      }
+      return picks.map(x => x.id);
+    }
+
     function nextW3Quiz(doSpeak = true) {
       const items = getFilteredHomeItems();
       const unDone = items.filter(x => !state.scores[x.id]);
       const pool = unDone.length > 0 ? unDone : items;
       const pick = pool[Math.floor(Math.random() * pool.length)];
       state.w3QuizTargetId = pick ? pick.id : null;
+      state.w3QuizOptionIds = pick ? buildW3QuizOptions(pick) : [];
       if (pick && doSpeak) {
         speak(`請在${pick.room}找出，${pick.word}`);
       }
@@ -2460,38 +2843,48 @@
         state.scores[target.id] = 'ok';
         saveState();
         playCoin();
-        popCoinAt(ev, `+1 🪙 找到${target.word}！`);
+        popCoinAt(ev, `+1 🪙 答對了！`);
         showToast(`✅ 答對了！這是${target.room}的「${target.word}」！`);
-        setTimeout(() => nextW3Quiz(true), 900);
+        setTimeout(() => nextW3Quiz(true), 950);
         renderHUD();
+        renderTeacherPanel();
       } else {
         const wrong = DATA.w3_home.find(x => x.id === clickedId);
         playBump();
-        showToast(`那是「${wrong.word}」喔！我們再找一次「${target.word}」！`);
-        speak(`那是${wrong.word}，請找${target.word}`);
+        showToast(`剛才點到的是「${wrong.word}」，請再仔細聽一次題目語音喔！`);
+        speak(`那是${wrong.word}，請再聽一次，請在${target.room}找出，${target.word}`);
       }
     }
 
     function renderWorld3() {
       const room = state.subtab.w3;
       const rooms = ['全部', '浴室', '臥室', '客廳', '廚房'];
+      const roomIcons = { '全部': '🏠', '浴室': '🛁', '臥室': '🛏️', '客廳': '🛋️', '廚房': '🍳' };
       const items = getFilteredHomeItems();
       const homeStats = calcStats(DATA.w3_home);
 
       let quizBox = '';
+      let quizCards = [];
       if (state.w3Mode === 'quiz') {
         if (!state.w3QuizTargetId || !items.some(x => x.id === state.w3QuizTargetId)) {
-          state.w3QuizTargetId = items[0].id;
+          const initPick = items[0];
+          state.w3QuizTargetId = initPick ? initPick.id : null;
+          state.w3QuizOptionIds = initPick ? buildW3QuizOptions(initPick) : [];
         }
         const t = DATA.w3_home.find(x => x.id === state.w3QuizTargetId);
+        if (!state.w3QuizOptionIds || !state.w3QuizOptionIds.includes(t.id) || state.w3QuizOptionIds.length !== 4) {
+          state.w3QuizOptionIds = buildW3QuizOptions(t);
+        }
+        quizCards = state.w3QuizOptionIds.map(id => DATA.w3_home.find(x => x.id === id)).filter(Boolean);
         quizBox = `
           <div class="quiz-banner">
-            <div>
-              <div style="font-size:0.84rem; opacity:0.9; font-weight:800;">🔍 尋寶聽音找一找（點擊正確物品就吃金幣！）</div>
-              <div class="quiz-prompt">請在【${t.room}】找出：「${t.word}」！</div>
+            <div style="flex:1; min-width:220px;">
+              <div style="font-size:0.84rem; opacity:0.92; font-weight:800;">🔍 尋寶聽音找一找（只聽語音不露字・點擊正確圖卡拿金幣！）</div>
+              <div class="quiz-prompt">👂 請先按右邊「播放題目語音」，在【${t.room}】4 張圖卡中找出聽到的物品！</div>
+              <div class="teacher-cue" style="margin:8px 0 0; color:#7f1d1d;">💡 教師小抄（本題目標答案）：【${t.room}】${t.word}</div>
             </div>
-            <div style="display:flex; gap:8px;">
-              <button class="qblock-btn" style="margin:0" onclick="speak('請在${t.room}找出，${t.word}')">🔊 再念一次題目</button>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="qblock-btn" style="margin:0" onclick="speak('請在${t.room}找出，${t.word}')">🔊 播放題目語音</button>
               <button class="ctrl-btn" onclick="nextW3Quiz(true)">➡️ 換下一題</button>
             </div>
           </div>
@@ -2499,14 +2892,17 @@
       }
 
       const cards = state.w3Mode === 'quiz'
-        ? `<div class="card-grid">${items.map(it => {
+        ? `<div class="card-grid">${quizCards.map(it => {
             const sc = state.scores[it.id] || '';
             return `
               <article class="flashcard ${sc?'scored-'+sc:''}" style="cursor:pointer" onclick="answerW3Quiz('${it.id}', event)">
-                <span class="card-tag">${it.room}</span>
+                <div class="card-tags-wrap">
+                  <span class="card-tag">${it.room}</span>
+                  ${it.must ? '<span class="card-tag must">⭐ 必測複習</span>' : ''}
+                </div>
                 <span class="card-score-badge">${sc==='ok'?'🪙':''}</span>
                 <div class="visual-box">${renderVisual(it, 86)}</div>
-                <div style="font-size:0.92rem; font-weight:800; color:#475569; margin-top:6px;">點我選擇這張卡！</div>
+                <div style="font-size:0.92rem; font-weight:800; color:#475569; margin-top:6px;">點我選這張圖！</div>
               </article>
             `;
           }).join('')}</div>`
@@ -2525,7 +2921,10 @@
         </div>
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px;">
           <div class="subtabs" style="margin:0;">
-            ${rooms.map(r => `<button class="subtab ${room===r?'active':''}" onclick="switchSubtab('w3','${r}')">${r==='全部'?'🏠 全部 (16)':r==='浴室'?'🛁 浴室 (4)':r==='臥室'?'🛏️ 臥室 (4)':r==='客廳'?'🛋️ 客廳 (4)':'🍳 廚房 (4)'}</button>`).join('')}
+            ${rooms.map(r => {
+              const cnt = r === '全部' ? DATA.w3_home.length : DATA.w3_home.filter(x => x.room === r).length;
+              return `<button class="subtab ${room===r?'active':''}" onclick="switchSubtab('w3','${r}')">${roomIcons[r]} ${r} (${cnt})</button>`;
+            }).join('')}
           </div>
           <div class="mode-switch" style="margin:0;">
             <button class="${state.w3Mode==='naming'?'active':''}" onclick="setW3Mode('naming')">🗣️ 藏寶箱命名評量</button>
@@ -2544,7 +2943,7 @@
         return `
           <article class="need-card ${sc?'scored-'+sc:''}">
             <div class="sentence-top">
-              <div class="sentence-emoji" onclick="speak('${it.sentence}')" style="cursor:pointer">${it.emoji}</div>
+              <div class="sentence-emoji" onclick="speak('${it.sentence}')" style="cursor:pointer">${renderVisual(it, 56)}</div>
               <div>
                 <div style="font-size:0.82rem; font-weight:900; color:#2563eb;">⭐ 情境：${it.label}</div>
                 <div class="sentence-text">${renderRuby(it.ruby)}</div>
@@ -2584,12 +2983,13 @@
 
     function getStageGroups() {
       return [
+        { key: 'w5c', code: '乳牛蔥與ㄉㄌ句', name: '農場詞（乳牛/蔥）與ㄉ音節・ㄌㄉ句子類化', mode: '口腔彈音鷹架＋雙色褪除', items: DATA.w5_dl_farm },
         { key: 'w5a', code: '生活詞彙', name: '生活詞彙複習（蜻蜓/裙子/鋼琴/溫泉/交通）', mode: '視覺圖卡＋構音提示', items: DATA.w5_life },
         { key: 'w5b', code: 'ㄌ音節轉換', name: 'ㄌ音節轉換（ㄌㄧ/ㄌㄚ/ㄌㄨ/ㄌㄟ）', mode: '雙色對比＋口腔鷹架', items: DATA.w5_l_switch },
         { key: 'g12', code: '目標 1-2', name: '旅遊與節慶看圖唸長短句', mode: 'B 問答 / V 視覺', items: [...DATA.w1_sentences, ...DATA.w2_sentences] },
         { key: 'g21', code: '目標 2-1', name: '居家四空間物品命名（≥10種）', mode: 'B 問答 / V 視覺', items: DATA.w3_home },
         { key: 'g22', code: '目標 2-2', name: '生日派對與春節常用詞彙', mode: 'B 問答 / V 視覺', items: [...DATA.w1_birthday, ...DATA.w1_cny] },
-        { key: 'g31', code: '目標 3-1', name: '動物園／遊樂園句型表達', mode: 'B 問答 / O 口頭', items: [...DATA.w2_zoo, ...DATA.w2_park] },
+        { key: 'g31', code: '目標 3-1', name: '動物園／遊樂園詞彙命名', mode: 'B 問答 / O 口頭', items: [...DATA.w2_zoo, ...DATA.w2_park] },
         { key: 'g32', code: '目標 3-2', name: '課堂基本需求清楚表達', mode: 'E 實作 / M 示範', items: DATA.w4_needs }
       ];
     }
@@ -2751,34 +3151,50 @@
     }
 
     function renderWorld5() {
-      const tab = state.subtab.w5 || 'life';
+      const tab = state.subtab.w5 || 'dlfarm';
       let content = '';
       if (tab === 'life') {
         content = `<div class="card-grid">${DATA.w5_life.map(it => cardHtml(it, '生活詞彙')).join('')}</div>`;
-      } else {
+      } else if (tab === 'lswitch') {
         content = `
           <div class="syllable-strip">
             <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄧ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖抵上齒齦 → 嘴角展開</div><button class="qblock-btn" onclick="speak('ㄌㄧ，梨子，禮物')">🔊 聽 ㄌㄧ</button></div>
             <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄚ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖彈開 → 嘴巴張大</div><button class="qblock-btn" onclick="speak('ㄌㄚ，蠟燭，辣椒')">🔊 聽 ㄌㄚ</button></div>
-            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄨ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖抵上齒齦 → 雙唇噘圓</div><button class="qblock-btn" onclick="speak('ㄌㄨ，馬路，小鹿')">🔊 聽 ㄌㄨ</button></div>
-            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄟ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖彈開 → 滑向微笑音</div><button class="qblock-btn" onclick="speak('ㄌㄟ，打雷，流淚')">🔊 聽 ㄌㄟ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄨ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖抵上齒齦 → 雙唇噘圓</div><button class="qblock-btn" onclick="speak('ㄌㄨ，馬路，梅花鹿')">🔊 聽 ㄌㄨ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄟ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖彈開 → 滑向微笑音</div><button class="qblock-btn" onclick="speak('ㄌㄟ，打雷，眼淚')">🔊 聽 ㄌㄟ</button></div>
           </div>
           <div class="sentence-list">${DATA.w5_l_switch.map(sentenceCardHtml).join('')}</div>
+        `;
+      } else {
+        const vocabItems = DATA.w5_dl_farm.filter(x => x.isVocab);
+        const sentItems = DATA.w5_dl_farm.filter(x => !x.isVocab);
+        content = `
+          <div class="syllable-strip">
+            <div class="syllable-box"><div class="zy-stack-big blue-d"><span>ㄉ</span><span>ㄚ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖用力頂住上牙齦 → 憋氣彈開張嘴</div><button class="qblock-btn" onclick="speak('ㄉㄚ，大象，搭火車')">🔊 示範 ㄉㄚ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big blue-d"><span>ㄉ</span><span>ㄧ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖用力封氣彈開 → 嘴角微笑</div><button class="qblock-btn" onclick="speak('ㄉㄧ，草地，笛子')">🔊 示範 ㄉㄧ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big blue-d"><span>ㄉ</span><span>ㄨ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖用力彈開 → 雙唇立刻噘圓</div><button class="qblock-btn" onclick="speak('ㄉㄨ，肚子，讀書')">🔊 示範 ㄉㄨ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big blue-d"><span>ㄉ</span><span>ㄠ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖用力彈開 → 由ㄚ滑向ㄛ</div><button class="qblock-btn" onclick="speak('ㄉㄠ，稻米，剪刀')">🔊 示範 ㄉㄠ</button></div>
+          </div>
+          <h3 style="margin:4px 0 10px; font-size:1.02rem; font-weight:900;">🐄 農場待加強詞彙強化（2詞）</h3>
+          <div class="card-grid" style="margin-bottom:18px;">${vocabItems.map(it => cardHtml(it, '農場詞彙')).join('')}</div>
+          <h3 style="margin:4px 0 10px; font-size:1.02rem; font-weight:900;">🗣️「ㄉ」音節與「ㄌ（紅）／ㄉ（藍）」褪除提示短句類化（6句｜可按頂部 🎨 關掉顏色測獨立）</h3>
+          <div class="sentence-list">${sentItems.map(sentenceCardHtml).join('')}</div>
         `;
       }
       return `
         <div class="world-banner w5life">
           <div class="banner-main">
-            <div class="hero-avatar" title="本週新關">${CHAR_SVGS.luigi || CHAR_SVGS.mario}</div>
+            <div class="hero-avatar" title="本週衝刺關">${CHAR_SVGS.luigi || CHAR_SVGS.mario}</div>
             <div>
-              <h2>⭐ 本週衝刺關：生活詞彙圖卡 ＆「ㄌ」音節轉換</h2>
-              <p>精準複習「蜻蜓、裙子、鋼琴、溫泉」與城市交通詞彙，強化 ㄌㄧ、ㄌㄚ、ㄌㄨ、ㄌㄟ 轉換清晰度！</p>
+              <h2>⭐ 本週衝刺關：乳牛・蔥 ＆「ㄉ、ㄌ」音節與句子類化</h2>
+              <p>強化農場詞「乳牛、蔥」與「ㄉ」塞音爆發示範，並搭配 🎨 色彩提示開關逐步褪除「ㄌ／ㄉ」提示推進句子類化！</p>
             </div>
           </div>
           <div class="iep-pill">🎯 最新進度交辦｜雙色提示可一鍵開關</div>
         </div>
         <div class="subtabs">
-          <button class="subtab ${tab==='life'?'active':''}" onclick="switchSubtab('w5','life')">🎹 5A 生活詞彙圖卡（8詞）</button>
+          <button class="subtab ${tab==='dlfarm'?'active':''}" onclick="switchSubtab('w5','dlfarm')">🐄 5C 乳牛・蔥 ＆「ㄉ／ㄌ」類化（8題）</button>
+          <button class="subtab ${tab==='life'?'active':''}" onclick="switchSubtab('w5','life')">🎹 5A 生活與交通詞彙（8詞）</button>
           <button class="subtab ${tab==='lswitch'?'active':''}" onclick="switchSubtab('w5','lswitch')">🗣️ 5B「ㄌ」音節轉換（6句）</button>
         </div>
         ${content}
@@ -2937,20 +3353,19 @@
   if (!window.TeachingCore) return;
   function calc302Progress() {
     const scores = (typeof state !== 'undefined' && state.scores) ? state.scores : {};
-    const keys = Object.keys(scores);
+    const allItems = (typeof getAllItems === 'function') ? getAllItems() : [];
+    const validIds = new Set(allItems.map(it => it.id));
+    const keys = Object.keys(scores).filter(k => validIds.size === 0 || validIds.has(k));
     const done = keys.length;
-    const stars = keys.filter(k => scores[k] === 'indep' || scores[k] === 'cue').length;
-    let total = 0;
-    try {
-      if (typeof getAllTargetItems === 'function') total = getAllTargetItems().length;
-    } catch (e) {}
-    return { done, total: total || Math.max(done, 40), stars };
+    const stars = keys.filter(k => scores[k] === 'ok' || scores[k] === 'hint' || scores[k] === 'indep' || scores[k] === 'cue').length;
+    const total = allItems.length || Math.max(done, 84);
+    return { done, total, stars };
   }
   function build302CsvRows() {
     const scores = (typeof state !== 'undefined' && state.scores) ? state.scores : {};
     const today = new Date().toISOString().slice(0, 10);
-    const mapRes = { indep: '獨立通過', cue: '提示後通過', retry: '待練習' };
-    const mapPrompt = { indep: '獨立完成', cue: '視覺提示', retry: '重複一次' };
+    const mapRes = { ok: '獨立通過', hint: '提示後通過', indep: '獨立通過', cue: '提示後通過', retry: '待練習' };
+    const mapPrompt = { ok: '獨立完成', hint: '視覺／口語提示', indep: '獨立完成', cue: '視覺提示', retry: '重複一次' };
     return Object.keys(scores).map(k => ({
       id: '3-0-2',
       date: today,
@@ -2972,7 +3387,7 @@
     getCsvRows: build302CsvRows,
     onRemoteApplied: function () {
       if (typeof loadState === 'function') loadState();
-      if (typeof render === 'function') render();
+      if (typeof renderAll === 'function') renderAll();
     }
   });
 })();

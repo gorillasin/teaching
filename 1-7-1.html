@@ -1,0 +1,3338 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>奧特曼光之能量任務：ㄍ／ㄎ 構音特訓營</title>
+<style>
+  :root {
+    --bg-deep: #060d24;
+    --bg-space: #0b193d;
+    --card-bg: #102352;
+    --card-bg-light: #162e68;
+    --silver: #e2e8f0;
+    --silver-bright: #f8fafc;
+    --silver-muted: #94a3b8;
+    --silver-border: #64748b;
+    --red: #ef4444;
+    --red-dark: #b91c1c;
+    --red-glow: rgba(239, 68, 68, 0.45);
+    --gold: #fbbf24;
+    --gold-bright: #fde047;
+    --gold-glow: rgba(251, 191, 36, 0.55);
+    --cyan: #38bdf8;
+    --cyan-bright: #7dd3fc;
+    --cyan-glow: rgba(56, 189, 248, 0.5);
+    --green: #22c55e;
+    --green-dark: #15803d;
+    --amber: #f59e0b;
+    --amber-dark: #b45309;
+    --radius-lg: 24px;
+    --radius-md: 16px;
+    --shadow-card: 0 12px 32px rgba(2, 6, 23, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    overscroll-behavior-y: none;
+    background-color: var(--bg-deep);
+    background-image:
+      radial-gradient(circle at 15% 18%, rgba(56, 189, 248, 0.16) 0%, transparent 36%),
+      radial-gradient(circle at 85% 12%, rgba(239, 68, 68, 0.15) 0%, transparent 34%),
+      radial-gradient(circle at 50% 82%, rgba(251, 191, 36, 0.10) 0%, transparent 45%),
+      radial-gradient(1.5px 1.5px at 40px 60px, #ffffff 90%, transparent),
+      radial-gradient(1.5px 1.5px at 130px 150px, #e2e8f0 90%, transparent),
+      radial-gradient(2px 2px at 250px 80px, #fde047 90%, transparent),
+      radial-gradient(1.5px 1.5px at 320px 210px, #ffffff 90%, transparent);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 360px 260px, 360px 260px, 360px 260px, 360px 260px;
+    color: var(--silver-bright);
+    font-family: "jf-openhuninn", "GenJyuuGothic", "Microsoft JhengHei UI", "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+    line-height: 1.5;
+  }
+
+  button, input, textarea {
+    font-family: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* ===== 標準台灣國小 Flex 直式注音（嚴禁橫式 ruby） ===== */
+  .zy-word {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.16em;
+  }
+  .zy-char {
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    padding: 0.04em 0.1em;
+    border-radius: 12px;
+    line-height: 1;
+    transition: background 0.2s, color 0.2s, transform 0.2s;
+  }
+  .zy-han {
+    font-size: 1em;
+    font-weight: 900;
+    line-height: 1.08;
+    letter-spacing: 0.02em;
+  }
+  .zy-bpmf {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.36em;
+    min-width: 1.35em;
+    line-height: 1;
+    margin-left: 0.14em;
+    color: #cbd5e1;
+    font-weight: 800;
+  }
+  .zy-col {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .zy-syms {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.04;
+  }
+  .zy-syms > span {
+    display: block;
+    line-height: 1.04;
+  }
+  .zy-dot {
+    font-size: 0.95em;
+    line-height: 0.65;
+    margin-bottom: 0.08em;
+  }
+  .zy-tone {
+    font-size: 0.95em;
+    line-height: 1;
+    margin-left: 0.06em;
+    align-self: center;
+  }
+
+  /* 目標音醒目色標示（支援一鍵開關） */
+  body.hl-on .zy-char.hl-g {
+    color: var(--gold-bright);
+    background: rgba(251, 191, 36, 0.18);
+    box-shadow: inset 0 0 0 2px rgba(251, 191, 36, 0.55);
+  }
+  body.hl-on .zy-char.hl-g .zy-bpmf {
+    color: var(--gold-bright);
+  }
+  body.hl-on .zy-char.hl-k {
+    color: var(--cyan-bright);
+    background: rgba(56, 189, 248, 0.2);
+    box-shadow: inset 0 0 0 2px rgba(56, 189, 248, 0.65);
+  }
+  body.hl-on .zy-char.hl-k .zy-bpmf {
+    color: var(--cyan-bright);
+  }
+
+  /* 獨立純注音直式大徽章（音節練習專用） */
+  .pure-bpmf-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 22px;
+    border-radius: 20px;
+    background: linear-gradient(145deg, rgba(15, 23, 42, 0.85), rgba(30, 58, 138, 0.8));
+    border: 3px solid var(--gold);
+    box-shadow: 0 0 22px rgba(251, 191, 36, 0.28);
+    font-size: clamp(34px, 5.5vw, 48px);
+    font-weight: 900;
+    color: var(--gold-bright);
+    line-height: 1;
+  }
+  .pure-bpmf-badge.k-mode {
+    border-color: var(--cyan);
+    color: var(--cyan-bright);
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+  }
+  .pure-bpmf-inner {
+    display: inline-flex;
+    align-items: center;
+  }
+  .pure-bpmf-col {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.06;
+  }
+  .pure-bpmf-tone {
+    font-size: 0.72em;
+    margin-left: 0.12em;
+    align-self: center;
+  }
+
+  /* ===== 頂部常駐光之能量指揮列 ===== */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(6, 13, 36, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 2px solid rgba(148, 163, 184, 0.35);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    padding: 10px 14px;
+  }
+  .topbar-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+  }
+  .brand-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .home-pill {
+    border: 2px solid var(--silver-border);
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    color: var(--silver-bright);
+    border-radius: 14px;
+    padding: 8px 14px;
+    font-size: 16px;
+    font-weight: 900;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+  }
+  .home-pill:active { transform: scale(0.96); }
+
+  /* 光之能量條（3格／單關） */
+  .energy-hud {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(16, 35, 82, 0.9);
+    border: 2px solid rgba(251, 191, 36, 0.55);
+    border-radius: 16px;
+    padding: 6px 14px;
+    box-shadow: 0 0 16px rgba(251, 191, 36, 0.16);
+  }
+  .energy-label {
+    font-size: 15px;
+    font-weight: 900;
+    color: var(--gold-bright);
+    white-space: nowrap;
+  }
+  .energy-cells {
+    display: flex;
+    gap: 6px;
+  }
+  .energy-cell {
+    width: 34px;
+    height: 20px;
+    border-radius: 6px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 2px solid rgba(251, 191, 36, 0.45);
+    transition: all 0.25s ease;
+  }
+  .energy-cell.filled {
+    background: linear-gradient(90deg, #f59e0b, #fde047);
+    border-color: #fef08a;
+    box-shadow: 0 0 12px var(--gold-glow);
+    transform: scaleY(1.06);
+  }
+  .energy-burst-anim {
+    animation: hudPulse 0.6s ease;
+  }
+  @keyframes hudPulse {
+    0%, 100% { transform: scale(1); }
+    45% { transform: scale(1.1); box-shadow: 0 0 28px var(--gold); }
+  }
+
+  /* 今日戰績 */
+  .record-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .stat-pill {
+    background: rgba(30, 41, 59, 0.85);
+    border: 1.5px solid rgba(148, 163, 184, 0.4);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--silver-bright);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .stat-pill strong {
+    color: var(--gold-bright);
+    font-size: 17px;
+  }
+
+  .top-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .ctrl-btn {
+    border: 2px solid rgba(148, 163, 184, 0.45);
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--silver-bright);
+    border-radius: 12px;
+    padding: 7px 12px;
+    font-size: 14.5px;
+    font-weight: 800;
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: all 0.15s ease;
+  }
+  .ctrl-btn:active { transform: scale(0.96); }
+  .ctrl-btn.on {
+    border-color: var(--gold);
+    background: rgba(251, 191, 36, 0.18);
+    color: var(--gold-bright);
+  }
+  .ctrl-btn.cyan-on {
+    border-color: var(--cyan);
+    background: rgba(56, 189, 248, 0.2);
+    color: var(--cyan-bright);
+  }
+
+  /* ===== 主容器 ===== */
+  .container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 18px 14px 48px;
+  }
+
+  /* ===== 首頁：光之國任務總部 ===== */
+  .hub-hero {
+    background: linear-gradient(135deg, #102352 0%, #1d3575 55%, #3b1736 100%);
+    border: 2.5px solid rgba(226, 232, 240, 0.4);
+    border-radius: var(--radius-lg);
+    padding: 22px 22px 20px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .hub-hero::after {
+    content: "";
+    position: absolute;
+    right: -40px;
+    top: -40px;
+    width: 180px;
+    height: 180px;
+    background: radial-gradient(circle, rgba(251, 191, 36, 0.22), transparent 70%);
+    pointer-events: none;
+  }
+  .hub-title-box h1 {
+    margin: 0 0 8px;
+    font-size: clamp(24px, 4vw, 36px);
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    color: #ffffff;
+    text-shadow: 0 2px 12px rgba(56, 189, 248, 0.35);
+  }
+  .hub-sub {
+    margin: 0;
+    font-size: 17px;
+    color: #cbd5e1;
+    font-weight: 700;
+  }
+  .mission-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  @media (min-width: 680px) {
+    .mission-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+  }
+  .mission-btn-card {
+    text-align: left;
+    background: linear-gradient(155deg, rgba(16, 35, 82, 0.95), rgba(11, 25, 61, 0.98));
+    border: 2.5px solid rgba(148, 163, 184, 0.45);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    color: var(--silver-bright);
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+    transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    min-height: 188px;
+  }
+  .mission-btn-card:hover {
+    border-color: var(--gold);
+    box-shadow: 0 14px 32px rgba(251, 191, 36, 0.2);
+  }
+  .mission-btn-card:active {
+    transform: scale(0.98);
+  }
+  .m-badge-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .m-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 13px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 900;
+    background: linear-gradient(90deg, var(--red), #f97316);
+    color: #fff;
+  }
+  .m-tag.cyan {
+    background: linear-gradient(90deg, #0284c7, #06b6d4);
+  }
+  .m-prog-pill {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--gold-bright);
+    background: rgba(251, 191, 36, 0.14);
+    border: 1.5px solid rgba(251, 191, 36, 0.4);
+    padding: 4px 11px;
+    border-radius: 999px;
+  }
+  .mission-btn-card h2 {
+    margin: 4px 0;
+    font-size: 23px;
+    font-weight: 900;
+    color: #ffffff;
+  }
+  .mission-btn-card p {
+    margin: 0;
+    font-size: 16.5px;
+    color: #cbd5e1;
+    font-weight: 700;
+  }
+  .m-cta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    align-self: flex-start;
+    background: linear-gradient(90deg, var(--gold), #f59e0b);
+    color: #0f172a;
+    font-weight: 900;
+    font-size: 17px;
+    padding: 9px 18px;
+    border-radius: 14px;
+  }
+
+  /* ===== 關卡快速切換導覽列 ===== */
+  .quick-nav {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 640px) {
+    .quick-nav {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .qnav-btn {
+    border: 2px solid rgba(148, 163, 184, 0.35);
+    background: rgba(16, 35, 82, 0.75);
+    color: #cbd5e1;
+    border-radius: 14px;
+    padding: 10px 8px;
+    font-size: 15.5px;
+    font-weight: 900;
+    min-height: 46px;
+  }
+  .qnav-btn.active {
+    background: linear-gradient(135deg, var(--red), #dc2626);
+    border-color: #fca5a5;
+    color: #fff;
+    box-shadow: 0 4px 14px var(--red-glow);
+  }
+
+  /* ===== 英雄 vs 怪獸光線戰鬥舞台 ===== */
+  .battle-stage {
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(22, 46, 104, 0.92));
+    border: 2px solid rgba(148, 163, 184, 0.4);
+    border-radius: var(--radius-lg);
+    padding: 12px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: relative;
+    overflow: hidden;
+    min-height: 112px;
+  }
+  .fighter-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    z-index: 2;
+    flex-shrink: 0;
+  }
+  .fighter-svg {
+    width: 74px;
+    height: 74px;
+    transition: transform 0.25s ease;
+  }
+  .fighter-name {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #cbd5e1;
+  }
+  .beam-track {
+    flex: 1;
+    height: 54px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stage-msg {
+    font-size: clamp(15px, 2.5vw, 18.5px);
+    font-weight: 900;
+    color: var(--gold-bright);
+    text-align: center;
+    z-index: 3;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(6, 13, 36, 0.72);
+    border: 1.5px solid rgba(251, 191, 36, 0.4);
+  }
+  /* 十字光線束特效 */
+  .laser-beam {
+    position: absolute;
+    left: 0;
+    right: 12px;
+    height: 16px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ffffff 0%, #38bdf8 30%, #fde047 75%, #ffffff 100%);
+    box-shadow: 0 0 22px #38bdf8, 0 0 38px #fde047;
+    opacity: 0;
+    transform: scaleX(0);
+    transform-origin: left center;
+    z-index: 4;
+    pointer-events: none;
+  }
+  .laser-beam.fire {
+    animation: shootLaser 0.68s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .laser-beam.max-fire {
+    height: 28px;
+    background: linear-gradient(90deg, #ffffff 0%, #fde047 30%, #ef4444 70%, #ffffff 100%);
+    box-shadow: 0 0 32px #fde047, 0 0 54px #ef4444;
+    animation: shootLaser 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes shootLaser {
+    0% { opacity: 1; transform: scaleX(0.05); }
+    35% { opacity: 1; transform: scaleX(1); }
+    75% { opacity: 1; transform: scaleX(1); }
+    100% { opacity: 0; transform: scaleX(1.04); }
+  }
+  .monster-hit {
+    animation: monsterKnock 0.68s ease;
+  }
+  @keyframes monsterKnock {
+    0% { transform: translateX(0) rotate(0); }
+    25% { transform: translateX(14px) rotate(14deg) scale(0.9); filter: brightness(2); }
+    50% { transform: translateX(-6px) rotate(-8deg); }
+    75% { transform: translateX(10px) rotate(10deg); }
+    100% { transform: translateX(0) rotate(0); }
+  }
+  .hero-pose {
+    animation: heroJump 0.55s ease;
+  }
+  @keyframes heroJump {
+    0%, 100% { transform: scale(1); }
+    35% { transform: scale(1.14) translateY(-4px); }
+  }
+
+  /* ===== 關卡控制與特殊道具列 ===== */
+  .mission-toolbar {
+    background: rgba(16, 35, 82, 0.85);
+    border: 2px solid rgba(148, 163, 184, 0.35);
+    border-radius: 18px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .toolbar-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .tool-pill {
+    border: 2px solid rgba(148, 163, 184, 0.45);
+    background: rgba(6, 13, 36, 0.8);
+    color: var(--silver-bright);
+    border-radius: 14px;
+    padding: 9px 15px;
+    font-size: 16px;
+    font-weight: 900;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tool-pill.active-gold {
+    background: linear-gradient(135deg, #f59e0b, #eab308);
+    border-color: #fef08a;
+    color: #0f172a;
+  }
+  .tool-pill.active-cyan {
+    background: linear-gradient(135deg, #0284c7, #38bdf8);
+    border-color: #bae6fd;
+    color: #061326;
+  }
+  .tool-pill.active-red {
+    background: linear-gradient(135deg, #ef4444, #b91c1c);
+    border-color: #fecaca;
+    color: #fff;
+  }
+
+  /* 胸口彩色計時器（任務三 60秒挑戰） */
+  .color-timer-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    background: rgba(6, 13, 36, 0.9);
+    border: 2px solid rgba(56, 189, 248, 0.6);
+    border-radius: 18px;
+    padding: 10px 16px;
+  }
+  .timer-gem {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #e0f2fe, #0284c7 65%, #1e3a8a 100%);
+    border: 3px solid #e2e8f0;
+    box-shadow: 0 0 18px #38bdf8;
+    flex-shrink: 0;
+  }
+  .timer-gem.danger {
+    background: radial-gradient(circle at 35% 30%, #fee2e2, #ef4444 65%, #7f1d1d 100%);
+    box-shadow: 0 0 22px #ef4444;
+    animation: blinkRed 0.55s infinite alternate;
+  }
+  @keyframes blinkRed {
+    from { opacity: 1; transform: scale(1); }
+    to { opacity: 0.45; transform: scale(1.12); }
+  }
+  .timer-digits {
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--cyan-bright);
+    font-variant-numeric: tabular-nums;
+    min-width: 66px;
+  }
+  .timer-digits.danger {
+    color: #fca5a5;
+  }
+
+  /* ===== 核心練習主卡片 ===== */
+  .practice-card {
+    background: linear-gradient(160deg, #12285e 0%, #0d1d47 100%);
+    border: 3px solid rgba(226, 232, 240, 0.5);
+    border-radius: 28px;
+    padding: 22px 20px;
+    box-shadow: var(--shadow-card);
+    margin-bottom: 18px;
+    position: relative;
+  }
+  .card-header-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .q-counter {
+    font-size: 18px;
+    font-weight: 900;
+    color: var(--silver);
+    background: rgba(6, 13, 36, 0.7);
+    padding: 6px 15px;
+    border-radius: 999px;
+    border: 1.5px solid rgba(148, 163, 184, 0.4);
+  }
+  .diff-tag {
+    font-size: 16px;
+    font-weight: 900;
+    padding: 6px 14px;
+    border-radius: 999px;
+  }
+  .diff-easy {
+    background: rgba(56, 189, 248, 0.2);
+    border: 1.5px solid var(--cyan);
+    color: var(--cyan-bright);
+  }
+  .diff-hard {
+    background: rgba(239, 68, 68, 0.24);
+    border: 1.5px solid #f87171;
+    color: #fecaca;
+  }
+  .diff-wind {
+    background: rgba(251, 191, 36, 0.22);
+    border: 1.5px solid var(--gold);
+    color: var(--gold-bright);
+  }
+
+  /* 主視覺展示區（大圖示＋大國字＋標準直式注音） */
+  .main-stimulus {
+    background: rgba(6, 13, 36, 0.62);
+    border: 2.5px solid rgba(148, 163, 184, 0.35);
+    border-radius: 24px;
+    padding: 24px 18px;
+    text-align: center;
+    margin-bottom: 16px;
+    cursor: pointer;
+    transition: border-color 0.2s, transform 0.12s;
+  }
+  .main-stimulus:hover {
+    border-color: var(--gold);
+  }
+  .main-stimulus:active {
+    transform: scale(0.99);
+  }
+  .stimulus-emoji {
+    font-size: clamp(58px, 10vw, 84px);
+    line-height: 1.15;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 6px 14px rgba(0,0,0,0.45));
+  }
+  .stimulus-word {
+    font-size: clamp(46px, 8.2vw, 72px);
+    font-weight: 900;
+    color: #ffffff;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    margin: 8px 0;
+  }
+  .tap-hint-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: rgba(251, 191, 36, 0.16);
+    border: 1.5px solid rgba(251, 191, 36, 0.5);
+    color: var(--gold-bright);
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  /* 構音動作視覺鷹架提示艙 */
+  .cue-cabin {
+    background: linear-gradient(135deg, rgba(30, 58, 138, 0.85), rgba(15, 23, 42, 0.95));
+    border: 2.5px solid var(--gold);
+    border-radius: 20px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    box-shadow: 0 0 20px rgba(251, 191, 36, 0.18);
+  }
+  .cue-cabin.flat-mode {
+    border-color: var(--cyan);
+    box-shadow: 0 0 18px rgba(56, 189, 248, 0.18);
+  }
+  .cue-cabin-text {
+    font-size: clamp(18px, 3vw, 22px);
+    font-weight: 900;
+    color: #ffffff;
+    text-align: left;
+  }
+  .cue-cabin-text strong {
+    color: var(--gold-bright);
+  }
+  .glide-track {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+    padding: 6px 14px;
+    border-radius: 14px;
+    background: rgba(6, 13, 36, 0.8);
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--cyan-bright);
+  }
+
+  /* 任務二：補給箱翻牌快速點選網格 */
+  .supply-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 720px) {
+    .supply-grid {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .supply-cell {
+    border: 2px solid rgba(148, 163, 184, 0.45);
+    background: linear-gradient(145deg, #1e3a8a, #0f172a);
+    color: var(--silver-bright);
+    border-radius: 16px;
+    padding: 10px 6px;
+    min-height: 68px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 15px;
+    font-weight: 900;
+    transition: transform 0.15s, border-color 0.2s;
+  }
+  .supply-cell.current {
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 14px var(--gold-glow);
+    transform: translateY(-2px);
+  }
+  .supply-cell.rated-ind {
+    background: linear-gradient(145deg, #14532d, #064e3b);
+    border-color: #4ade80;
+  }
+  .supply-cell.rated-prompt {
+    background: linear-gradient(145deg, #78350f, #451a03);
+    border-color: #fbbf24;
+  }
+  .supply-cell.rated-retry {
+    background: linear-gradient(145deg, #7f1d1d, #450a0a);
+    border-color: #f87171;
+  }
+
+  /* 任務三：短句點讀與能量拼圖槽 */
+  .chunk-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    margin: 12px 0;
+  }
+  .chunk-tile {
+    border: 3px solid rgba(56, 189, 248, 0.65);
+    background: linear-gradient(150deg, #162e68, #0f172a);
+    color: #ffffff;
+    border-radius: 22px;
+    padding: 14px 20px;
+    font-size: clamp(34px, 6vw, 52px);
+    font-weight: 900;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+    transition: transform 0.14s, border-color 0.2s, box-shadow 0.2s;
+  }
+  .chunk-tile:active, .chunk-tile.speaking {
+    transform: scale(1.05);
+    border-color: var(--gold-bright);
+    box-shadow: 0 0 22px var(--gold-glow);
+  }
+  .chunk-tile.used {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .puzzle-slots {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 92px;
+    padding: 14px;
+    border-radius: 22px;
+    border: 2.5px dashed rgba(251, 191, 36, 0.6);
+    background: rgba(6, 13, 36, 0.55);
+    margin-bottom: 14px;
+  }
+  .puzzle-slot-empty {
+    font-size: 18px;
+    font-weight: 800;
+    color: #94a3b8;
+  }
+
+  /* 任務四：手背測風（小風 ㄍ vs 強力旋風 ㄎ）互動圖文提示卡 */
+  .wind-card {
+    background: linear-gradient(145deg, #0f2557, #081433);
+    border: 2.5px solid var(--cyan);
+    border-radius: 22px;
+    padding: 16px 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.2);
+  }
+  .wind-card-title {
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--gold-bright);
+    margin: 0 0 12px;
+    text-align: center;
+  }
+  .wind-compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 600px) {
+    .wind-compare-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+  .wind-option {
+    border: 2.5px solid rgba(148, 163, 184, 0.4);
+    background: rgba(15, 23, 42, 0.85);
+    border-radius: 18px;
+    padding: 14px;
+    color: #fff;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .wind-option.active-g {
+    border-color: var(--gold);
+    background: rgba(251, 191, 36, 0.14);
+    box-shadow: 0 0 18px rgba(251, 191, 36, 0.25);
+  }
+  .wind-option.active-k {
+    border-color: var(--cyan-bright);
+    background: rgba(56, 189, 248, 0.18);
+    box-shadow: 0 0 22px rgba(56, 189, 248, 0.35);
+  }
+  .wind-option h4 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 900;
+  }
+  .wind-option p {
+    margin: 0;
+    font-size: 16px;
+    color: #e2e8f0;
+    font-weight: 700;
+  }
+
+  /* ===== 示範音與導覽按鈕列 ===== */
+  .audio-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+  .btn-speak {
+    border: 2.5px solid var(--cyan-bright);
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    color: #ffffff;
+    border-radius: 18px;
+    padding: 13px 24px;
+    font-size: 20px;
+    font-weight: 900;
+    min-height: 56px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 6px 18px rgba(2, 132, 199, 0.4);
+  }
+  .btn-speak.slow {
+    border-color: var(--gold);
+    background: linear-gradient(135deg, #b45309, #92400e);
+    box-shadow: 0 6px 18px rgba(180, 83, 9, 0.35);
+  }
+  .btn-speak:active { transform: scale(0.96); }
+
+  .nav-arrow-btn {
+    border: 2px solid rgba(148, 163, 184, 0.45);
+    background: rgba(15, 23, 42, 0.85);
+    color: var(--silver-bright);
+    border-radius: 16px;
+    padding: 12px 18px;
+    font-size: 18px;
+    font-weight: 900;
+    min-height: 54px;
+  }
+  .nav-arrow-btn:active { transform: scale(0.96); }
+
+  /* ===== 三段式老師評分大按鈕 ===== */
+  .rating-zone {
+    background: rgba(6, 13, 36, 0.72);
+    border: 2px solid rgba(148, 163, 184, 0.35);
+    border-radius: 22px;
+    padding: 14px;
+  }
+  .rating-zone-label {
+    font-size: 15px;
+    font-weight: 800;
+    color: #cbd5e1;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .rating-btns {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (max-width: 620px) {
+    .rating-btns {
+      grid-template-columns: 1fr;
+    }
+  }
+  .rate-btn {
+    border: 2.5px solid transparent;
+    border-radius: 18px;
+    padding: 15px 12px;
+    font-size: 20px;
+    font-weight: 900;
+    min-height: 62px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: #ffffff;
+    transition: transform 0.12s, box-shadow 0.2s, filter 0.2s;
+  }
+  .rate-btn:active { transform: scale(0.96); }
+  .rate-btn.ind {
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    border-color: #86efac;
+  }
+  .rate-btn.prompt {
+    background: linear-gradient(135deg, #d97706, #b45309);
+    border-color: #fde68a;
+  }
+  .rate-btn.retry {
+    background: linear-gradient(135deg, #dc2626, #991b1b);
+    border-color: #fca5a5;
+  }
+  .rate-btn.selected {
+    box-shadow: 0 0 0 4px #ffffff, 0 0 24px var(--gold);
+    transform: translateY(-2px);
+  }
+
+  /* ===== 底部常駐：教師專用紀錄與戰報結算中心 ===== */
+  .teacher-panel {
+    margin-top: 26px;
+    background: linear-gradient(160deg, #0f1f47, #09132e);
+    border: 2.5px solid rgba(148, 163, 184, 0.45);
+    border-radius: var(--radius-lg);
+    padding: 22px 20px;
+    box-shadow: var(--shadow-card);
+  }
+  .tp-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .tp-header h3 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 900;
+    color: var(--gold-bright);
+  }
+  .alias-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .alias-box label {
+    font-size: 15px;
+    font-weight: 800;
+    color: #cbd5e1;
+  }
+  .alias-input {
+    background: rgba(6, 13, 36, 0.9);
+    border: 2px solid rgba(148, 163, 184, 0.5);
+    border-radius: 12px;
+    color: #fff;
+    padding: 8px 12px;
+    font-size: 16px;
+    font-weight: 800;
+    width: 150px;
+  }
+  .tp-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 680px) {
+    .tp-metrics {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .metric-box {
+    background: rgba(6, 13, 36, 0.78);
+    border: 1.5px solid rgba(148, 163, 184, 0.35);
+    border-radius: 16px;
+    padding: 12px;
+    text-align: center;
+  }
+  .metric-label {
+    font-size: 14px;
+    color: #cbd5e1;
+    font-weight: 700;
+  }
+  .metric-val {
+    font-size: 26px;
+    font-weight: 900;
+    color: var(--gold-bright);
+    margin-top: 2px;
+  }
+  .retry-box {
+    background: rgba(127, 29, 29, 0.28);
+    border: 1.5px solid rgba(248, 113, 113, 0.5);
+    border-radius: 16px;
+    padding: 12px 14px;
+    margin-bottom: 14px;
+    font-size: 16px;
+    font-weight: 800;
+    color: #fecaca;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .stage-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .stage-chip {
+    background: rgba(30, 58, 138, 0.6);
+    border: 1.5px solid rgba(96, 165, 250, 0.45);
+    border-radius: 999px;
+    padding: 6px 13px;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #e0f2fe;
+  }
+  .report-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .char-badge {
+    font-size: 14px;
+    font-weight: 900;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.2);
+    border: 1.5px solid #4ade80;
+    color: #bbf7d0;
+  }
+  .char-badge.warn {
+    background: rgba(245, 158, 11, 0.22);
+    border-color: #fbbf24;
+    color: #fde68a;
+  }
+  .draft-textarea {
+    width: 100%;
+    min-height: 108px;
+    background: rgba(6, 13, 36, 0.9);
+    border: 2px solid rgba(148, 163, 184, 0.45);
+    border-radius: 16px;
+    color: #f8fafc;
+    padding: 12px 14px;
+    font-size: 16px;
+    line-height: 1.6;
+    font-weight: 700;
+    resize: vertical;
+    margin-bottom: 12px;
+  }
+  .tp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .tp-btn {
+    border: 2px solid rgba(148, 163, 184, 0.5);
+    background: rgba(30, 41, 59, 0.9);
+    color: #fff;
+    border-radius: 14px;
+    padding: 11px 18px;
+    font-size: 16px;
+    font-weight: 900;
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tp-btn.primary {
+    background: linear-gradient(135deg, var(--gold), #f59e0b);
+    border-color: #fef08a;
+    color: #0f172a;
+  }
+  .tp-btn.save {
+    background: linear-gradient(135deg, #0284c7, #0369a1);
+    border-color: #7dd3fc;
+  }
+  .tp-btn.danger {
+    background: rgba(127, 29, 29, 0.75);
+    border-color: #f87171;
+    color: #fecaca;
+  }
+
+  details.history-drawer {
+    margin-top: 16px;
+    background: rgba(6, 13, 36, 0.65);
+    border: 1.5px solid rgba(148, 163, 184, 0.35);
+    border-radius: 16px;
+    padding: 12px 16px;
+  }
+  details.history-drawer summary {
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--cyan-bright);
+  }
+  .history-item {
+    border-top: 1px solid rgba(148, 163, 184, 0.25);
+    padding: 10px 0;
+    margin-top: 10px;
+    font-size: 15px;
+  }
+  .history-meta {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    color: var(--gold-bright);
+    font-weight: 800;
+    margin-bottom: 4px;
+  }
+
+  /* ===== 關卡自動結算彈窗 Modal ===== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 250;
+    background: rgba(2, 6, 23, 0.82);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open {
+    display: flex;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 620px;
+    max-height: 90vh;
+    overflow-y: auto;
+    background: linear-gradient(160deg, #132a63, #091536);
+    border: 3px solid var(--gold);
+    border-radius: 28px;
+    padding: 24px 22px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), 0 0 30px rgba(251, 191, 36, 0.3);
+    color: #fff;
+  }
+  .modal-card h2 {
+    margin: 0 0 8px;
+    font-size: 28px;
+    font-weight: 900;
+    color: var(--gold-bright);
+    text-align: center;
+  }
+  .modal-sub {
+    text-align: center;
+    color: #cbd5e1;
+    font-size: 17px;
+    font-weight: 700;
+    margin: 0 0 18px;
+  }
+
+  /* Toast 浮動通知 */
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #0f172a;
+    padding: 12px 22px;
+    border-radius: 999px;
+    font-size: 17px;
+    font-weight: 900;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.25s ease;
+    z-index: 400;
+    text-align: center;
+    max-width: 92vw;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body class="hl-on">
+
+  <!-- 頂部常駐：光之能量條（3格／單關）＋今日戰績＋控制開關 -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-row">
+        <button type="button" class="home-pill" id="btnGoHub" aria-label="返回任務總部">
+          🛡️ 任務總部
+        </button>
+        <div class="energy-hud" id="energyHud" title="每答對 1 題充能 1 格，集滿 3 格發射必殺十字光線！">
+          <span class="energy-label">⚡ 光之能量</span>
+          <div class="energy-cells">
+            <span class="energy-cell" id="eCell1"></span>
+            <span class="energy-cell" id="eCell2"></span>
+            <span class="energy-cell" id="eCell3"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="record-pills" aria-label="今日戰績">
+        <span class="stat-pill">👾 必殺擊退 <strong id="hudBursts">0</strong></span>
+        <span class="stat-pill">⭐ 今日戰績 <strong id="hudPass">0</strong> 題</span>
+      </div>
+
+      <div class="top-toggles">
+        <button type="button" class="ctrl-btn on" id="btnToggleSound">🔊 音效開</button>
+        <button type="button" class="ctrl-btn" id="btnToggleSlow">🐇 正常語速</button>
+        <button type="button" class="ctrl-btn on" id="btnToggleHl">🎨 醒目色開</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ==================== 首頁：四大任務選擇總部 ==================== -->
+    <section id="hubView">
+      <div class="hub-hero">
+        <div class="hub-title-box">
+          <h1>✨ 奧特曼光之能量任務：ㄍ／ㄎ 構音特訓營</h1>
+          <p class="hub-sub">集滿 3 格光之能量，發射十字光線擊退宇宙怪獸！請點選下方任務出擊：</p>
+        </div>
+        <div id="hubHeroSvg" aria-hidden="true"></div>
+      </div>
+
+      <div class="mission-grid" id="hubMissionGrid"></div>
+    </section>
+
+    <!-- ==================== 關卡戰鬥與練習主視圖 ==================== -->
+    <section id="missionView" class="hidden">
+      <!-- 四關快速切換列 -->
+      <nav class="quick-nav" id="quickNav" aria-label="關卡快速切換"></nav>
+
+      <!-- 英雄 vs 怪獸光線舞台 -->
+      <div class="battle-stage" id="battleStage">
+        <div class="fighter-box">
+          <div class="fighter-svg" id="stageHeroSvg"></div>
+          <span class="fighter-name">光之戰士</span>
+        </div>
+        <div class="beam-track">
+          <div class="laser-beam" id="laserBeam"></div>
+          <div class="stage-msg" id="stageMsg">準備充能！開口唸出來發射光線！</div>
+        </div>
+        <div class="fighter-box">
+          <div class="fighter-svg" id="stageMonsterSvg"></div>
+          <span class="fighter-name" id="stageMonsterName">封印岩石獸</span>
+        </div>
+      </div>
+
+      <!-- 各關專屬工具列（洗牌 / 抬頭與平視切換 / 60秒胸口計時器 / ㄍ→ㄎ階段切換） -->
+      <div id="missionToolbarMount"></div>
+
+      <!-- 任務二專屬：補給箱翻牌點選網格 -->
+      <div id="supplyGridMount"></div>
+
+      <!-- 任務四專屬：手背測風（小風 ㄍ vs 強力旋風 ㄎ）互動提示卡 -->
+      <div id="windCardMount"></div>
+
+      <!-- 核心題卡區 -->
+      <article class="practice-card" id="practiceCard">
+        <div class="card-header-row">
+          <span class="q-counter" id="qCounter">第 1 / 12 題</span>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+            <span class="diff-tag diff-easy" id="qDiffTag">暖身充能</span>
+            <button type="button" class="tool-pill" id="btnOpenSummary" style="min-height:38px;padding:6px 12px;font-size:14.5px;">
+              📊 本關結算
+            </button>
+          </div>
+        </div>
+
+        <!-- 題目主視覺（點擊跳出／強調發音秘訣） -->
+        <div class="main-stimulus" id="mainStimulus" role="button" tabindex="0" aria-label="點擊題卡查看發音提示並聽示範">
+          <div class="stimulus-emoji" id="stimEmoji">🍲</div>
+          <div class="stimulus-word" id="stimWord"></div>
+          <div class="tap-hint-pill" id="stimTapHint">👆 點擊卡片啟動宇宙發音秘訣</div>
+        </div>
+
+        <!-- 任務三專屬：短句能量塊點讀／拼圖區 -->
+        <div id="sentenceInteractiveMount"></div>
+
+        <!-- 構音動作提示艙 -->
+        <div class="cue-cabin" id="cueCabin">
+          <div id="cueSvgBox" aria-hidden="true"></div>
+          <div class="cue-cabin-text" id="cueText"></div>
+        </div>
+
+        <!-- 語音示範與上下題導覽 -->
+        <div class="audio-action-row">
+          <button type="button" class="nav-arrow-btn" id="btnPrevCard">◀ 上一題</button>
+          <button type="button" class="btn-speak" id="btnSpeakMain">🔊 聽示範音</button>
+          <button type="button" class="btn-speak slow" id="btnSpeakSlow">🐢 慢速分解示範</button>
+          <button type="button" class="nav-arrow-btn" id="btnNextCard">下一題 ▶</button>
+        </div>
+
+        <!-- 老師專用三段式評分區 -->
+        <div class="rating-zone">
+          <div class="rating-zone-label">
+            <span>👩‍🏫 老師評分區（評分後自動發射光線並儲存進度）</span>
+            <span id="curRateStatus">尚未評分</span>
+          </div>
+          <div class="rating-btns">
+            <button type="button" class="rate-btn ind" id="btnRateInd">🟢 獨立正確</button>
+            <button type="button" class="rate-btn prompt" id="btnRatePrompt">🟡 提示後正確</button>
+            <button type="button" class="rate-btn retry" id="btnRateRetry">🔴 再練習一次</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ==================== 底部常駐：教師專用紀錄與戰報結算中心 ==================== -->
+    <section class="teacher-panel" aria-label="教師專用紀錄與戰報中心">
+      <div class="tp-header">
+        <h3>📋 教師專用紀錄與戰報中心</h3>
+        <div class="alias-box">
+          <label for="aliasInput">選填學生代稱：</label>
+          <input type="text" id="aliasInput" class="alias-input" placeholder="預設空白（例：一X）" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="tp-metrics">
+        <div class="metric-box">
+          <div class="metric-label">已完成題數</div>
+          <div class="metric-val" id="tpTotalRated">0</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">🟢 獨立正確率</div>
+          <div class="metric-val" id="tpIndPct">0%</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">🟡 含協助通過率</div>
+          <div class="metric-val" id="tpPassPct">0%</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-label">🔴 待加強題數</div>
+          <div class="metric-val" id="tpRetryCount">0</div>
+        </div>
+      </div>
+
+      <div class="retry-box" id="tpRetryBox">
+        <span id="tpRetryListText">🔴 待加強清單：目前無待加強項目</span>
+        <button type="button" class="tool-pill active-red hidden" id="btnPracticeRetryAll" style="min-height:38px;padding:6px 14px;font-size:14.5px;">
+          🔥 特訓本關待加強題
+        </button>
+      </div>
+
+      <div class="stage-chips" id="tpStageChips"></div>
+
+      <div class="report-tabs">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="tool-pill active-gold" id="btnModeNarrative" style="min-height:38px;padding:6px 14px;font-size:14.5px;">
+            📝 巡迴紀錄草稿（90～100字）
+          </button>
+          <button type="button" class="tool-pill" id="btnModeDetail" style="min-height:38px;padding:6px 14px;font-size:14.5px;">
+            📊 條列式詳細戰報
+          </button>
+        </div>
+        <span class="char-badge" id="charCountBadge">0 字</span>
+      </div>
+
+      <textarea id="reportTextarea" class="draft-textarea" placeholder="完成上方任一題評分後，此處將自動生成教學戰報與 90～100 字巡迴觀察紀錄草稿..."></textarea>
+
+      <div class="tp-actions">
+        <button type="button" class="tp-btn primary" id="btnCopyReport">📋 一鍵複製本次戰報</button>
+        <button type="button" class="tp-btn save" id="btnSaveHistory">💾 儲存本次紀錄</button>
+        <button type="button" class="tp-btn" id="btnExportHistory">📥 匯出歷程文字檔</button>
+        <button type="button" class="tp-btn danger" id="btnClearSession">🗑️ 清除本次紀錄</button>
+      </div>
+
+      <details class="history-drawer" id="historyDrawer">
+        <summary>📂 已儲存的本機進步歷程（<span id="historyCount">0</span> 筆）</summary>
+        <div id="historyListMount"></div>
+      </details>
+    </section>
+  </main>
+
+  <!-- ==================== 關卡結束自動結算面板 Modal ==================== -->
+  <div class="modal-backdrop" id="summaryModal" role="dialog" aria-modal="true" aria-labelledby="summaryModalTitle">
+    <div class="modal-card">
+      <h2 id="summaryModalTitle">🏆 任務完成！光之戰報結算</h2>
+      <p class="modal-sub" id="summaryModalSub"></p>
+
+      <div class="tp-metrics" id="modalMetrics"></div>
+
+      <div class="retry-box" style="margin-bottom:16px;">
+        <span id="modalRetryText"></span>
+      </div>
+
+      <textarea id="modalReportText" class="draft-textarea" style="min-height:96px;" readonly></textarea>
+
+      <div class="tp-actions" style="justify-content:center;">
+        <button type="button" class="tp-btn primary" id="btnModalCopy">📋 一鍵複製本次戰報</button>
+        <button type="button" class="tp-btn save hidden" id="btnModalRetryOnly">🔥 只練待加強題目</button>
+        <button type="button" class="tp-btn" id="btnModalHub">🛡️ 回任務總部</button>
+        <button type="button" class="tp-btn" id="btnModalClose">✕ 關閉視窗</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastBox" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================================
+   * 1. 內嵌 SVG 圖庫（零外部圖片依賴：光之英雄、四關宇宙怪獸、抬頭與手背測風圖示）
+   * ========================================================================= */
+  function getHeroSvg(timerDanger) {
+    var gemColor = timerDanger ? '#ef4444' : '#38bdf8';
+    var gemRing = timerDanger ? '#fecaca' : '#bae6fd';
+    return (
+      '<svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
+        '<defs>' +
+          '<linearGradient id="uSil" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0%" stop-color="#f8fafc"/><stop offset="100%" stop-color="#94a3b8"/>' +
+          '</linearGradient>' +
+        '</defs>' +
+        '<circle cx="50" cy="50" r="46" fill="#0f2557" stroke="#64748b" stroke-width="3"/>' +
+        '<!-- 身體銀紅裝甲 -->' +
+        '<path d="M22 92 C22 68 78 68 78 92 Z" fill="url(#uSil)"/>' +
+        '<path d="M26 92 L38 72 L50 82 L62 72 L74 92 Z" fill="#ef4444"/>' +
+        '<!-- 胸口彩色計時器 -->' +
+        '<circle cx="50" cy="79" r="7" fill="' + gemColor + '" stroke="' + gemRing + '" stroke-width="2.2"/>' +
+        '<!-- 頭部與頭鏢 -->' +
+        '<ellipse cx="50" cy="43" rx="23" ry="26" fill="url(#uSil)" stroke="#cbd5e1" stroke-width="1.5"/>' +
+        '<path d="M46 11 L50 4 L54 11 L52 30 L48 30 Z" fill="#cbd5e1" stroke="#ef4444" stroke-width="1.2"/>' +
+        '<path d="M27 38 C27 22 40 17 50 17 C60 17 73 22 73 38 C66 28 57 26 50 26 C43 26 34 28 27 38 Z" fill="#ef4444"/>' +
+        '<!-- 發光雙眼 -->' +
+        '<ellipse cx="40" cy="44" rx="7.5" ry="5.2" transform="rotate(14 40 44)" fill="#fde047" stroke="#f59e0b" stroke-width="1.2"/>' +
+        '<ellipse cx="60" cy="44" rx="7.5" ry="5.2" transform="rotate(-14 60 44)" fill="#fde047" stroke="#f59e0b" stroke-width="1.2"/>' +
+        '<path d="M44 59 Q50 63 56 59" stroke="#64748b" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+      '</svg>'
+    );
+  }
+
+  function getMonsterSvg(kind) {
+    if (kind === 1) {
+      // 封印岩石獸
+      return (
+        '<svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
+          '<circle cx="50" cy="50" r="45" fill="#1e1b4b" stroke="#818cf8" stroke-width="2.5"/>' +
+          '<polygon points="50,14 78,34 82,76 18,76 22,34" fill="#6366f1" stroke="#c7d2fe" stroke-width="2.5"/>' +
+          '<polygon points="34,18 42,8 47,20" fill="#fbbf24"/>' +
+          '<polygon points="53,20 58,8 66,18" fill="#fbbf24"/>' +
+          '<circle cx="38" cy="46" r="6" fill="#fef08a"/><circle cx="38" cy="46" r="2.8" fill="#0f172a"/>' +
+          '<circle cx="62" cy="46" r="6" fill="#fef08a"/><circle cx="62" cy="46" r="2.8" fill="#0f172a"/>' +
+          '<path d="M35 63 L42 58 L50 64 L58 58 L65 63" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+        '</svg>'
+      );
+    }
+    if (kind === 2) {
+      // 補給貪吃獸
+      return (
+        '<svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
+          '<circle cx="50" cy="50" r="45" fill="#14332b" stroke="#34d399" stroke-width="2.5"/>' +
+          '<ellipse cx="50" cy="55" rx="31" ry="27" fill="#10b981" stroke="#a7f3d0" stroke-width="2"/>' +
+          '<circle cx="50" cy="22" r="7" fill="#fbbf24"/>' +
+          '<line x1="50" y1="28" x2="50" y2="34" stroke="#a7f3d0" stroke-width="3"/>' +
+          '<circle cx="37" cy="48" r="6.5" fill="#fff"/><circle cx="37" cy="48" r="3" fill="#064e3b"/>' +
+          '<circle cx="63" cy="48" r="6.5" fill="#fff"/><circle cx="63" cy="48" r="3" fill="#064e3b"/>' +
+          '<path d="M34 62 Q50 76 66 62 Z" fill="#7f1d1d" stroke="#fff" stroke-width="2"/>' +
+        '</svg>'
+      );
+    }
+    if (kind === 3) {
+      // 地球搗蛋獸
+      return (
+        '<svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
+          '<circle cx="50" cy="50" r="45" fill="#3b0764" stroke="#e879f9" stroke-width="2.5"/>' +
+          '<path d="M22 76 C20 36 80 36 78 76 Z" fill="#c026d3" stroke="#f5d0fe" stroke-width="2"/>' +
+          '<path d="M24 38 L14 20 L34 30 Z" fill="#f59e0b"/>' +
+          '<path d="M76 38 L86 20 L66 30 Z" fill="#f59e0b"/>' +
+          '<circle cx="39" cy="52" r="6" fill="#fde047"/><circle cx="39" cy="52" r="2.8" fill="#1e1b4b"/>' +
+          '<circle cx="61" cy="52" r="6" fill="#fde047"/><circle cx="61" cy="52" r="2.8" fill="#1e1b4b"/>' +
+          '<path d="M38 66 Q50 60 62 66" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+        '</svg>'
+      );
+    }
+    // 旋風裝甲獸
+    return (
+      '<svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
+        '<circle cx="50" cy="50" r="45" fill="#3b1119" stroke="#fb7185" stroke-width="2.5"/>' +
+        '<rect x="23" y="28" width="54" height="50" rx="18" fill="#e11d48" stroke="#fecdd3" stroke-width="2"/>' +
+        '<polygon points="50,10 41,28 59,28" fill="#38bdf8"/>' +
+        '<circle cx="38" cy="49" r="6.5" fill="#e0f2fe"/><circle cx="38" cy="49" r="3" fill="#881337"/>' +
+        '<circle cx="62" cy="49" r="6.5" fill="#e0f2fe"/><circle cx="62" cy="49" r="3" fill="#881337"/>' +
+        '<rect x="36" y="63" width="28" height="7" rx="3.5" fill="#fde047"/>' +
+      '</svg>'
+    );
+  }
+
+  function getHeadUpSvg(isFlat) {
+    if (isFlat) {
+      return (
+        '<svg viewBox="0 0 72 72" width="58" height="58" xmlns="http://www.w3.org/2000/svg">' +
+          '<circle cx="36" cy="36" r="33" fill="#0c2d48" stroke="#38bdf8" stroke-width="2.5"/>' +
+          '<circle cx="30" cy="38" r="15" fill="#fde68a"/>' +
+          '<circle cx="36" cy="35" r="2.6" fill="#0f172a"/>' +
+          '<path d="M35 43 Q40 43 42 40" stroke="#ef4444" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+          '<line x1="46" y1="35" x2="64" y2="35" stroke="#38bdf8" stroke-width="3" stroke-dasharray="3 3"/>' +
+          '<polygon points="65,35 58,31 58,39" fill="#38bdf8"/>' +
+        '</svg>'
+      );
+    }
+    return (
+      '<svg viewBox="0 0 72 72" width="58" height="58" xmlns="http://www.w3.org/2000/svg">' +
+        '<circle cx="36" cy="36" r="33" fill="#1e293b" stroke="#fbbf24" stroke-width="2.5"/>' +
+        '<g transform="rotate(-24 32 42)">' +
+          '<circle cx="30" cy="42" r="15" fill="#fde68a"/>' +
+          '<circle cx="36" cy="38" r="2.6" fill="#0f172a"/>' +
+          '<ellipse cx="41" cy="45" rx="4" ry="5" fill="#ef4444"/>' +
+        '</g>' +
+        '<line x1="44" y1="28" x2="60" y2="12" stroke="#fde047" stroke-width="3.2" stroke-linecap="round"/>' +
+        '<polygon points="62,10 53,12 59,19" fill="#fde047"/>' +
+      '</svg>'
+    );
+  }
+
+  function getHandWindSvg(strongWind) {
+    var windStroke = strongWind ? '#38bdf8' : '#fbbf24';
+    var windPaths = strongWind
+      ? '<path d="M32 34 Q46 26 58 32" stroke="#38bdf8" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+        '<path d="M32 42 L60 42" stroke="#7dd3fc" stroke-width="4" stroke-linecap="round"/>' +
+        '<path d="M32 50 Q46 58 58 51" stroke="#38bdf8" stroke-width="3.5" fill="none" stroke-linecap="round"/>'
+      : '<path d="M33 42 Q41 39 47 42" stroke="#fbbf24" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-dasharray="3 3"/>';
+    return (
+      '<svg viewBox="0 0 84 68" width="84" height="68" xmlns="http://www.w3.org/2000/svg">' +
+        '<!-- 側面嘴唇與口腔撐開 -->' +
+        '<path d="M8 22 Q24 22 28 33 Q20 36 20 42 Q20 48 28 51 Q24 60 8 60 Z" fill="#fde68a" stroke="' + windStroke + '" stroke-width="2"/>' +
+        (strongWind ? '<ellipse cx="25" cy="42" rx="5" ry="9" fill="#ef4444"/>' : '<ellipse cx="25" cy="42" rx="3.5" ry="5" fill="#ef4444"/>') +
+        windPaths +
+        '<!-- 手背放嘴前 -->' +
+        '<rect x="62" y="18" width="11" height="38" rx="5.5" fill="#fed7aa" stroke="#fb923c" stroke-width="2"/>' +
+      '</svg>'
+    );
+  }
+
+  /* =========================================================================
+   * 2. 標準台灣國小 Flex 直式注音渲染器（嚴禁橫式注音標籤）
+   * ========================================================================= */
+  function renderZyChar(han, bpmf, hlClass) {
+    var cls = 'zy-char' + (hlClass ? ' ' + hlClass : '');
+    if (!bpmf) {
+      return '<span class="' + cls + '"><span class="zy-han">' + han + '</span></span>';
+    }
+    var isLight = bpmf.indexOf('˙') !== -1;
+    var clean = bpmf.replace(/˙/g, '');
+    var tone = '';
+    var m = clean.match(/[ˊˇˋ]/);
+    if (m) {
+      tone = m[0];
+      clean = clean.replace(/[ˊˇˋ]/g, '');
+    }
+    var syms = Array.from(clean).map(function (c) { return '<span>' + c + '</span>'; }).join('');
+    return (
+      '<span class="' + cls + '">' +
+        '<span class="zy-han">' + han + '</span>' +
+        '<span class="zy-bpmf">' +
+          '<span class="zy-col">' +
+            (isLight ? '<span class="zy-dot">˙</span>' : '') +
+            '<span class="zy-syms">' + syms + '</span>' +
+          '</span>' +
+          (tone ? '<span class="zy-tone">' + tone + '</span>' : '') +
+        '</span>' +
+      '</span>'
+    );
+  }
+
+  function renderZyWord(charsArr) {
+    // charsArr: [ [han, bpmf, hlClass], ... ]
+    return '<span class="zy-word">' + charsArr.map(function (c) {
+      return renderZyChar(c[0], c[1], c[2] || '');
+    }).join('') + '</span>';
+  }
+
+  function renderPureBpmfBadge(bpmf, isK) {
+    var isLight = bpmf.indexOf('˙') !== -1;
+    var clean = bpmf.replace(/˙/g, '');
+    var tone = '';
+    var m = clean.match(/[ˊˇˋ]/);
+    if (m) {
+      tone = m[0];
+      clean = clean.replace(/[ˊˇˋ]/g, '');
+    }
+    var syms = Array.from(clean).map(function (c) { return '<span>' + c + '</span>'; }).join('');
+    return (
+      '<span class="pure-bpmf-badge' + (isK ? ' k-mode' : '') + '">' +
+        '<span class="pure-bpmf-inner">' +
+          '<span class="pure-bpmf-col">' +
+            (isLight ? '<span style="font-size:0.6em;line-height:0.6;">˙</span>' : '') +
+            syms +
+          '</span>' +
+          (tone ? '<span class="pure-bpmf-tone">' + tone + '</span>' : '') +
+        '</span>' +
+      '</span>'
+    );
+  }
+
+  /* =========================================================================
+   * 3. 音效合成器（Web Audio API）＋ 穩定雙語速中文朗讀（Web Speech API zh-TW）
+   * ========================================================================= */
+  var STATE_KEY = 'ultraman_gk_camp_state_v1';
+  var HIST_KEY = 'ultraman_gk_camp_history_v1';
+
+  var audioCtx = null;
+  var audioUnlocked = false;
+  var zhVoice = null;
+
+  function ensureAudioCtx() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) {
+      try { audioCtx = new AC(); } catch (e) { return null; }
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      try { audioCtx.resume(); } catch (e) {}
+    }
+    return audioCtx;
+  }
+
+  function playTone(freq, startOffset, duration, type, volume) {
+    if (!appState.soundOn) return;
+    var ctx = ensureAudioCtx();
+    if (!ctx) return;
+    try {
+      var now = ctx.currentTime + (startOffset || 0);
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = type || 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(volume || 0.14, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.03);
+    } catch (e) {}
+  }
+
+  function playLaserSfx(isMaxBurst) {
+    if (!appState.soundOn) return;
+    var ctx = ensureAudioCtx();
+    if (!ctx) return;
+    try {
+      // 光線發射滑音
+      var now = ctx.currentTime;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(360, now);
+      osc.frequency.exponentialRampToValueAtTime(1380, now + 0.22);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.exponentialRampToValueAtTime(0.11, now + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.28);
+    } catch (e) {}
+    playTone(659.25, 0.14, 0.14, 'triangle', 0.13);
+    playTone(987.77, 0.25, 0.24, 'triangle', 0.15);
+    if (isMaxBurst) {
+      playTone(1318.5, 0.38, 0.35, 'triangle', 0.18);
+      playTone(1567.98, 0.52, 0.42, 'sine', 0.18);
+    }
+  }
+
+  function playRetrySfx() {
+    playTone(330, 0, 0.14, 'sine', 0.1);
+    playTone(392, 0.13, 0.22, 'sine', 0.1);
+  }
+
+  function playColorTimerPing() {
+    playTone(880, 0, 0.09, 'sine', 0.09);
+    playTone(659.25, 0.1, 0.12, 'sine', 0.08);
+  }
+
+  function playMorphSfx() {
+    playTone(523.25, 0, 0.12, 'triangle', 0.14);
+    playTone(659.25, 0.11, 0.12, 'triangle', 0.14);
+    playTone(783.99, 0.22, 0.14, 'triangle', 0.15);
+    playTone(1046.5, 0.34, 0.36, 'triangle', 0.18);
+  }
+
+  function pickZhVoice() {
+    if (!window.speechSynthesis) return null;
+    var voices = window.speechSynthesis.getVoices() || [];
+    var norm = function (l) { return String(l || '').replace('_', '-').toLowerCase(); };
+    zhVoice =
+      voices.find(function (v) { return norm(v.lang) === 'zh-tw'; }) ||
+      voices.find(function (v) { return /zh-(hant|hk)/.test(norm(v.lang)); }) ||
+      voices.find(function (v) { return norm(v.lang).indexOf('zh') === 0; }) ||
+      null;
+    return zhVoice;
+  }
+
+  if (window.speechSynthesis) {
+    pickZhVoice();
+    try { window.speechSynthesis.addEventListener('voiceschanged', pickZhVoice); } catch (e) {}
+  }
+
+  function unlockAudioOnFirstGesture() {
+    if (audioUnlocked) return;
+    audioUnlocked = true;
+    ensureAudioCtx();
+    if (window.speechSynthesis) {
+      try {
+        var u = new SpeechSynthesisUtterance(' ');
+        u.volume = 0;
+        u.lang = 'zh-TW';
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+  }
+  ['pointerdown', 'touchend', 'click'].forEach(function (ev) {
+    window.addEventListener(ev, unlockAudioOnFirstGesture, { capture: true, passive: true });
+  });
+
+  var speakTimer = null;
+  function speakText(text, forceRate) {
+    unlockAudioOnFirstGesture();
+    if (!window.speechSynthesis || !text) return;
+    clearTimeout(speakTimer);
+    try { window.speechSynthesis.cancel(); } catch (e) {}
+    speakTimer = setTimeout(function () {
+      try {
+        var u = new SpeechSynthesisUtterance(text);
+        u.lang = 'zh-TW';
+        if (!zhVoice) pickZhVoice();
+        if (zhVoice) u.voice = zhVoice;
+        u.rate = forceRate || (appState.slowSpeech ? 0.68 : 0.9);
+        u.pitch = 1.04;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }, 55);
+  }
+
+  /* =========================================================================
+   * 4. 四大任務題庫設計（嚴格零疊字、符合 2簡單+1挑戰、雙音節生活詞、3~5字短句、ㄍ檢核+ㄎ旋風）
+   * ========================================================================= */
+  // 任務一：8 簡單音（ㄍㄨㄛ、ㄍㄨㄢ）＋ 4 挑戰音（ㄍㄠ、ㄍㄡ）＝ 12 張（嚴格 2 簡單 + 1 挑戰比例）
+  var M1_EASY_POOL = [
+    { id: 'm1_guo1', label: 'ㄍㄨㄛ（鍋）', bpmf: 'ㄍㄨㄛ', charPair: ['鍋', 'ㄍㄨㄛ', 'hl-g'], emoji: '🍲', speak: '鍋', slowSpeak: '哥，窩，鍋', isChallenge: false, glide: 'ㄍ ━━▶ ㄨㄛ' },
+    { id: 'm1_guan1', label: 'ㄍㄨㄢ（關）', bpmf: 'ㄍㄨㄢ', charPair: ['關', 'ㄍㄨㄢ', 'hl-g'], emoji: '🚪', speak: '關', slowSpeak: '哥，彎，關', isChallenge: false, glide: 'ㄍ ━━▶ ㄨㄢ' },
+    { id: 'm1_guo3', label: 'ㄍㄨㄛˇ（果）', bpmf: 'ㄍㄨㄛˇ', charPair: ['果', 'ㄍㄨㄛˇ', 'hl-g'], emoji: '🍎', speak: '果', slowSpeak: '哥，我，果', isChallenge: false, glide: 'ㄍ ━━▶ ㄨㄛˇ' },
+    { id: 'm1_guan3', label: 'ㄍㄨㄢˇ（管）', bpmf: 'ㄍㄨㄢˇ', charPair: ['管', 'ㄍㄨㄢˇ', 'hl-g'], emoji: '🎺', speak: '管', slowSpeak: '哥，晚，管', isChallenge: false, glide: 'ㄍ ━━▶ ㄨㄢˇ' },
+    { id: 'm1_guo2', label: 'ㄍㄨㄛˊ（國）', bpmf: 'ㄍㄨㄛˊ', charPair: ['國', 'ㄍㄨㄛˊ', 'hl-g'], emoji: '🏰', speak: '國', slowSpeak: '哥，國', isChallenge: false, glide: 'ㄍ ━━▶ ㄨㄛˊ' },
+    { id: 'm1_guan4', label: 'ㄍㄨㄢˋ（冠）', bpmf: 'ㄍㄨㄢˋ', charPair: ['冠', 'ㄍㄨㄢˋ', 'hl-g'], emoji: '👑', speak: '冠', slowSpeak: '哥，萬，冠', isChallenge: false, glide: 'ㄍ ━━▶ ㄨㄢˋ' },
+    { id: 'm1_guo4', label: 'ㄍㄨㄛˋ（過）', bpmf: 'ㄍㄨㄛˋ', charPair: ['過', 'ㄍㄨㄛˋ', 'hl-g'], emoji: '🛸', speak: '過', slowSpeak: '哥，握，過', isChallenge: false, glide: 'ㄍ ━━▶ ㄨㄛˋ' },
+    { id: 'm1_guan0', label: 'ㄍㄨㄢ（觀）', bpmf: 'ㄍㄨㄢ', charPair: ['觀', 'ㄍㄨㄢ', 'hl-g'], emoji: '🔭', speak: '觀', slowSpeak: '哥，彎，觀', isChallenge: false, glide: 'ㄍ ━━▶ ㄨㄢ' }
+  ];
+  var M1_HARD_POOL = [
+    { id: 'm1_gao1', label: 'ㄍㄠ（高）', bpmf: 'ㄍㄠ', charPair: ['高', 'ㄍㄠ', 'hl-g'], emoji: '🚀', speak: '高', slowSpeak: '哥，凹，高', isChallenge: true, rhyme: 'ㄠ', glide: '先發 ㄍ ━━ 慢慢滑到 ㄠ' },
+    { id: 'm1_gou1', label: 'ㄍㄡ（勾）', bpmf: 'ㄍㄡ', charPair: ['勾', 'ㄍㄡ', 'hl-g'], emoji: '✅', speak: '勾', slowSpeak: '哥，歐，勾', isChallenge: true, rhyme: 'ㄡ', glide: '先發 ㄍ ━━ 慢慢滑到 ㄡ' },
+    { id: 'm1_gao2', label: 'ㄍㄠ（糕）', bpmf: 'ㄍㄠ', charPair: ['糕', 'ㄍㄠ', 'hl-g'], emoji: '🎂', speak: '糕', slowSpeak: '哥，凹，糕', isChallenge: true, rhyme: 'ㄠ', glide: '先發 ㄍ ━━ 慢慢滑到 ㄠ' },
+    { id: 'm1_gou3', label: 'ㄍㄡˇ（狗）', bpmf: 'ㄍㄡˇ', charPair: ['狗', 'ㄍㄡˇ', 'hl-g'], emoji: '🐶', speak: '狗', slowSpeak: '哥，偶，狗', isChallenge: true, rhyme: 'ㄡˇ', glide: '先發 ㄍ ━━ 慢慢滑到 ㄡˇ' }
+  ];
+
+  // 任務二：補給基地雙音節生活詞彙（12 張，嚴守零疊字）
+  var M2_ITEMS = [
+    { id: 'm2_dangao', label: '蛋糕', emoji: '🎂', chars: [['蛋','ㄉㄢˋ',''], ['糕','ㄍㄠ','hl-g']], speak: '蛋糕', slowSpeak: '蛋，糕', tag: 'ㄍㄠ 核心詞', focus: 'ㄠ' },
+    { id: 'm2_xiaogou', label: '小狗', emoji: '🐶', chars: [['小','ㄒㄧㄠˇ',''], ['狗','ㄍㄡˇ','hl-g']], speak: '小狗', slowSpeak: '小，狗', tag: 'ㄍㄡ 核心詞', focus: 'ㄡ' },
+    { id: 'm2_guodong', label: '果凍', emoji: '🍮', chars: [['果','ㄍㄨㄛˇ','hl-g'], ['凍','ㄉㄨㄥˋ','']], speak: '果凍', slowSpeak: '果，凍', tag: 'ㄍㄨㄛ 穩固詞', focus: 'ㄨㄛ' },
+    { id: 'm2_yagao', label: '牙膏', emoji: '🪥', chars: [['牙','ㄧㄚˊ',''], ['膏','ㄍㄠ','hl-g']], speak: '牙膏', slowSpeak: '牙，膏', tag: 'ㄍㄠ 核心詞', focus: 'ㄠ' },
+    { id: 'm2_dagou', label: '打勾', emoji: '✅', chars: [['打','ㄉㄚˇ',''], ['勾','ㄍㄡ','hl-g']], speak: '打勾', slowSpeak: '打，勾', tag: 'ㄍㄡ 核心詞', focus: 'ㄡ' },
+    { id: 'm2_guanmen', label: '關門', emoji: '🚪', chars: [['關','ㄍㄨㄢ','hl-g'], ['門','ㄇㄣˊ','']], speak: '關門', slowSpeak: '關，門', tag: 'ㄍㄨㄢ 穩固詞', focus: 'ㄨㄢ' },
+    { id: 'm2_gaotie', label: '高鐵', emoji: '🚄', chars: [['高','ㄍㄠ','hl-g'], ['鐵','ㄊㄧㄝˇ','']], speak: '高鐵', slowSpeak: '高，鐵', tag: 'ㄍㄠ 核心詞', focus: 'ㄠ' },
+    { id: 'm2_regou', label: '熱狗', emoji: '🌭', chars: [['熱','ㄖㄜˋ',''], ['狗','ㄍㄡˇ','hl-g']], speak: '熱狗', slowSpeak: '熱，狗', tag: 'ㄍㄡ 核心詞', focus: 'ㄡ' },
+    { id: 'm2_wugui', label: '烏龜', emoji: '🐢', chars: [['烏','ㄨ',''], ['龜','ㄍㄨㄟ','hl-g']], speak: '烏龜', slowSpeak: '烏，龜', tag: 'ㄍㄨㄟ 穩固詞', focus: 'ㄨㄟ' },
+    { id: 'm2_gaoshan', label: '高山', emoji: '⛰️', chars: [['高','ㄍㄠ','hl-g'], ['山','ㄕㄢ','']], speak: '高山', slowSpeak: '高，山', tag: 'ㄍㄠ 核心詞', focus: 'ㄠ' },
+    { id: 'm2_gouwu', label: '購物', emoji: '🛒', chars: [['購','ㄍㄡˋ','hl-g'], ['物','ㄨˋ','']], speak: '購物', slowSpeak: '購，物', tag: 'ㄍㄡ 核心詞', focus: 'ㄡ' },
+    { id: 'm2_xigua', label: '西瓜', emoji: '🍉', chars: [['西','ㄒㄧ',''], ['瓜','ㄍㄨㄚ','hl-g']], speak: '西瓜', slowSpeak: '西，瓜', tag: 'ㄍㄨㄚ 穩固詞', focus: 'ㄨㄚ' }
+  ];
+
+  // 任務三：保護地球小隊 3～5 字短句類化（10 題，嚴守零疊字，目標音醒目色標示）
+  var M3_ITEMS = [
+    {
+      id: 'm3_s1', label: '吃蛋糕', emoji: '🎂', speak: '吃蛋糕', slowSpeak: '吃，蛋糕', tag: '3字短句（ㄍㄠ）',
+      chunks: [
+        { text: '吃', chars: [['吃','ㄔ','']] },
+        { text: '蛋糕', chars: [['蛋','ㄉㄢˋ',''], ['糕','ㄍㄠ','hl-g']] }
+      ]
+    },
+    {
+      id: 'm3_s2', label: '小狗跑', emoji: '🐶', speak: '小狗跑', slowSpeak: '小狗，跑', tag: '3字短句（ㄍㄡ）',
+      chunks: [
+        { text: '小狗', chars: [['小','ㄒㄧㄠˇ',''], ['狗','ㄍㄡˇ','hl-g']] },
+        { text: '跑', chars: [['跑','ㄆㄠˇ','']] }
+      ]
+    },
+    {
+      id: 'm3_s3', label: '關門了', emoji: '🚪', speak: '關門了', slowSpeak: '關門，了', tag: '3字短句（ㄍㄨㄢ）',
+      chunks: [
+        { text: '關門', chars: [['關','ㄍㄨㄢ','hl-g'], ['門','ㄇㄣˊ','']] },
+        { text: '了', chars: [['了','˙ㄌㄜ','']] }
+      ]
+    },
+    {
+      id: 'm3_s4', label: '買水果', emoji: '🍎', speak: '買水果', slowSpeak: '買，水果', tag: '3字短句（ㄍㄨㄛ）',
+      chunks: [
+        { text: '買', chars: [['買','ㄇㄞˇ','']] },
+        { text: '水果', chars: [['水','ㄕㄨㄟˇ',''], ['果','ㄍㄨㄛˇ','hl-g']] }
+      ]
+    },
+    {
+      id: 'm3_s5', label: '擠牙膏', emoji: '🪥', speak: '擠牙膏', slowSpeak: '擠，牙膏', tag: '3字短句（ㄍㄠ）',
+      chunks: [
+        { text: '擠', chars: [['擠','ㄐㄧˇ','']] },
+        { text: '牙膏', chars: [['牙','ㄧㄚˊ',''], ['膏','ㄍㄠ','hl-g']] }
+      ]
+    },
+    {
+      id: 'm3_s6', label: '搭高鐵', emoji: '🚄', speak: '搭高鐵', slowSpeak: '搭，高鐵', tag: '3字短句（ㄍㄠ）',
+      chunks: [
+        { text: '搭', chars: [['搭','ㄉㄚ','']] },
+        { text: '高鐵', chars: [['高','ㄍㄠ','hl-g'], ['鐵','ㄊㄧㄝˇ','']] }
+      ]
+    },
+    {
+      id: 'm3_s7', label: '老師打勾', emoji: '✅', speak: '老師打勾', slowSpeak: '老師，打勾', tag: '4字短句（ㄍㄡ）',
+      chunks: [
+        { text: '老師', chars: [['老','ㄌㄠˇ',''], ['師','ㄕ','']] },
+        { text: '打勾', chars: [['打','ㄉㄚˇ',''], ['勾','ㄍㄡ','hl-g']] }
+      ]
+    },
+    {
+      id: 'm3_s8', label: '大口吃熱狗', emoji: '🌭', speak: '大口吃熱狗', slowSpeak: '大口，吃，熱狗', tag: '5字短句（ㄍㄡ）',
+      chunks: [
+        { text: '大口', chars: [['大','ㄉㄚˋ',''], ['口','ㄎㄡˇ','']] },
+        { text: '吃', chars: [['吃','ㄔ','']] },
+        { text: '熱狗', chars: [['熱','ㄖㄜˋ',''], ['狗','ㄍㄡˇ','hl-g']] }
+      ]
+    },
+    {
+      id: 'm3_s9', label: '烏龜爬上岸', emoji: '🐢', speak: '烏龜爬上岸', slowSpeak: '烏龜，爬上岸', tag: '5字短句（ㄍㄨㄟ）',
+      chunks: [
+        { text: '烏龜', chars: [['烏','ㄨ',''], ['龜','ㄍㄨㄟ','hl-g']] },
+        { text: '爬上岸', chars: [['爬','ㄆㄚˊ',''], ['上','ㄕㄤˋ',''], ['岸','ㄢˋ','']] }
+      ]
+    },
+    {
+      id: 'm3_s10', label: '一起吃果凍', emoji: '🍮', speak: '一起吃果凍', slowSpeak: '一起，吃，果凍', tag: '5字短句（ㄍㄨㄛ）',
+      chunks: [
+        { text: '一起', chars: [['一','ㄧˋ',''], ['起','ㄑㄧˇ','']] },
+        { text: '吃', chars: [['吃','ㄔ','']] },
+        { text: '果凍', chars: [['果','ㄍㄨㄛˇ','hl-g'], ['凍','ㄉㄨㄥˋ','']] }
+      ]
+    }
+  ];
+
+  // 任務四：前 6 題 ㄍ 隨機檢核池 ＋ 後 6 題 ㄎ 單音與簡單音節（ㄎ、ㄎㄚ、ㄎㄨㄛ、ㄎㄨㄢ）
+  var M4_G_CHECK_POOL = [
+    { id: 'm4_g1', phase: 'g', label: 'ㄍㄨㄛˇ（果）', bpmf: 'ㄍㄨㄛˇ', chars: [['果','ㄍㄨㄛˇ','hl-g']], emoji: '🍎', speak: '果', slowSpeak: '哥，我，果', cue: '舌根頂住發小風 ㄍ → 圓唇滑向 ㄨㄛˇ' },
+    { id: 'm4_g2', phase: 'g', label: 'ㄍㄨㄢ（關）', bpmf: 'ㄍㄨㄢ', chars: [['關','ㄍㄨㄢ','hl-g']], emoji: '🚪', speak: '關', slowSpeak: '哥，彎，關', cue: '舌根頂住發小風 ㄍ → 圓唇滑向 ㄨㄢ' },
+    { id: 'm4_g3', phase: 'g', label: 'ㄍㄠ（高）', bpmf: 'ㄍㄠ', chars: [['高','ㄍㄠ','hl-g']], emoji: '🚀', speak: '高', slowSpeak: '哥，凹，高', cue: '抬頭看天空！小風 ㄍ → 慢慢滑到 ㄠ' },
+    { id: 'm4_g4', phase: 'g', label: 'ㄍㄡˇ（狗）', bpmf: 'ㄍㄡˇ', chars: [['狗','ㄍㄡˇ','hl-g']], emoji: '🐶', speak: '狗', slowSpeak: '哥，偶，狗', cue: '抬頭看天空！小風 ㄍ → 慢慢滑到 ㄡˇ' },
+    { id: 'm4_g5', phase: 'g', label: '蛋糕', chars: [['蛋','ㄉㄢˋ',''], ['糕','ㄍㄠ','hl-g']], emoji: '🎂', speak: '蛋糕', slowSpeak: '蛋，糕', cue: '第二個字舌根往後頂，小風發「糕」' },
+    { id: 'm4_g6', phase: 'g', label: '打勾', chars: [['打','ㄉㄚˇ',''], ['勾','ㄍㄡ','hl-g']], emoji: '✅', speak: '打勾', slowSpeak: '打，勾', cue: '第二個字舌根往後頂，小風發「勾」' },
+    { id: 'm4_g7', phase: 'g', label: '牙膏', chars: [['牙','ㄧㄚˊ',''], ['膏','ㄍㄠ','hl-g']], emoji: '🪥', speak: '牙膏', slowSpeak: '牙，膏', cue: '第二個字舌根往後頂，小風發「膏」' },
+    { id: 'm4_g8', phase: 'g', label: '小狗', chars: [['小','ㄒㄧㄠˇ',''], ['狗','ㄍㄡˇ','hl-g']], emoji: '🐶', speak: '小狗', slowSpeak: '小，狗', cue: '第二個字舌根往後頂，小風發「狗」' }
+  ];
+
+  var M4_K_ITEMS = [
+    { id: 'm4_k1', phase: 'k', label: 'ㄎ（旋風單音）', bpmf: 'ㄎ', chars: [['科','ㄎㄜ','hl-k']], emoji: '🌪️', speak: '科', slowSpeak: '科', cue: '手背放嘴前！舌根用力往後頂，嘴巴張開噴出「強力旋風 ㄎ」！' },
+    { id: 'm4_k2', phase: 'k', label: 'ㄍ vs ㄎ（大小風對比）', bpmf: 'ㄎ', chars: [['哥','ㄍㄜ','hl-g'], ['科','ㄎㄜ','hl-k']], emoji: '✋', speak: '哥，科', slowSpeak: '小風哥，大風科', cue: '手背放嘴前比一比：前面「哥」小風，後面「科」噴出強力旋風！' },
+    { id: 'm4_k3', phase: 'k', label: 'ㄎㄚ（大卡車的卡）', bpmf: 'ㄎㄚˇ', chars: [['卡','ㄎㄚˇ','hl-k']], emoji: '🚚', speak: '卡', slowSpeak: '科，啊，卡', cue: '嘴巴上下大大撐開！噴出強風 ㄎ → 大口滑到 ㄚˇ！' },
+    { id: 'm4_k4', phase: 'k', label: 'ㄎㄚ（咖哩的咖）', bpmf: 'ㄎㄚ', chars: [['咖','ㄎㄚ','hl-k']], emoji: '🍛', speak: '咖', slowSpeak: '科，啊，咖', cue: '手背感受熱風！舌根噴出強風 ㄎ → 張大嘴發 ㄚ！' },
+    { id: 'm4_k5', phase: 'k', label: 'ㄎㄨㄛˋ（擴音器的擴）', bpmf: 'ㄎㄨㄛˋ', chars: [['擴','ㄎㄨㄛˋ','hl-k']], emoji: '📢', speak: '擴', slowSpeak: '科，握，擴', cue: '口腔上下垂直撐開！噴出強風 ㄎ → 圓唇滑向 ㄨㄛˋ！' },
+    { id: 'm4_k6', phase: 'k', label: 'ㄎㄨㄢ（寬馬路的寬）', bpmf: 'ㄎㄨㄢ', chars: [['寬','ㄎㄨㄢ','hl-k']], emoji: '🛣️', speak: '寬', slowSpeak: '科，彎，寬', cue: '口腔上下垂直撐開！噴出強風 ㄎ → 圓唇滑向 ㄨㄢ！' }
+  ];
+
+  var MISSIONS_META = [
+    { id: 'm1', num: 1, title: '任務一｜破解 ㄍㄠ、ㄍㄡ 封印', shortName: '任務一（ㄍㄠ/ㄍㄡ音節）', sub: '音節練習：2 簡單（ㄍㄨㄛ/ㄍㄨㄢ）＋ 1 挑戰（ㄍㄠ/ㄍㄡ）隨機解封', monsterName: '封印岩石獸', monsterKind: 1 },
+    { id: 'm2', num: 2, title: '任務二｜補給基地大作戰', shortName: '任務二（ㄍㄠ/ㄍㄡ語詞）', sub: '雙音節生活圖卡：翻牌奪回補給品，支援「抬頭提示／平視挑戰」切換', monsterName: '補給貪吃獸', monsterKind: 2 },
+    { id: 'm3', num: 3, title: '任務三｜保護地球小隊', shortName: '任務三（ㄍ短句類化）', sub: '3～5 字短句點讀與能量拼圖，內建「60 秒胸口彩色計時器」挑戰', monsterName: '地球搗蛋獸', monsterKind: 3 },
+    { id: 'm4', num: 4, title: '任務四｜新形態解鎖：「ㄎ」旋風光線', shortName: '任務四（ㄍ檢核＋ㄎ旋風）', sub: '先過 6 題 ㄍ 隨機檢核，再啟動手背測風解鎖「ㄎ、ㄎㄚ、ㄎㄨㄛ、ㄎㄨㄢ」', monsterName: '旋風裝甲獸', monsterKind: 4 }
+  ];
+
+  /* =========================================================================
+   * 5. 狀態管理與隨機洗牌邏輯（localStorage 自動持久化）
+   * ========================================================================= */
+  function shuffleArr(arr) {
+    var copy = arr.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  // 嚴格依「2 簡單＋1 挑戰」比例建立任務一順序（可選 9 張或 12 張）
+  function buildM1Order(count9) {
+    var easyShuf = shuffleArr(M1_EASY_POOL);
+    var hardShuf = shuffleArr(M1_HARD_POOL);
+    var waves = count9 ? 3 : 4;
+    var out = [];
+    for (var w = 0; w < waves; w++) {
+      out.push(easyShuf[w * 2].id);
+      out.push(easyShuf[w * 2 + 1].id);
+      out.push(hardShuf[w].id);
+    }
+    return out;
+  }
+
+  // 隨機抽 6 題 ㄍ 檢核（含 2 簡單 + 4 ㄍㄠ/ㄍㄡ）接 6 題 ㄎ 旋風光線
+  function buildM4Order() {
+    var easyG = shuffleArr(M4_G_CHECK_POOL.slice(0, 2));
+    var coreG = shuffleArr(M4_G_CHECK_POOL.slice(2)).slice(0, 4);
+    var sixG = shuffleArr(easyG.concat(coreG)).map(function (x) { return x.id; });
+    var sixK = M4_K_ITEMS.map(function (x) { return x.id; });
+    return sixG.concat(sixK);
+  }
+
+  var defaultState = {
+    soundOn: true,
+    slowSpeech: false,
+    hlOn: true,
+    alias: '',
+    reportMode: 'narrative', // 'narrative' | 'detail'
+    activeMission: null, // null = hub, or 'm1'..'m4'
+    cursor: { m1: 0, m2: 0, m3: 0, m4: 0 },
+    energy: { m1: 0, m2: 0, m3: 0, m4: 0 }, // 0..3 per mission
+    burstsTotal: 0,
+    m1Count9: false,
+    m1Order: null,
+    m4Order: null,
+    m2Posture: 'headup', // 'headup' | 'flat'
+    m2Flipped: {},
+    m3PuzzleMode: false,
+    m4WindDemo: 'k', // 'g' | 'k'
+    ratings: {}, // itemId -> 'ind' | 'prompt' | 'retry'
+    retryFilterMission: null // when practicing only retry items in a mission
+  };
+
+  var appState = (function loadInitialState() {
+    try {
+      var raw = localStorage.getItem(STATE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        return Object.assign({}, defaultState, parsed, {
+          cursor: Object.assign({}, defaultState.cursor, parsed.cursor || {}),
+          energy: Object.assign({}, defaultState.energy, parsed.energy || {}),
+          ratings: parsed.ratings || {},
+          m2Flipped: parsed.m2Flipped || {},
+          retryFilterMission: null
+        });
+      }
+    } catch (e) {}
+    return JSON.parse(JSON.stringify(defaultState));
+  })();
+
+  if (!Array.isArray(appState.m1Order) || appState.m1Order.length < 9) {
+    appState.m1Order = buildM1Order(appState.m1Count9);
+  }
+  if (!Array.isArray(appState.m4Order) || appState.m4Order.length !== 12) {
+    appState.m4Order = buildM4Order();
+  }
+
+  function saveState() {
+    try {
+      localStorage.setItem(STATE_KEY, JSON.stringify(appState));
+    } catch (e) {}
+  }
+
+  // 取得指定關卡目前的題目陣列
+  var ALL_M1_MAP = {};
+  M1_EASY_POOL.concat(M1_HARD_POOL).forEach(function (x) { ALL_M1_MAP[x.id] = x; });
+  var ALL_M4_MAP = {};
+  M4_G_CHECK_POOL.concat(M4_K_ITEMS).forEach(function (x) { ALL_M4_MAP[x.id] = x; });
+
+  function getMissionFullItems(mid) {
+    if (mid === 'm1') {
+      return appState.m1Order.map(function (id) { return ALL_M1_MAP[id]; }).filter(Boolean);
+    }
+    if (mid === 'm2') return M2_ITEMS;
+    if (mid === 'm3') return M3_ITEMS;
+    if (mid === 'm4') {
+      return appState.m4Order.map(function (id) { return ALL_M4_MAP[id]; }).filter(Boolean);
+    }
+    return [];
+  }
+
+  function getMissionActiveItems(mid) {
+    var full = getMissionFullItems(mid);
+    if (appState.retryFilterMission === mid) {
+      var filtered = full.filter(function (it) { return appState.ratings[it.id] === 'retry'; });
+      if (filtered.length > 0) return filtered;
+      appState.retryFilterMission = null;
+    }
+    return full;
+  }
+
+  /* =========================================================================
+   * 6. 胸口彩色計時器（任務三 60 秒倒數挑戰）
+   * ========================================================================= */
+  var timerState = {
+    active: false,
+    running: false,
+    secLeft: 60,
+    shotsDuringTimer: 0,
+    intervalId: null
+  };
+
+  function stopColorTimer() {
+    if (timerState.intervalId) {
+      clearInterval(timerState.intervalId);
+      timerState.intervalId = null;
+    }
+    timerState.running = false;
+  }
+
+  function toggleColorTimerRun() {
+    if (!timerState.active) {
+      timerState.active = true;
+      timerState.secLeft = 60;
+      timerState.shotsDuringTimer = 0;
+    }
+    if (timerState.running) {
+      stopColorTimer();
+      renderMissionToolbar();
+      return;
+    }
+    if (timerState.secLeft <= 0) {
+      timerState.secLeft = 60;
+      timerState.shotsDuringTimer = 0;
+    }
+    timerState.running = true;
+    timerState.intervalId = setInterval(function () {
+      timerState.secLeft--;
+      if (timerState.secLeft <= 20 && timerState.secLeft > 0) {
+        playColorTimerPing();
+      }
+      if (timerState.secLeft <= 0) {
+        timerState.secLeft = 0;
+        stopColorTimer();
+        playLaserSfx(true);
+        showToast('🛡️ 60秒地球防衛成功！共發射 ' + timerState.shotsDuringTimer + ' 道守護光線！');
+      }
+      updateTimerDomOnly();
+    }, 1000);
+    renderMissionToolbar();
+  }
+
+  function resetColorTimer(turnOff) {
+    stopColorTimer();
+    timerState.secLeft = 60;
+    timerState.shotsDuringTimer = 0;
+    if (turnOff) timerState.active = false;
+    renderMissionToolbar();
+    updateHeroGem();
+  }
+
+  function updateHeroGem() {
+    var isDanger = appState.activeMission === 'm3' && timerState.active && timerState.secLeft <= 20 && timerState.secLeft > 0;
+    var heroBox = document.getElementById('stageHeroSvg');
+    if (heroBox) heroBox.innerHTML = getHeroSvg(isDanger);
+  }
+
+  function updateTimerDomOnly() {
+    var dEl = document.getElementById('timerDigits');
+    var gEl = document.getElementById('timerGem');
+    if (!dEl || !gEl) return;
+    var isDanger = timerState.secLeft <= 20 && timerState.secLeft > 0;
+    dEl.textContent = timerState.secLeft + ' 秒';
+    dEl.classList.toggle('danger', isDanger);
+    gEl.classList.toggle('danger', isDanger);
+    updateHeroGem();
+  }
+
+  /* =========================================================================
+   * 7. 任務三拼圖組裝暫存
+   * ========================================================================= */
+  var puzzleState = {
+    itemId: null,
+    shuffledIdx: [],
+    pickedIdx: []
+  };
+
+  function ensurePuzzleFor(item) {
+    if (puzzleState.itemId === item.id && puzzleState.shuffledIdx.length === item.chunks.length) return;
+    puzzleState.itemId = item.id;
+    var idxs = item.chunks.map(function (_, i) { return i; });
+    // 確保打亂順序與原順序不同
+    var shuf = shuffleArr(idxs);
+    if (shuf.length > 1 && shuf.every(function (v, i) { return v === i; })) {
+      var t = shuf[0]; shuf[0] = shuf[1]; shuf[1] = t;
+    }
+    puzzleState.shuffledIdx = shuf;
+    puzzleState.pickedIdx = [];
+  }
+
+  /* =========================================================================
+   * 8. UI 渲染函式群
+   * ========================================================================= */
+  function showToast(msg) {
+    var t = document.getElementById('toastBox');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._tid);
+    showToast._tid = setTimeout(function () { t.classList.remove('show'); }, 2600);
+  }
+
+  function renderTopHud() {
+    document.body.classList.toggle('hl-on', !!appState.hlOn);
+
+    var btnSound = document.getElementById('btnToggleSound');
+    btnSound.textContent = appState.soundOn ? '🔊 音效開' : '🔇 靜音';
+    btnSound.classList.toggle('on', !!appState.soundOn);
+
+    var btnSlow = document.getElementById('btnToggleSlow');
+    btnSlow.textContent = appState.slowSpeech ? '🐢 慢速示範' : '🐇 正常語速';
+    btnSlow.classList.toggle('cyan-on', !!appState.slowSpeech);
+
+    var btnHl = document.getElementById('btnToggleHl');
+    btnHl.textContent = appState.hlOn ? '🎨 醒目色開' : '🎨 醒目色關';
+    btnHl.classList.toggle('on', !!appState.hlOn);
+
+    // 能量條（依目前所在關卡顯示 0..3 格）
+    var mid = appState.activeMission || 'm1';
+    var eCount = appState.energy[mid] || 0;
+    for (var i = 1; i <= 3; i++) {
+      document.getElementById('eCell' + i).classList.toggle('filled', i <= eCount);
+    }
+
+    // 今日戰績
+    var allVals = Object.values(appState.ratings);
+    var passCount = allVals.filter(function (v) { return v === 'ind' || v === 'prompt'; }).length;
+    document.getElementById('hudBursts').textContent = appState.burstsTotal || 0;
+    document.getElementById('hudPass').textContent = passCount;
+  }
+
+  function renderHub() {
+    document.getElementById('hubHeroSvg').innerHTML = '<div style="width:86px;height:86px;">' + getHeroSvg(false) + '</div>';
+    var grid = document.getElementById('hubMissionGrid');
+    grid.innerHTML = MISSIONS_META.map(function (m) {
+      var items = getMissionFullItems(m.id);
+      var rated = items.filter(function (it) { return !!appState.ratings[it.id]; });
+      var pass = rated.filter(function (it) { return appState.ratings[it.id] === 'ind' || appState.ratings[it.id] === 'prompt'; }).length;
+      var pctText = rated.length > 0
+        ? ('已完成 ' + rated.length + '/' + items.length + ' 題｜通過 ' + Math.round((pass / rated.length) * 100) + '%')
+        : ('共 ' + items.length + ' 題｜準備出擊');
+      return (
+        '<button type="button" class="mission-btn-card" data-open-mission="' + m.id + '">' +
+          '<div>' +
+            '<div class="m-badge-row">' +
+              '<span class="m-tag' + (m.id === 'm4' ? ' cyan' : '') + '">⚡ 第 ' + m.num + ' 關</span>' +
+              '<span class="m-prog-pill">' + pctText + '</span>' +
+            '</div>' +
+            '<h2>' + m.title + '</h2>' +
+            '<p>' + m.sub + '</p>' +
+          '</div>' +
+          '<span class="m-cta">🚀 進入任務特訓 ▶</span>' +
+        '</button>'
+      );
+    }).join('');
+
+    Array.from(grid.querySelectorAll('[data-open-mission]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openMission(btn.getAttribute('data-open-mission'));
+      });
+    });
+  }
+
+  function openMission(mid) {
+    if (appState.activeMission === 'm3' && mid !== 'm3') {
+      stopColorTimer();
+    }
+    appState.activeMission = mid;
+    appState.retryFilterMission = null;
+    saveState();
+    document.getElementById('hubView').classList.add('hidden');
+    document.getElementById('missionView').classList.remove('hidden');
+    renderMissionAll();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function goHub() {
+    stopColorTimer();
+    appState.activeMission = null;
+    appState.retryFilterMission = null;
+    saveState();
+    document.getElementById('missionView').classList.add('hidden');
+    document.getElementById('hubView').classList.remove('hidden');
+    renderTopHud();
+    renderHub();
+    renderTeacherPanel();
+  }
+
+  function renderQuickNav() {
+    var nav = document.getElementById('quickNav');
+    nav.innerHTML = MISSIONS_META.map(function (m) {
+      var act = appState.activeMission === m.id ? ' active' : '';
+      return '<button type="button" class="qnav-btn' + act + '" data-qnav="' + m.id + '">任務' + m.num + '｜' + (m.num === 1 ? '音節解封' : m.num === 2 ? '語詞補給' : m.num === 3 ? '短句防衛' : 'ㄎ旋風光線') + '</button>';
+    }).join('');
+    Array.from(nav.querySelectorAll('[data-qnav]')).forEach(function (b) {
+      b.addEventListener('click', function () { openMission(b.getAttribute('data-qnav')); });
+    });
+  }
+
+  function renderBattleStage() {
+    var meta = MISSIONS_META.find(function (m) { return m.id === appState.activeMission; }) || MISSIONS_META[0];
+    updateHeroGem();
+    document.getElementById('stageMonsterSvg').innerHTML = getMonsterSvg(meta.monsterKind);
+    document.getElementById('stageMonsterName').textContent = meta.monsterName;
+  }
+
+  function renderMissionToolbar() {
+    var mid = appState.activeMission;
+    var mount = document.getElementById('missionToolbarMount');
+    if (!mid) { mount.innerHTML = ''; return; }
+
+    if (mid === 'm1') {
+      mount.innerHTML =
+        '<div class="mission-toolbar">' +
+          '<div class="toolbar-group">' +
+            '<span style="font-weight:900;color:#fde047;">🎲 隨機比例：2 簡單（ㄍㄨㄛ/ㄍㄨㄢ）＋ 1 挑戰（ㄍㄠ/ㄍㄡ）</span>' +
+          '</div>' +
+          '<div class="toolbar-group">' +
+            '<button type="button" class="tool-pill ' + (appState.m1Count9 ? 'active-cyan' : '') + '" id="btnM1Set9">9 題精簡</button>' +
+            '<button type="button" class="tool-pill ' + (!appState.m1Count9 ? 'active-cyan' : '') + '" id="btnM1Set12">12 題完整</button>' +
+            '<button type="button" class="tool-pill active-gold" id="btnM1Reshuffle">🔀 重新隨機洗牌</button>' +
+          '</div>' +
+        '</div>';
+      document.getElementById('btnM1Set9').onclick = function () {
+        appState.m1Count9 = true;
+        appState.m1Order = buildM1Order(true);
+        appState.cursor.m1 = 0;
+        saveState();
+        renderMissionAll();
+        showToast('已切換為 9 題（3 波 × 2簡單＋1挑戰）');
+      };
+      document.getElementById('btnM1Set12').onclick = function () {
+        appState.m1Count9 = false;
+        appState.m1Order = buildM1Order(false);
+        appState.cursor.m1 = 0;
+        saveState();
+        renderMissionAll();
+        showToast('已切換為 12 題（4 波 × 2簡單＋1挑戰）');
+      };
+      document.getElementById('btnM1Reshuffle').onclick = function () {
+        appState.m1Order = buildM1Order(appState.m1Count9);
+        appState.cursor.m1 = 0;
+        appState.retryFilterMission = null;
+        saveState();
+        renderMissionAll();
+        showToast('🔀 已依「2 簡單＋1 挑戰」比例重新隨機排列！');
+      };
+      return;
+    }
+
+    if (mid === 'm2') {
+      var isHeadUp = appState.m2Posture === 'headup';
+      mount.innerHTML =
+        '<div class="mission-toolbar">' +
+          '<div class="toolbar-group">' +
+            '<span style="font-weight:900;color:#cbd5e1;">🎯 姿勢提示模式切換：</span>' +
+            '<button type="button" class="tool-pill ' + (isHeadUp ? 'active-gold' : '') + '" id="btnPostureUp">🚀 抬頭提示模式</button>' +
+            '<button type="button" class="tool-pill ' + (!isHeadUp ? 'active-cyan' : '') + '" id="btnPostureFlat">👀 平視挑戰模式</button>' +
+          '</div>' +
+          '<span style="font-size:14.5px;color:#94a3b8;font-weight:800;">👇 點選下方補給箱即可翻牌挑戰</span>' +
+        '</div>';
+      document.getElementById('btnPostureUp').onclick = function () {
+        appState.m2Posture = 'headup';
+        saveState();
+        renderMissionToolbar();
+        renderCard();
+      };
+      document.getElementById('btnPostureFlat').onclick = function () {
+        appState.m2Posture = 'flat';
+        saveState();
+        renderMissionToolbar();
+        renderCard();
+      };
+      return;
+    }
+
+    if (mid === 'm3') {
+      var isDanger = timerState.active && timerState.secLeft <= 20 && timerState.secLeft > 0;
+      mount.innerHTML =
+        '<div class="mission-toolbar">' +
+          '<div class="toolbar-group">' +
+            '<button type="button" class="tool-pill ' + (!appState.m3PuzzleMode ? 'active-cyan' : '') + '" id="btnM3ReadMode">👆 點讀發射模式</button>' +
+            '<button type="button" class="tool-pill ' + (appState.m3PuzzleMode ? 'active-gold' : '') + '" id="btnM3PuzzleMode">🧩 短句拼圖模式</button>' +
+          '</div>' +
+          '<div class="color-timer-box">' +
+            '<span class="timer-gem' + (isDanger ? ' danger' : '') + '" id="timerGem"></span>' +
+            '<div>' +
+              '<div style="font-size:12.5px;color:#cbd5e1;font-weight:800;">胸口彩色計時器</div>' +
+              '<div class="timer-digits' + (isDanger ? ' danger' : '') + '" id="timerDigits">' + (timerState.active ? (timerState.secLeft + ' 秒') : '60 秒') + '</div>' +
+            '</div>' +
+            '<button type="button" class="tool-pill ' + (timerState.running ? 'active-red' : 'active-cyan') + '" id="btnTimerToggle">' +
+              (timerState.running ? '⏸️ 暫停計時' : '▶️ 60秒挑戰') +
+            '</button>' +
+            (timerState.active ? '<button type="button" class="tool-pill" id="btnTimerReset" style="padding:8px 12px;">🔄 重置</button>' : '') +
+          '</div>' +
+        '</div>';
+      document.getElementById('btnM3ReadMode').onclick = function () {
+        appState.m3PuzzleMode = false;
+        saveState();
+        renderMissionToolbar();
+        renderCard();
+      };
+      document.getElementById('btnM3PuzzleMode').onclick = function () {
+        appState.m3PuzzleMode = true;
+        saveState();
+        renderMissionToolbar();
+        renderCard();
+      };
+      document.getElementById('btnTimerToggle').onclick = toggleColorTimerRun;
+      var rst = document.getElementById('btnTimerReset');
+      if (rst) rst.onclick = function () { resetColorTimer(true); };
+      return;
+    }
+
+    if (mid === 'm4') {
+      var curIdx = appState.cursor.m4 || 0;
+      var inKPhase = curIdx >= 6 && !appState.retryFilterMission;
+      mount.innerHTML =
+        '<div class="mission-toolbar">' +
+          '<div class="toolbar-group">' +
+            '<button type="button" class="tool-pill ' + (!inKPhase ? 'active-gold' : '') + '" id="btnM4PhaseG">階段一：ㄍ 隨機檢核（前6題）</button>' +
+            '<button type="button" class="tool-pill ' + (inKPhase ? 'active-cyan' : '') + '" id="btnM4PhaseK">階段二：ㄎ 旋風光線（後6題）</button>' +
+          '</div>' +
+          '<button type="button" class="tool-pill" id="btnM4ReshuffleG">🔀 重抽前6題 ㄍ 檢核</button>' +
+        '</div>';
+      document.getElementById('btnM4PhaseG').onclick = function () {
+        appState.retryFilterMission = null;
+        appState.cursor.m4 = 0;
+        saveState();
+        renderMissionAll();
+      };
+      document.getElementById('btnM4PhaseK').onclick = function () {
+        appState.retryFilterMission = null;
+        appState.cursor.m4 = 6;
+        playMorphSfx();
+        saveState();
+        renderMissionAll();
+        showToast('🌪️ 新形態啟動：進入「ㄎ」旋風光線特訓！');
+      };
+      document.getElementById('btnM4ReshuffleG').onclick = function () {
+        appState.m4Order = buildM4Order();
+        appState.cursor.m4 = 0;
+        appState.retryFilterMission = null;
+        saveState();
+        renderMissionAll();
+        showToast('🔀 已重新隨機抽取 6 題「ㄍ」檢核題！');
+      };
+    }
+  }
+
+  function renderSupplyGrid() {
+    var mount = document.getElementById('supplyGridMount');
+    if (appState.activeMission !== 'm2' || appState.retryFilterMission === 'm2') {
+      mount.innerHTML = '';
+      return;
+    }
+    var items = getMissionActiveItems('m2');
+    var cur = appState.cursor.m2 || 0;
+    mount.innerHTML = '<div class="supply-grid">' + items.map(function (it, idx) {
+      var r = appState.ratings[it.id];
+      var opened = appState.m2Flipped[it.id] || r || idx === cur;
+      var cls = 'supply-cell' +
+        (idx === cur ? ' current' : '') +
+        (r === 'ind' ? ' rated-ind' : r === 'prompt' ? ' rated-prompt' : r === 'retry' ? ' rated-retry' : '');
+      return (
+        '<button type="button" class="' + cls + '" data-supply-idx="' + idx + '">' +
+          '<span style="font-size:24px;">' + (opened ? it.emoji : '📦') + '</span>' +
+          '<span>' + (opened ? it.label : ('補給 ' + (idx + 1))) + '</span>' +
+        '</button>'
+      );
+    }).join('') + '</div>';
+
+    Array.from(mount.querySelectorAll('[data-supply-idx]')).forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var idx = Number(btn.getAttribute('data-supply-idx'));
+        var target = items[idx];
+        if (target) appState.m2Flipped[target.id] = true;
+        appState.cursor.m2 = idx;
+        playTone(587.33, 0, 0.08, 'sine', 0.09);
+        saveState();
+        renderSupplyGrid();
+        renderCard();
+      });
+    });
+  }
+
+  function renderWindCompareCard() {
+    var mount = document.getElementById('windCardMount');
+    if (appState.activeMission !== 'm4') {
+      mount.innerHTML = '';
+      return;
+    }
+    var isK = appState.m4WindDemo === 'k';
+    mount.innerHTML =
+      '<div class="wind-card">' +
+        '<h3 class="wind-card-title">✋ 手背放嘴前 3 公分：感受「小風 ㄍ」vs.「強力旋風 ㄎ」</h3>' +
+        '<div class="wind-compare-grid">' +
+          '<button type="button" class="wind-option ' + (!isK ? 'active-g' : '') + '" id="btnWindG">' +
+            getHandWindSvg(false) +
+            '<h4 style="color:#fde047;">🌬️ 小風「ㄍ」（不送氣）</h4>' +
+            '<p>舌根往後頂住，手背幾乎<strong>沒有風</strong>（點我聽「哥」）</p>' +
+          '</button>' +
+          '<button type="button" class="wind-option ' + (isK ? 'active-k' : '') + '" id="btnWindK">' +
+            getHandWindSvg(true) +
+            '<h4 style="color:#7dd3fc;">🌪️ 強力旋風「ㄎ」（用力送氣）</h4>' +
+            '<p>嘴巴上下撐開，手背吹到<strong>暖暖強風</strong>！（點我聽「科」）</p>' +
+          '</button>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById('btnWindG').onclick = function () {
+      appState.m4WindDemo = 'g';
+      saveState();
+      renderWindCompareCard();
+      speakText('哥');
+    };
+    document.getElementById('btnWindK').onclick = function () {
+      appState.m4WindDemo = 'k';
+      saveState();
+      renderWindCompareCard();
+      speakText('科');
+    };
+  }
+
+  function renderCard() {
+    var mid = appState.activeMission;
+    if (!mid) return;
+    var items = getMissionActiveItems(mid);
+    if (!items.length) return;
+    var idx = appState.cursor[mid] || 0;
+    if (idx >= items.length) idx = 0;
+    if (idx < 0) idx = 0;
+    appState.cursor[mid] = idx;
+    var item = items[idx];
+
+    if (mid === 'm2') {
+      appState.m2Flipped[item.id] = true;
+    }
+
+    // 題號與難易度標籤
+    var filterPrefix = appState.retryFilterMission === mid ? '🔥 待加強特訓｜' : '';
+    document.getElementById('qCounter').textContent = filterPrefix + '第 ' + (idx + 1) + ' / ' + items.length + ' 題';
+
+    var diffEl = document.getElementById('qDiffTag');
+    if (mid === 'm1') {
+      diffEl.className = 'diff-tag ' + (item.isChallenge ? 'diff-hard' : 'diff-easy');
+      diffEl.textContent = item.isChallenge ? '🔥 挑戰封印音（ㄍㄠ／ㄍㄡ）' : '✨ 暖身充能音（ㄍㄨㄛ／ㄍㄨㄢ）';
+    } else if (mid === 'm2') {
+      diffEl.className = 'diff-tag ' + (item.tag.indexOf('核心') !== -1 ? 'diff-hard' : 'diff-easy');
+      diffEl.textContent = item.tag;
+    } else if (mid === 'm3') {
+      diffEl.className = 'diff-tag diff-wind';
+      diffEl.textContent = item.tag;
+    } else {
+      diffEl.className = 'diff-tag ' + (item.phase === 'k' ? 'diff-wind' : 'diff-easy');
+      diffEl.textContent = item.phase === 'k' ? '🌪️ ㄎ 旋風光線特訓' : '⚡ ㄍ 能量同步檢核';
+    }
+
+    // 主題卡大字與直式注音
+    document.getElementById('stimEmoji').textContent = item.emoji;
+    var wordEl = document.getElementById('stimWord');
+    var tapHintEl = document.getElementById('stimTapHint');
+    var sentMount = document.getElementById('sentenceInteractiveMount');
+    sentMount.innerHTML = '';
+
+    if (mid === 'm1') {
+      wordEl.innerHTML = renderPureBpmfBadge(item.bpmf, false) + renderZyWord([item.charPair]);
+      tapHintEl.textContent = '👆 點擊卡片跳出宇宙天空發音秘訣＋聽示範';
+    } else if (mid === 'm2') {
+      wordEl.innerHTML = renderZyWord(item.chars);
+      tapHintEl.textContent = '👆 點擊圖卡聽「' + item.label + '」示範音';
+    } else if (mid === 'm3') {
+      var allChars = [];
+      item.chunks.forEach(function (ch) { allChars = allChars.concat(ch.chars); });
+      if (!appState.m3PuzzleMode) {
+        wordEl.innerHTML = '';
+        tapHintEl.textContent = '👆 點擊下方語詞方塊可分段點讀，或點「聽示範音」唸整句';
+        sentMount.innerHTML = '<div class="chunk-row">' + item.chunks.map(function (ch, cIdx) {
+          return '<button type="button" class="chunk-tile" data-chunk-idx="' + cIdx + '">' + renderZyWord(ch.chars) + '</button>';
+        }).join('') + '</div>';
+        Array.from(sentMount.querySelectorAll('[data-chunk-idx]')).forEach(function (b) {
+          b.addEventListener('click', function () {
+            var ci = Number(b.getAttribute('data-chunk-idx'));
+            b.classList.add('speaking');
+            setTimeout(function () { b.classList.remove('speaking'); }, 420);
+            speakText(item.chunks[ci].text);
+          });
+        });
+      } else {
+        // 拼圖組裝模式
+        ensurePuzzleFor(item);
+        wordEl.innerHTML = '';
+        tapHintEl.textContent = '🧩 依序點選下方能量方塊，拼成完整守護短句！';
+        var slotsHtml = puzzleState.pickedIdx.length === 0
+          ? '<span class="puzzle-slot-empty">👇 請依序點選下方能量方塊裝入發射槽</span>'
+          : puzzleState.pickedIdx.map(function (pi) {
+              return '<span class="chunk-tile" style="border-color:#fde047;">' + renderZyWord(item.chunks[pi].chars) + '</span>';
+            }).join('');
+        var bankHtml = puzzleState.shuffledIdx.map(function (origIdx) {
+          var used = puzzleState.pickedIdx.indexOf(origIdx) !== -1;
+          return '<button type="button" class="chunk-tile' + (used ? ' used' : '') + '" data-pick-idx="' + origIdx + '">' +
+            renderZyWord(item.chunks[origIdx].chars) +
+          '</button>';
+        }).join('');
+        sentMount.innerHTML =
+          '<div class="puzzle-slots">' + slotsHtml + '</div>' +
+          '<div class="chunk-row">' + bankHtml +
+            (puzzleState.pickedIdx.length > 0 ? '<button type="button" class="tool-pill" id="btnResetPuzzle">🔄 重拼本句</button>' : '') +
+          '</div>';
+        Array.from(sentMount.querySelectorAll('[data-pick-idx]')).forEach(function (b) {
+          b.addEventListener('click', function () {
+            var oi = Number(b.getAttribute('data-pick-idx'));
+            var expected = puzzleState.pickedIdx.length;
+            if (oi === expected) {
+              puzzleState.pickedIdx.push(oi);
+              playTone(659.25, 0, 0.1, 'triangle', 0.13);
+              if (puzzleState.pickedIdx.length === item.chunks.length) {
+                speakText(item.speak);
+                showToast('⚡ 短句光線組裝完成！請開口唸出整句！');
+              } else {
+                speakText(item.chunks[oi].text);
+              }
+              renderCard();
+            } else {
+              playRetrySfx();
+              showToast('順序再想一下喔！先點第一個詞「' + item.chunks[expected].text + '」');
+            }
+          });
+        });
+        var rp = document.getElementById('btnResetPuzzle');
+        if (rp) rp.onclick = function () {
+          puzzleState.pickedIdx = [];
+          renderCard();
+        };
+      }
+    } else if (mid === 'm4') {
+      if (item.bpmf) {
+        wordEl.innerHTML = renderPureBpmfBadge(item.bpmf, item.phase === 'k') + renderZyWord(item.chars);
+      } else {
+        wordEl.innerHTML = renderZyWord(item.chars);
+      }
+      tapHintEl.textContent = item.phase === 'k'
+        ? '👆 手背放嘴前！點擊卡片聽強力旋風音示範'
+        : '👆 點擊卡片聽示範音（確認舌根位置穩固）';
+    }
+
+    // 構音動作視覺提示艙
+    var cabin = document.getElementById('cueCabin');
+    var cueSvg = document.getElementById('cueSvgBox');
+    var cueTxt = document.getElementById('cueText');
+    cabin.classList.remove('flat-mode');
+
+    if (mid === 'm1') {
+      cueSvg.innerHTML = getHeadUpSvg(false);
+      if (item.isChallenge) {
+        cueTxt.innerHTML =
+          '<div>🚀 <strong>抬頭對準宇宙天空！先發 ㄍ → 慢慢滑到 ' + item.rhyme + '</strong></div>' +
+          '<div class="glide-track">' + item.glide + '</div>';
+      } else {
+        cueTxt.innerHTML =
+          '<div>✨ <strong>抬頭對準宇宙天空！舌根往後頂先發 ㄍ → 圓唇滑過去</strong></div>' +
+          '<div class="glide-track">' + item.glide + '</div>';
+      }
+    } else if (mid === 'm2') {
+      var isFlat = appState.m2Posture === 'flat';
+      cabin.classList.toggle('flat-mode', isFlat);
+      cueSvg.innerHTML = getHeadUpSvg(isFlat);
+      if (!isFlat) {
+        cueTxt.innerHTML = '<div>🚀 <strong>抬頭提示模式：</strong>下巴微抬對準宇宙天空，先頂住舌根發 <strong>ㄍ</strong>，再慢慢滑向 <strong>' + item.focus + '</strong>！</div>';
+      } else {
+        cueTxt.innerHTML = '<div>👀 <strong>平視挑戰模式：</strong>眼睛平視前方怪獸，舌根自己往後頂住，清楚說出「<strong>' + item.label + '</strong>」！</div>';
+      }
+    } else if (mid === 'm3') {
+      cueSvg.innerHTML = getHeadUpSvg(false);
+      cueTxt.innerHTML = '<div>🛡️ <strong>地球防衛短句秘訣：</strong>看到金色發光字時，舌根先往後頂好再滑出韻母，一氣呵成唸完短句！</div>';
+    } else if (mid === 'm4') {
+      if (item.phase === 'k') {
+        cabin.classList.add('flat-mode');
+        cueSvg.innerHTML = getHandWindSvg(true);
+        cueTxt.innerHTML = '<div>🌪️ <strong>旋風光線秘訣：</strong>' + item.cue + '</div>';
+      } else {
+        cueSvg.innerHTML = getHeadUpSvg(false);
+        cueTxt.innerHTML = '<div>⚡ <strong>能量檢核秘訣：</strong>' + item.cue + '</div>';
+      }
+    }
+
+    // 評分狀態顯示
+    var curRating = appState.ratings[item.id] || '';
+    document.getElementById('btnRateInd').classList.toggle('selected', curRating === 'ind');
+    document.getElementById('btnRatePrompt').classList.toggle('selected', curRating === 'prompt');
+    document.getElementById('btnRateRetry').classList.toggle('selected', curRating === 'retry');
+    var statusMap = {
+      ind: '目前已評：🟢 獨立正確',
+      prompt: '目前已評：🟡 提示後正確',
+      retry: '目前已評：🔴 待再練習'
+    };
+    document.getElementById('curRateStatus').textContent = statusMap[curRating] || '尚未評分';
+  }
+
+  function renderMissionAll() {
+    renderTopHud();
+    renderQuickNav();
+    renderBattleStage();
+    renderMissionToolbar();
+    renderSupplyGrid();
+    renderWindCompareCard();
+    renderCard();
+    renderTeacherPanel();
+  }
+
+  /* =========================================================================
+   * 9. 評分互動、光線發射動畫、3格能量條集滿與關卡自動結算
+   * ========================================================================= */
+  var advanceTimeout = null;
+
+  function fireBeamAnimation(isMaxBurst, msgText) {
+    var beam = document.getElementById('laserBeam');
+    var monster = document.getElementById('stageMonsterSvg');
+    var hero = document.getElementById('stageHeroSvg');
+    var msg = document.getElementById('stageMsg');
+
+    beam.className = 'laser-beam';
+    monster.classList.remove('monster-hit');
+    hero.classList.remove('hero-pose');
+    void beam.offsetWidth; // trigger reflow
+
+    beam.classList.add(isMaxBurst ? 'max-fire' : 'fire');
+    monster.classList.add('monster-hit');
+    hero.classList.add('hero-pose');
+    msg.textContent = msgText;
+  }
+
+  function handleRate(scoreType) {
+    var mid = appState.activeMission;
+    if (!mid) return;
+    var items = getMissionActiveItems(mid);
+    var idx = appState.cursor[mid] || 0;
+    var item = items[idx];
+    if (!item) return;
+
+    clearTimeout(advanceTimeout);
+    appState.ratings[item.id] = scoreType;
+
+    var isMaxBurst = false;
+    if (scoreType === 'ind' || scoreType === 'prompt') {
+      var nextEnergy = (appState.energy[mid] || 0) + 1;
+      if (nextEnergy >= 3) {
+        isMaxBurst = true;
+        appState.energy[mid] = 0;
+        appState.burstsTotal = (appState.burstsTotal || 0) + 1;
+        var hud = document.getElementById('energyHud');
+        hud.classList.remove('energy-burst-anim');
+        void hud.offsetWidth;
+        hud.classList.add('energy-burst-anim');
+      } else {
+        appState.energy[mid] = nextEnergy;
+      }
+
+      if (mid === 'm3' && timerState.running) {
+        timerState.shotsDuringTimer++;
+      }
+
+      playLaserSfx(isMaxBurst);
+      fireBeamAnimation(
+        isMaxBurst,
+        isMaxBurst
+          ? '🌟 能量滿 3 格！發射必殺十字光線擊飛怪獸！'
+          : (scoreType === 'ind' ? '⚡ 獨立命中！光之能量 +1！' : '✨ 提示助攻命中！光之能量 +1！')
+      );
+    } else {
+      // 再練習一次
+      playRetrySfx();
+      document.getElementById('stageMsg').textContent = '🛡️ 已加入待加強清單！深呼吸對準天空再試試！';
+      showToast('已加入「待加強清單」，結算時可一鍵重練');
+    }
+
+    saveState();
+    renderTopHud();
+    renderSupplyGrid();
+    renderCard();
+    renderTeacherPanel();
+
+    // 檢查任務四是否剛完成前 6 題 ㄍ 檢核，準備變身進入 ㄎ 旋風光線
+    if (mid === 'm4' && !appState.retryFilterMission && idx === 5) {
+      advanceTimeout = setTimeout(function () {
+        playMorphSfx();
+        appState.cursor.m4 = 6;
+        saveState();
+        renderMissionAll();
+        showToast('🌪️ 6題檢核完成！新形態解鎖：啟動「ㄎ」旋風光線！');
+      }, 780);
+      return;
+    }
+
+    // 檢查本關是否已全數評分完畢
+    var fullItems = getMissionActiveItems(mid);
+    var allDone = fullItems.every(function (it) { return !!appState.ratings[it.id]; });
+
+    if (idx < items.length - 1) {
+      advanceTimeout = setTimeout(function () {
+        appState.cursor[mid] = idx + 1;
+        saveState();
+        renderMissionToolbar();
+        renderSupplyGrid();
+        renderCard();
+      }, scoreType === 'retry' ? 650 : 760);
+    } else if (allDone) {
+      advanceTimeout = setTimeout(function () {
+        openSummaryModal(mid);
+      }, 820);
+    }
+  }
+
+  /* =========================================================================
+   * 10. 教師戰報統計、90～100 字巡迴紀錄草稿生成、歷程儲存與清除
+   * ========================================================================= */
+  function computeMissionStats(mid) {
+    var meta = MISSIONS_META.find(function (m) { return m.id === mid; });
+    var items = getMissionFullItems(mid);
+    var rated = items.filter(function (it) { return !!appState.ratings[it.id]; });
+    var ind = rated.filter(function (it) { return appState.ratings[it.id] === 'ind'; });
+    var prompt = rated.filter(function (it) { return appState.ratings[it.id] === 'prompt'; });
+    var retry = rated.filter(function (it) { return appState.ratings[it.id] === 'retry'; });
+    var total = rated.length;
+    var indPct = total ? Math.round((ind.length / total) * 100) : 0;
+    var passPct = total ? Math.round(((ind.length + prompt.length) / total) * 100) : 0;
+    return {
+      id: mid,
+      title: meta ? meta.title : mid,
+      shortName: meta ? meta.shortName : mid,
+      totalItems: items.length,
+      ratedCount: total,
+      indCount: ind.length,
+      promptCount: prompt.length,
+      retryCount: retry.length,
+      indPct: indPct,
+      passPct: passPct,
+      retryLabels: retry.map(function (x) { return x.label; }),
+      promptLabels: prompt.map(function (x) { return x.label; })
+    };
+  }
+
+  function computeGlobalStats() {
+    var perMission = MISSIONS_META.map(function (m) { return computeMissionStats(m.id); })
+      .filter(function (s) { return s.ratedCount > 0; });
+    var totalRated = 0, totalInd = 0, totalPrompt = 0, totalRetry = 0;
+    var retryLabels = [], promptLabels = [];
+    perMission.forEach(function (s) {
+      totalRated += s.ratedCount;
+      totalInd += s.indCount;
+      totalPrompt += s.promptCount;
+      totalRetry += s.retryCount;
+      retryLabels = retryLabels.concat(s.retryLabels);
+      promptLabels = promptLabels.concat(s.promptLabels);
+    });
+    var indPct = totalRated ? Math.round((totalInd / totalRated) * 100) : 0;
+    var passPct = totalRated ? Math.round(((totalInd + totalPrompt) / totalRated) * 100) : 0;
+    return {
+      totalRated: totalRated,
+      totalInd: totalInd,
+      totalPrompt: totalPrompt,
+      totalRetry: totalRetry,
+      indPct: indPct,
+      passPct: passPct,
+      retryLabels: retryLabels,
+      promptLabels: promptLabels,
+      perMission: perMission
+    };
+  }
+
+  // 生成精準 90～100 字特教巡迴觀察紀錄草稿（自動排除未測關卡）
+  function buildNarrativeDraft(stats) {
+    if (!stats.totalRated) return '';
+    var alias = (appState.alias || '').trim();
+    var who = alias ? (alias + '今日') : '今日';
+    var hasM4 = stats.perMission.some(function (m) { return m.id === 'm4'; });
+    var focusDesc = hasM4 ? '舌根音ㄍ與ㄎ送氣構音特訓' : '舌根音ㄍㄠ、ㄍㄡ拼讀與詞句特訓';
+    var cueWay = hasM4 ? '搭配抬頭姿勢與手背測風提示' : '搭配抬頭視覺提示與慢速滑音引導';
+
+    var detailTail = '';
+    if (stats.retryLabels.length > 0) {
+      var rSample = stats.retryLabels.slice(0, 2).join('、');
+      detailTail = '惟「' + rSample + '」偶有前化需再加強，後續持續透過遊戲能量回饋鞏固舌根位置並提升配合度。';
+    } else if (stats.promptLabels.length > 0) {
+      var pSample = stats.promptLabels.slice(0, 2).join('、');
+      detailTail = '其中「' + pSample + '」經動作提示後皆能正確發出，後續逐步褪除抬頭提示並穩定類化至自然短句。';
+    } else {
+      detailTail = '各題音節與語詞皆能穩定獨立發出無前化替代，透過光線闖關有效維持專注，後續推進短句與送氣音類化。';
+    }
+
+    var draft = who + '進行' + focusDesc + '共' + stats.totalRated + '題，' + cueWay + '，獨立正確率' + stats.indPct + '%、含協助通過率' + stats.passPct + '%。' + detailTail;
+
+    // 微調確保字數落於 90～100 字黃金區間
+    if (draft.length < 90) {
+      draft = draft.replace(/。$/, '，課堂參與動機良好。');
+    }
+    if (draft.length > 102) {
+      draft = draft.replace('搭配抬頭視覺提示與慢速滑音引導，', '採抬頭與滑音提示，')
+                   .replace('搭配抬頭姿勢與手背測風提示，', '採抬頭與測風提示，');
+    }
+    return draft;
+  }
+
+  function buildDetailedReport(stats, singleMissionId) {
+    if (!stats.totalRated) return '';
+    var now = new Date();
+    var dStr = now.getFullYear() + '/' + String(now.getMonth() + 1).padStart(2, '0') + '/' + String(now.getDate()).padStart(2, '0');
+    var alias = (appState.alias || '').trim();
+    var lines = [
+      '【奧特曼 ㄍ／ㄎ 構音特訓戰報】' + dStr + (alias ? ('｜代稱：' + alias) : '')
+    ];
+    if (singleMissionId) {
+      var ms = computeMissionStats(singleMissionId);
+      lines.push('● 關卡：' + ms.title);
+      lines.push('● 完成題數：' + ms.ratedCount + ' / ' + ms.totalItems + ' 題');
+      lines.push('● 獨立正確率：' + ms.indPct + '%（' + ms.indCount + ' 題）');
+      lines.push('● 含協助通過率：' + ms.passPct + '%（獨立 ' + ms.indCount + '＋提示 ' + ms.promptCount + ' 題）');
+      lines.push('● 需再練習項目：' + (ms.retryLabels.length ? ms.retryLabels.join('、') : '無（全數通過！）'));
+    } else {
+      lines.push('● 總完成題數：' + stats.totalRated + ' 題｜獨立正確率：' + stats.indPct + '%｜含協助通過率：' + stats.passPct + '%');
+      stats.perMission.forEach(function (m) {
+        lines.push('  - ' + m.shortName + '：完成 ' + m.ratedCount + ' 題（獨立 ' + m.indPct + '%／含協助 ' + m.passPct + '%）');
+      });
+      lines.push('● 待加強清單：' + (stats.retryLabels.length ? stats.retryLabels.join('、') : '無（全數通過！）'));
+    }
+    lines.push('● 巡迴紀錄草稿：' + buildNarrativeDraft(stats));
+    return lines.join('\n');
+  }
+
+  function updateCharBadge() {
+    var ta = document.getElementById('reportTextarea');
+    var len = (ta.value || '').replace(/\s+/g, '').length;
+    var badge = document.getElementById('charCountBadge');
+    badge.textContent = len + ' 字';
+    if (appState.reportMode === 'narrative') {
+      badge.classList.toggle('warn', len > 0 && (len < 85 || len > 105));
+    } else {
+      badge.classList.remove('warn');
+    }
+  }
+
+  function renderTeacherPanel() {
+    var stats = computeGlobalStats();
+    document.getElementById('aliasInput').value = appState.alias || '';
+    document.getElementById('tpTotalRated').textContent = stats.totalRated;
+    document.getElementById('tpIndPct').textContent = stats.indPct + '%';
+    document.getElementById('tpPassPct').textContent = stats.passPct + '%';
+    document.getElementById('tpRetryCount').textContent = stats.totalRetry;
+
+    var retryTxt = document.getElementById('tpRetryListText');
+    retryTxt.textContent = stats.retryLabels.length
+      ? ('🔴 待加強清單（' + stats.retryLabels.length + '）：' + stats.retryLabels.join('、'))
+      : '🟢 待加強清單：目前無待加強項目';
+
+    var btnRetryCur = document.getElementById('btnPracticeRetryAll');
+    if (appState.activeMission) {
+      var curMs = computeMissionStats(appState.activeMission);
+      btnRetryCur.classList.toggle('hidden', curMs.retryCount === 0);
+    } else {
+      btnRetryCur.classList.add('hidden');
+    }
+
+    var chipsEl = document.getElementById('tpStageChips');
+    chipsEl.innerHTML = stats.perMission.length
+      ? stats.perMission.map(function (m) {
+          return '<span class="stage-chip">' + m.shortName + '：' + m.ratedCount + '題（獨立 ' + m.indPct + '%／含協助 ' + m.passPct + '%）</span>';
+        }).join('')
+      : '<span class="stage-chip">尚未開始評分（未測關卡將自動排除於紀錄草稿外）</span>';
+
+    document.getElementById('btnModeNarrative').classList.toggle('active-gold', appState.reportMode === 'narrative');
+    document.getElementById('btnModeDetail').classList.toggle('active-gold', appState.reportMode === 'detail');
+
+    var ta = document.getElementById('reportTextarea');
+    ta.value = appState.reportMode === 'narrative'
+      ? buildNarrativeDraft(stats)
+      : buildDetailedReport(stats, null);
+    updateCharBadge();
+  }
+
+  function openSummaryModal(mid) {
+    var ms = computeMissionStats(mid);
+    var globalStats = computeGlobalStats();
+    document.getElementById('summaryModalSub').textContent = ms.title;
+    document.getElementById('modalMetrics').innerHTML =
+      '<div class="metric-box"><div class="metric-label">完成題數</div><div class="metric-val">' + ms.ratedCount + '/' + ms.totalItems + '</div></div>' +
+      '<div class="metric-box"><div class="metric-label">🟢 獨立正確率</div><div class="metric-val">' + ms.indPct + '%</div></div>' +
+      '<div class="metric-box"><div class="metric-label">🟡 含協助通過率</div><div class="metric-val">' + ms.passPct + '%</div></div>' +
+      '<div class="metric-box"><div class="metric-label">🔴 需再練習</div><div class="metric-val">' + ms.retryCount + '</div></div>';
+
+    document.getElementById('modalRetryText').textContent = ms.retryLabels.length
+      ? ('🔴 需再練習的項目：' + ms.retryLabels.join('、'))
+      : '🌟 太棒了！本關所有項目全數通過，無待加強題目！';
+
+    document.getElementById('modalReportText').value = buildDetailedReport(globalStats, mid);
+
+    var btnRetryOnly = document.getElementById('btnModalRetryOnly');
+    btnRetryOnly.classList.toggle('hidden', ms.retryCount === 0);
+    btnRetryOnly.onclick = function () {
+      closeSummaryModal();
+      appState.retryFilterMission = mid;
+      appState.cursor[mid] = 0;
+      renderMissionAll();
+      showToast('🔥 已啟動待加強特訓模式（共 ' + ms.retryCount + ' 題）');
+    };
+
+    document.getElementById('summaryModal').classList.add('open');
+  }
+
+  function closeSummaryModal() {
+    document.getElementById('summaryModal').classList.remove('open');
+  }
+
+  function copyTextWithFallback(txt) {
+    if (!txt) {
+      showToast('請先完成至少 1 題評分再複製戰報喔！');
+      return;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(txt).then(function () {
+        showToast('✅ 已複製本次戰報！可直接貼回教學紀錄表');
+      }).catch(function () {
+        fallbackExecCopy(txt);
+      });
+    } else {
+      fallbackExecCopy(txt);
+    }
+  }
+
+  function fallbackExecCopy(txt) {
+    var tmp = document.createElement('textarea');
+    tmp.value = txt;
+    document.body.appendChild(tmp);
+    tmp.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(tmp);
+    showToast('✅ 已複製本次戰報！可直接貼回教學紀錄表');
+  }
+
+  function loadHistoryList() {
+    try { return JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); } catch (e) { return []; }
+  }
+
+  function renderHistoryDrawer() {
+    var list = loadHistoryList();
+    document.getElementById('historyCount').textContent = list.length;
+    var mount = document.getElementById('historyListMount');
+    if (!list.length) {
+      mount.innerHTML = '<p style="color:#94a3b8;font-size:14.5px;margin:10px 0 0;">尚無已儲存的本機歷程紀錄。</p>';
+      return;
+    }
+    mount.innerHTML = list.map(function (r) {
+      return (
+        '<div class="history-item">' +
+          '<div class="history-meta">' +
+            '<span>📅 ' + r.date + (r.alias ? ('｜' + r.alias) : '') + '</span>' +
+            '<span>完成 ' + r.totalRated + ' 題｜獨立 ' + r.indPct + '%｜含協助 ' + r.passPct + '%</span>' +
+          '</div>' +
+          '<div style="color:#e2e8f0;line-height:1.55;">' + r.draft + '</div>' +
+        '</div>'
+      );
+    }).join('');
+  }
+
+  /* =========================================================================
+   * 11. 事件綁定與初始化
+   * ========================================================================= */
+  document.getElementById('btnGoHub').addEventListener('click', goHub);
+
+  document.getElementById('btnToggleSound').addEventListener('click', function () {
+    appState.soundOn = !appState.soundOn;
+    saveState();
+    renderTopHud();
+    if (appState.soundOn) playTone(659.25, 0, 0.1, 'sine', 0.1);
+  });
+
+  document.getElementById('btnToggleSlow').addEventListener('click', function () {
+    appState.slowSpeech = !appState.slowSpeech;
+    saveState();
+    renderTopHud();
+    showToast(appState.slowSpeech ? '🐢 已切換為慢速示範語音' : '🐇 已切換為正常語速示範');
+  });
+
+  document.getElementById('btnToggleHl').addEventListener('click', function () {
+    appState.hlOn = !appState.hlOn;
+    saveState();
+    renderTopHud();
+  });
+
+  document.getElementById('mainStimulus').addEventListener('click', function () {
+    var mid = appState.activeMission;
+    var items = getMissionActiveItems(mid);
+    var item = items[appState.cursor[mid] || 0];
+    if (!item) return;
+    var cabin = document.getElementById('cueCabin');
+    cabin.classList.remove('energy-burst-anim');
+    void cabin.offsetWidth;
+    cabin.classList.add('energy-burst-anim');
+    speakText(item.speak);
+  });
+
+  document.getElementById('btnSpeakMain').addEventListener('click', function () {
+    var mid = appState.activeMission;
+    var item = getMissionActiveItems(mid)[appState.cursor[mid] || 0];
+    if (item) speakText(item.speak);
+  });
+
+  document.getElementById('btnSpeakSlow').addEventListener('click', function () {
+    var mid = appState.activeMission;
+    var item = getMissionActiveItems(mid)[appState.cursor[mid] || 0];
+    if (item) speakText(item.slowSpeak || item.speak, 0.62);
+  });
+
+  document.getElementById('btnPrevCard').addEventListener('click', function () {
+    var mid = appState.activeMission;
+    var items = getMissionActiveItems(mid);
+    if (!items.length) return;
+    clearTimeout(advanceTimeout);
+    appState.cursor[mid] = ((appState.cursor[mid] || 0) - 1 + items.length) % items.length;
+    saveState();
+    renderMissionToolbar();
+    renderSupplyGrid();
+    renderCard();
+  });
+
+  document.getElementById('btnNextCard').addEventListener('click', function () {
+    var mid = appState.activeMission;
+    var items = getMissionActiveItems(mid);
+    if (!items.length) return;
+    clearTimeout(advanceTimeout);
+    appState.cursor[mid] = ((appState.cursor[mid] || 0) + 1) % items.length;
+    saveState();
+    renderMissionToolbar();
+    renderSupplyGrid();
+    renderCard();
+  });
+
+  document.getElementById('btnRateInd').addEventListener('click', function () { handleRate('ind'); });
+  document.getElementById('btnRatePrompt').addEventListener('click', function () { handleRate('prompt'); });
+  document.getElementById('btnRateRetry').addEventListener('click', function () { handleRate('retry'); });
+
+  document.getElementById('btnOpenSummary').addEventListener('click', function () {
+    if (appState.activeMission) openSummaryModal(appState.activeMission);
+  });
+
+  document.getElementById('btnPracticeRetryAll').addEventListener('click', function () {
+    if (!appState.activeMission) return;
+    appState.retryFilterMission = appState.activeMission;
+    appState.cursor[appState.activeMission] = 0;
+    renderMissionAll();
+    showToast('🔥 已切至待加強特訓題卡！');
+  });
+
+  document.getElementById('aliasInput').addEventListener('input', function (e) {
+    appState.alias = e.target.value;
+    saveState();
+    renderTeacherPanel();
+  });
+
+  document.getElementById('reportTextarea').addEventListener('input', updateCharBadge);
+
+  document.getElementById('btnModeNarrative').addEventListener('click', function () {
+    appState.reportMode = 'narrative';
+    saveState();
+    renderTeacherPanel();
+  });
+
+  document.getElementById('btnModeDetail').addEventListener('click', function () {
+    appState.reportMode = 'detail';
+    saveState();
+    renderTeacherPanel();
+  });
+
+  document.getElementById('btnCopyReport').addEventListener('click', function () {
+    copyTextWithFallback(document.getElementById('reportTextarea').value.trim());
+  });
+
+  document.getElementById('btnModalCopy').addEventListener('click', function () {
+    copyTextWithFallback(document.getElementById('modalReportText').value.trim());
+  });
+
+  document.getElementById('btnModalHub').addEventListener('click', function () {
+    closeSummaryModal();
+    goHub();
+  });
+
+  document.getElementById('btnModalClose').addEventListener('click', closeSummaryModal);
+  document.getElementById('summaryModal').addEventListener('click', function (e) {
+    if (e.target === document.getElementById('summaryModal')) closeSummaryModal();
+  });
+
+  document.getElementById('btnSaveHistory').addEventListener('click', function () {
+    var stats = computeGlobalStats();
+    if (!stats.totalRated) {
+      showToast('請先評分至少 1 題再儲存紀錄喔！');
+      return;
+    }
+    var now = new Date();
+    var dStr = now.getFullYear() + '-' +
+      String(now.getMonth() + 1).padStart(2, '0') + '-' +
+      String(now.getDate()).padStart(2, '0') + ' ' +
+      String(now.getHours()).padStart(2, '0') + ':' +
+      String(now.getMinutes()).padStart(2, '0');
+    var list = loadHistoryList();
+    list.unshift({
+      date: dStr,
+      alias: (appState.alias || '').trim(),
+      totalRated: stats.totalRated,
+      indPct: stats.indPct,
+      passPct: stats.passPct,
+      retryLabels: stats.retryLabels,
+      draft: buildNarrativeDraft(stats)
+    });
+    try { localStorage.setItem(HIST_KEY, JSON.stringify(list)); } catch (e) {}
+    renderHistoryDrawer();
+    document.getElementById('historyDrawer').open = true;
+    playTone(880, 0, 0.14, 'triangle', 0.14);
+    showToast('💾 已儲存本次特訓紀錄至本機歷程！');
+  });
+
+  document.getElementById('btnExportHistory').addEventListener('click', function () {
+    var list = loadHistoryList();
+    if (!list.length) {
+      showToast('目前尚無已儲存的歷程可匯出');
+      return;
+    }
+    var content = list.map(function (r) {
+      return '[' + r.date + ']' + (r.alias ? (' 代稱：' + r.alias) : '') +
+        '（完成 ' + r.totalRated + ' 題｜獨立 ' + r.indPct + '%｜含協助 ' + r.passPct + '%）\n' +
+        '待加強：' + (r.retryLabels && r.retryLabels.length ? r.retryLabels.join('、') : '無') + '\n' +
+        r.draft;
+    }).join('\n\n----------------------------------------\n\n');
+    var blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '奧特曼ㄍㄎ構音特訓歷程_' + new Date().toISOString().slice(0, 10) + '.txt';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () {
+      document.body.removeChild(a);
+      URL.revokeObjectURL(a.href);
+    }, 300);
+    showToast('📥 已匯出歷程紀錄文字檔！');
+  });
+
+  document.getElementById('btnClearSession').addEventListener('click', function () {
+    if (!window.confirm('確定要清除本次所有題卡評分、能量條與選填代稱嗎？（已儲存的歷史歷程不會刪除）')) return;
+    stopColorTimer();
+    appState.ratings = {};
+    appState.energy = { m1: 0, m2: 0, m3: 0, m4: 0 };
+    appState.cursor = { m1: 0, m2: 0, m3: 0, m4: 0 };
+    appState.m2Flipped = {};
+    appState.burstsTotal = 0;
+    appState.alias = '';
+    appState.retryFilterMission = null;
+    saveState();
+    if (appState.activeMission) {
+      renderMissionAll();
+    } else {
+      renderTopHud();
+      renderHub();
+      renderTeacherPanel();
+    }
+    showToast('🗑️ 已重置本次特訓紀錄');
+  });
+
+  // 初次啟動渲染（若上次有未完關卡則自動恢復）
+  renderTopHud();
+  renderHistoryDrawer();
+  if (appState.activeMission) {
+    document.getElementById('hubView').classList.add('hidden');
+    document.getElementById('missionView').classList.remove('hidden');
+    renderMissionAll();
+  } else {
+    renderHub();
+    renderTeacherPanel();
+  }
+})();
+</script>
+</body>
+</html>

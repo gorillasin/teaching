@@ -1,0 +1,1961 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>思辨與對話・期末衝刺評量（4-0-6）</title>
+<link rel="stylesheet" href="core/teaching-core.css">
+<script src="sync-kit.js"></script>
+<script src="core/teaching-core.js"></script>
+<style>
+  :root {
+    --bg: #eef4fb;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --border: #cbd5e1;
+    --primary: #1d4ed8;
+    --primary-dark: #1e40af;
+    --primary-soft: #dbeafe;
+    --teal: #0f766e;
+    --teal-soft: #ccfbf1;
+    --amber: #b45309;
+    --amber-soft: #fef3c7;
+    --rose: #be123c;
+    --rose-soft: #ffe4e6;
+    --emerald: #047857;
+    --emerald-soft: #d1fae5;
+    --indigo: #4338ca;
+    --indigo-soft: #e0e7ff;
+    --shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+    --radius: 20px;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.6;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .wrap {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 18px 16px 48px;
+  }
+
+  /* 頁首區 */
+  .hero {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 60%, #0f766e 100%);
+    color: #fff;
+    border-radius: 24px;
+    padding: 22px 24px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .hero-title {
+    margin: 0 0 6px;
+    font-size: clamp(22px, 3.6vw, 30px);
+    font-weight: 900;
+    letter-spacing: 0.4px;
+  }
+  .hero-sub {
+    margin: 0;
+    font-size: 15.5px;
+    opacity: 0.94;
+    font-weight: 600;
+  }
+  .hero-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* 共用按鈕 */
+  .btn {
+    border: 2px solid transparent;
+    border-radius: 14px;
+    padding: 10px 15px;
+    font-size: 15.5px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-glass {
+    background: rgba(255, 255, 255, 0.18);
+    border-color: rgba(255, 255, 255, 0.38);
+    color: #fff;
+  }
+  .btn-glass.active {
+    background: #fef3c7;
+    border-color: #fde68a;
+    color: #92400e;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-soft { background: var(--primary-soft); color: var(--primary); border-color: #93c5fd; }
+  .btn-teal { background: var(--teal); color: #fff; }
+  .btn-amber { background: var(--amber-soft); color: var(--amber); border-color: #fcd34d; }
+  .btn-danger { background: var(--rose-soft); color: var(--rose); border-color: #fda4af; }
+  .btn-sm { padding: 7px 12px; font-size: 14.5px; border-radius: 11px; }
+
+  /* 堂次分頁 */
+  .lesson-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    background: #dbeafe;
+    padding: 7px;
+    border-radius: 20px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 680px) {
+    .lesson-tabs { grid-template-columns: 1fr; }
+  }
+  .lesson-tab {
+    border: 2px solid transparent;
+    border-radius: 15px;
+    padding: 13px 14px;
+    background: transparent;
+    color: #1e3a8a;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: all 0.15s ease;
+  }
+  .lesson-tab.active {
+    background: #fff;
+    border-color: #93c5fd;
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.16);
+  }
+  .lt-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 900;
+  }
+  .lt-badge {
+    font-size: 13px;
+    font-weight: 800;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: rgba(29, 78, 216, 0.12);
+    color: var(--primary);
+  }
+  .lesson-tab.active .lt-badge { background: var(--primary); color: #fff; }
+  .lt-meta {
+    margin-top: 3px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+
+  /* 關卡卡片 */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .section-card {
+    background: var(--surface);
+    border: 2px solid #dbeafe;
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 20px;
+  }
+  .sec-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 2px dashed #e2e8f0;
+    padding-bottom: 12px;
+    margin-bottom: 16px;
+  }
+  .sec-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 900;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .goal-tag {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 11px;
+    border-radius: 999px;
+    background: var(--indigo-soft);
+    color: var(--indigo);
+    font-size: 13.5px;
+    font-weight: 800;
+  }
+
+  .tip-box {
+    background: #f0f9ff;
+    border: 2px solid #bae6fd;
+    border-radius: 15px;
+    padding: 13px 16px;
+    margin-bottom: 16px;
+    font-size: 15.5px;
+    color: #0c4a6e;
+  }
+  .tip-box strong { color: #0369a1; }
+  .hint-only { transition: opacity 0.15s ease; }
+  body.hide-hints .hint-only { display: none !important; }
+
+  /* 目標 1-1 語意泡泡 */
+  .bubble-card {
+    border: 2px solid #e2e8f0;
+    border-radius: 18px;
+    padding: 16px;
+    margin-bottom: 14px;
+    background: #f8fafc;
+  }
+  .context-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 10px 14px;
+    border-radius: 13px;
+    background: #fff;
+    border: 1.5px solid #cbd5e1;
+    font-size: 17px;
+  }
+  .kw-mark {
+    display: inline-block;
+    padding: 1px 8px;
+    border-radius: 8px;
+    background: #fef3c7;
+    color: #92400e;
+    font-weight: 900;
+    border: 1.5px solid #fcd34d;
+  }
+  .bubble-grid {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 12px;
+    align-items: center;
+  }
+  @media (max-width: 720px) {
+    .bubble-grid { grid-template-columns: 1fr; }
+  }
+  .bubble-col {
+    background: #fff;
+    border-radius: 14px;
+    padding: 12px;
+    border: 2px solid #cbd5e1;
+  }
+  .bubble-col.sim { border-color: #93c5fd; background: #eff6ff; }
+  .bubble-col.ant { border-color: #fda4af; background: #fff1f2; }
+  .bubble-col-title {
+    font-size: 15px;
+    font-weight: 900;
+    margin-bottom: 8px;
+  }
+  .bubble-col.sim .bubble-col-title { color: #1d4ed8; }
+  .bubble-col.ant .bubble-col-title { color: #be123c; }
+  .bubble-core {
+    min-width: 112px;
+    padding: 14px 16px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #fff;
+    font-size: 23px;
+    font-weight: 900;
+    text-align: center;
+    box-shadow: 0 4px 12px rgba(217, 119, 6, 0.28);
+  }
+  .input-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .txt-input, .txt-area {
+    width: 100%;
+    padding: 11px 13px;
+    font-size: 17px;
+    font-family: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    background: #fff;
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    outline: none;
+  }
+  .txt-input:focus, .txt-area:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+  }
+  .txt-area { resize: vertical; min-height: 68px; }
+  .ref-pills {
+    margin-top: 8px;
+    font-size: 13.5px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+
+  /* 目標 2-1 15字精簡 */
+  .short-item {
+    border: 2px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 15px 16px;
+    margin-bottom: 14px;
+    background: #f8fafc;
+  }
+  .orig-sent {
+    font-size: 17.5px;
+    font-weight: 700;
+    color: #0f172a;
+    background: #fff;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 13px;
+    padding: 12px 14px;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .short-input-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .short-input-row .txt-input { flex: 1 1 280px; }
+  .char-pill {
+    min-width: 128px;
+    padding: 9px 13px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 900;
+    text-align: center;
+    background: #e2e8f0;
+    color: #334155;
+    border: 2px solid #cbd5e1;
+  }
+  .char-pill.ok {
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    border-color: #6ee7b7;
+  }
+  .char-pill.over {
+    background: var(--rose-soft);
+    color: var(--rose);
+    border-color: #fda4af;
+  }
+  .sample-ans {
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: #fefce8;
+    border: 1.5px solid #fde047;
+    color: #854d0e;
+    font-size: 14.5px;
+    font-weight: 700;
+  }
+
+  /* 目標 3-1 / 3-2 5W1H + 計時器 */
+  .story-picker {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .story-chip {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 2px solid #cbd5e1;
+    background: #fff;
+    font-size: 15px;
+    font-weight: 800;
+    color: #334155;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .story-chip.active {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: #fff;
+  }
+  .w5-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 720px) {
+    .w5-grid { grid-template-columns: 1fr; }
+  }
+  .w5-box {
+    background: #f8fafc;
+    border: 2px solid #cbd5e1;
+    border-radius: 14px;
+    padding: 12px;
+  }
+  .w5-box.wide { grid-column: 1 / -1; }
+  .w5-label {
+    display: block;
+    font-size: 15.5px;
+    font-weight: 900;
+    color: #0f766e;
+    margin-bottom: 6px;
+  }
+
+  .timer-card {
+    background: linear-gradient(135deg, #f0fdfa 0%, #eff6ff 100%);
+    border: 2.5px solid #5eead4;
+    border-radius: 18px;
+    padding: 18px;
+    margin-top: 14px;
+  }
+  .timer-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .timer-display {
+    font-size: 42px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    color: #0f172a;
+    line-height: 1.1;
+  }
+  .timer-display.done { color: var(--emerald); }
+  .timer-track {
+    width: 100%;
+    height: 14px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    overflow: hidden;
+    margin: 12px 0;
+  }
+  .timer-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #0d9488, #2563eb);
+    transition: width 0.25s linear;
+  }
+  .timer-fill.done { background: linear-gradient(90deg, #059669, #10b981); }
+  .check-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 10px;
+  }
+  .check-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 13px;
+    border-radius: 12px;
+    background: #fff;
+    border: 2px solid #cbd5e1;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    user-select: none;
+  }
+  .check-pill input { width: 18px; height: 18px; accent-color: var(--teal); }
+
+  /* 目標 4-1 / 2-2 / 4-2 對話接力 */
+  .scenario-card {
+    border: 2px solid #bfdbfe;
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 16px;
+    background: #f8fafc;
+  }
+  .scenario-bg {
+    background: #fff;
+    border: 2px solid #93c5fd;
+    border-radius: 14px;
+    padding: 13px 15px;
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 14px;
+  }
+  .round-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .round-box {
+    background: #fff;
+    border: 2px solid #cbd5e1;
+    border-radius: 15px;
+    padding: 14px 15px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .round-box.completed {
+    border-color: #34d399;
+    background: #ecfdf5;
+  }
+  .round-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .round-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 14.5px;
+    font-weight: 900;
+  }
+  .opp-line {
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #1e293b;
+    margin-bottom: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .dual-cue {
+    padding: 10px 13px;
+    border-radius: 12px;
+    background: #fffbeb;
+    border: 1.5px solid #fde68a;
+    font-size: 15.5px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .cue-blue { color: #1d4ed8; font-weight: 900; background: #dbeafe; padding: 1px 6px; border-radius: 6px; }
+  .cue-orange { color: #c2410c; font-weight: 900; background: #ffedd5; padding: 1px 6px; border-radius: 6px; }
+
+  .round-meter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 11px 15px;
+    border-radius: 14px;
+    background: #eff6ff;
+    border: 2px solid #93c5fd;
+    font-size: 16px;
+    font-weight: 900;
+    color: #1e3a8a;
+    margin-bottom: 12px;
+  }
+  .round-meter.ok {
+    background: var(--emerald-soft);
+    border-color: #34d399;
+    color: var(--emerald);
+  }
+
+  /* 三段式評分列 */
+  .score-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1.5px dashed #cbd5e1;
+  }
+  .score-label {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .score-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+  .sc-btn {
+    border: 2px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 11px;
+    padding: 7px 13px;
+    font-size: 14.5px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .sc-btn.indep.active {
+    background: #059669;
+    border-color: #059669;
+    color: #fff;
+  }
+  .sc-btn.cue.active {
+    background: #d97706;
+    border-color: #d97706;
+    color: #fff;
+  }
+  .sc-btn.retry.active {
+    background: #e11d48;
+    border-color: #e11d48;
+    color: #fff;
+  }
+
+  /* 教師即時紀錄區（底部常駐完整呈現，不裁切） */
+  .teacher-panel {
+    background: #fff;
+    border: 2.5px solid #1d4ed8;
+    border-radius: 22px;
+    padding: 20px 22px;
+    box-shadow: 0 10px 26px rgba(29, 78, 216, 0.12);
+    margin-top: 24px;
+  }
+  .tp-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .tp-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 900;
+    color: #1e3a8a;
+  }
+  .tp-tag-wrap {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tp-tag-wrap label { font-size: 14.5px; font-weight: 800; color: var(--muted); }
+  .tp-tag-input {
+    width: 170px;
+    padding: 8px 11px;
+    border: 2px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    font-weight: 700;
+  }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .stat-card {
+    background: #f8fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 11px 13px;
+  }
+  .stat-card.tested { border-color: #93c5fd; background: #eff6ff; }
+  .stat-code { font-size: 14px; font-weight: 900; color: #1e3a8a; }
+  .stat-val { font-size: 19px; font-weight: 900; color: #0f172a; margin: 3px 0; }
+  .stat-sub { font-size: 13px; font-weight: 700; color: var(--muted); }
+
+  .draft-box {
+    background: #f8fafc;
+    border: 2px solid #cbd5e1;
+    border-radius: 15px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+  .draft-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #1e3a8a;
+  }
+  .draft-area {
+    width: 100%;
+    min-height: 92px;
+    padding: 11px 13px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 11px;
+    font-size: 15.5px;
+    font-family: inherit;
+    line-height: 1.6;
+    color: var(--ink);
+    background: #fff;
+  }
+  .tp-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    align-items: center;
+  }
+  .history-details {
+    margin-top: 14px;
+    border-top: 1.5px dashed #cbd5e1;
+    padding-top: 12px;
+  }
+  .history-details summary {
+    font-size: 15.5px;
+    font-weight: 900;
+    color: #334155;
+    cursor: pointer;
+    user-select: none;
+  }
+  .history-list {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .history-item {
+    background: #f8fafc;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 12px;
+    padding: 10px 13px;
+    font-size: 14px;
+  }
+  .toast {
+    position: fixed;
+    bottom: 22px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #0f172a;
+    color: #fff;
+    padding: 11px 20px;
+    border-radius: 999px;
+    font-size: 15px;
+    font-weight: 800;
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 9999;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div>
+      <h1 class="hero-title">💬 思辨與對話・期末衝刺互動評量</h1>
+      <p class="hero-sub">六年級溝通訓練｜語意泡泡圖（1-1）・15字精簡（2-1）・5W1H重述（3-1/3-2）・3輪對話與轉折句（4-1/2-2/4-2）</p>
+    </div>
+    <div class="hero-tools">
+      <button type="button" class="btn btn-glass active" id="btnToggleHints">🎨 顯示提示：開</button>
+      <button type="button" class="btn btn-glass" id="btnToggleSpeed">🔊 正常語速</button>
+      <button type="button" class="btn btn-glass active" id="btnToggleSfx">🔔 音效：開</button>
+    </div>
+  </header>
+
+  <nav class="lesson-tabs" role="tablist" aria-label="三堂課切換">
+    <button type="button" class="lesson-tab active" data-lesson="1" role="tab" aria-selected="true">
+      <div class="lt-head"><span>📘 第 1 堂</span><span class="lt-badge" id="badgeL1">0/8 題</span></div>
+      <div class="lt-meta">1-1 泡泡圖 ＋ 2-1 縮句 ＋ 3-1/3-2 故事重述</div>
+    </button>
+    <button type="button" class="lesson-tab" data-lesson="2" role="tab" aria-selected="false">
+      <div class="lt-head"><span>🗣️ 第 2 堂</span><span class="lt-badge" id="badgeL2">0/13 題</span></div>
+      <div class="lt-meta">1-1 泡泡圖 ＋ 2-1 縮句 ＋ 4-1/2-2/4-2 對話接力</div>
+    </button>
+    <button type="button" class="lesson-tab" data-lesson="3" role="tab" aria-selected="false">
+      <div class="lt-head"><span>🏆 第 3 堂（總結）</span><span class="lt-badge" id="badgeL3">0/12 題</span></div>
+      <div class="lt-meta">全目標綜合實戰檢核（升國中調適情境）</div>
+    </button>
+  </nav>
+
+  <!-- ==================== 第 1 堂 ==================== -->
+  <section class="panel active" id="panel-1">
+    <div class="section-card">
+      <div class="sec-header">
+        <h2 class="sec-title">🫧 關卡一：語意泡泡圖（相似詞與相反詞）</h2>
+        <span class="goal-tag">目標 1-1｜紙筆 A・標準 4・支持 I</span>
+      </div>
+      <div class="tip-box hint-only">
+        <strong>作答說明：</strong>閱讀語境句後，針對粗體核心詞各找出 <strong>2 個相似詞</strong> 與 <strong>2 個相反詞</strong>（每詞 4 格，2 詞共 8 格；對 7 格以上達 87.5% 即達標）。
+      </div>
+      <div id="l1-bubbles"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="sec-header">
+        <h2 class="sec-title">✂️ 關卡二：長篇複合句「換句話說」（限 15 字以內）</h2>
+        <span class="goal-tag">目標 2-1｜紙筆 A・標準 4・支持 I</span>
+      </div>
+      <div class="tip-box hint-only">
+        <strong>縮句三步驟：</strong>① 抓主幹（誰＋核心事件或結果）➔ ② 刪枝葉（去掉冗長修飾與舉例）➔ ③ 換精準短詞並點數確認<strong>不超過 15 個國字</strong>（不含標點符號）。<br>
+        <strong>示範：</strong>「因為昨天下午突然下起傾盆大雨，全班期待的校外教學被迫延期到下個月。」➔ <strong>大雨導致校外教學延期。</strong>（10 字）
+      </div>
+      <div id="l1-shorts"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="sec-header">
+        <h2 class="sec-title">📖 關卡三：5W1H 故事結構板 ＋ 60 秒口頭重述</h2>
+        <span class="goal-tag">目標 3-1（A / IV）＆ 3-2（B / I）</span>
+      </div>
+      <div id="l1-story"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 第 2 堂 ==================== -->
+  <section class="panel" id="panel-2">
+    <div class="section-card">
+      <div class="sec-header">
+        <h2 class="sec-title">🫧 關卡一：語意泡泡圖（相似詞與相反詞）</h2>
+        <span class="goal-tag">目標 1-1｜紙筆 A・標準 4・支持 I</span>
+      </div>
+      <div class="tip-box hint-only">
+        <strong>作答說明：</strong>閱讀語境句後，針對粗體核心詞各寫出 <strong>2 組相似詞</strong> 與 <strong>2 組相反詞</strong>。
+      </div>
+      <div id="l2-bubbles"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="sec-header">
+        <h2 class="sec-title">✂️ 關卡二：長篇複合句「換句話說」（限 15 字以內）</h2>
+        <span class="goal-tag">目標 2-1｜紙筆 A・標準 4・支持 I</span>
+      </div>
+      <div class="tip-box hint-only">
+        <strong>挑戰提醒：</strong>保留原句核心意思，把字數精簡至 <strong>15 字以內</strong>（系統會自動排除標點符號計算國字數）。
+      </div>
+      <div id="l2-shorts"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="sec-header">
+        <h2 class="sec-title">🤝 關卡三：一對一角色扮演 3 輪對話接力</h2>
+        <span class="goal-tag">目標 4-1（D / I）＆ 2-2（B / I）＆ 4-2（D / I）</span>
+      </div>
+      <div class="tip-box hint-only">
+        <strong>對話接力秘訣：</strong>每輪先專心聆聽對手難題，結合 <span class="cue-blue">藍色：同理與禮貌句型（目標 4-2）</span> 與 <span class="cue-orange">橘色：「雖然……但是……」轉折句（目標 2-2）</span> 回應並反問，維持 <strong>3 輪不中斷（目標 4-1）</strong>！可點上方「🎨 顯示提示」隱藏提示測試獨立類化。
+      </div>
+      <div id="l2-dialogues"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 第 3 堂（總結） ==================== -->
+  <section class="panel" id="panel-3">
+    <div class="section-card">
+      <div class="sec-header">
+        <h2 class="sec-title">🫧 總結一：語意泡泡圖（綜合思辨詞彙）</h2>
+        <span class="goal-tag">目標 1-1｜總結性評量</span>
+      </div>
+      <div id="l3-bubbles"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="sec-header">
+        <h2 class="sec-title">✂️ 總結二：長篇複合句精簡 15 字以內（綜合議題與國中調適）</h2>
+        <span class="goal-tag">目標 2-1｜總結性評量</span>
+      </div>
+      <div id="l3-shorts"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="sec-header">
+        <h2 class="sec-title">📖 總結三：5W1H 結構板與 60 秒流暢故事重述</h2>
+        <span class="goal-tag">目標 3-1 ＆ 3-2｜總結性評量</span>
+      </div>
+      <div id="l3-story"></div>
+    </div>
+
+    <div class="section-card">
+      <div class="sec-header">
+        <h2 class="sec-title">🎓 總結四：升國中分組討論與自我倡導 3 輪對話</h2>
+        <span class="goal-tag">目標 4-1 ＆ 2-2 ＆ 4-2｜總結性評量</span>
+      </div>
+      <div id="l3-dialogues"></div>
+    </div>
+  </section>
+
+  <!-- ==================== 教師即時評分與紀錄區（常駐底部，完整呈現） ==================== -->
+  <section class="teacher-panel" aria-label="教師即時紀錄區">
+    <div class="tp-head">
+      <h2 class="tp-title">📋 教師即時評量儀表板與巡迴紀錄草稿</h2>
+      <div class="tp-tag-wrap">
+        <label for="optStudentTag">選填代稱：</label>
+        <input type="text" id="optStudentTag" class="tp-tag-input" placeholder="選填（預設空白）" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="stats-grid" id="statsGrid"></div>
+
+    <div class="draft-box">
+      <div class="draft-meta">
+        <span>✍️ 自動生成巡迴輔導觀察草稿（自動排除未測目標）</span>
+        <span id="draftCharCount">0 字</span>
+      </div>
+      <textarea id="draftText" class="draft-area" readonly></textarea>
+    </div>
+
+    <div class="tp-actions">
+      <button type="button" class="btn btn-primary" id="btnCopyDraft">📋 一鍵複製紀錄</button>
+      <button type="button" class="btn btn-teal" id="btnSaveHistory">💾 儲存本次紀錄</button>
+      <button type="button" class="btn btn-soft" id="btnExportHistory">📤 匯出歷程報告</button>
+      <button type="button" class="btn btn-danger" id="btnClearSession" style="margin-left:auto;">🗑️ 清除本次紀錄</button>
+    </div>
+
+    <details class="history-details" id="historyDetails">
+      <summary>📂 歷史進步紀錄（本機 localStorage：<span id="historyCount">0</span> 筆）</summary>
+      <div class="history-list" id="historyList"></div>
+    </details>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  const PAGE_ID = '4-0-6';
+  const STORAGE_KEY = 'teaching_4-0-6_v1';
+  const HISTORY_KEY = 'teaching_4-0-6_history_v1';
+
+  // ===== 教材題庫資料（完全去個人化、零疊字、緊扣 115-1 目標）=====
+  const BUBBLE_DATA = {
+    1: [
+      {
+        id: 'g11_l1_1', lesson: 1, word: '勇敢',
+        sentence: '面對突如其來的暴風雨，少年依然勇敢地踏上送信的路途，沒有絲毫退縮。',
+        simRef: '參考相似詞：無畏、英勇、果敢、膽大',
+        antRef: '參考相反詞：怯懦、膽小、畏縮、退卻'
+      },
+      {
+        id: 'g11_l1_2', lesson: 1, word: '謹慎',
+        sentence: '經歷過上次的誤會之後，她在邀請朋友聚會前變得更加謹慎，再三確認每個細節。',
+        simRef: '參考相似詞：小心、審慎、細心、慎重',
+        antRef: '參考相反詞：草率、大意、魯莽、粗心'
+      }
+    ],
+    2: [
+      {
+        id: 'g11_l2_1', lesson: 2, word: '慷慨',
+        sentence: '為了讓每個人都能愉快參加交換禮物，她慷慨地拿出珍藏文具和大家分享。',
+        simRef: '參考相似詞：大方、寬厚、豪爽、無私',
+        antRef: '參考相反詞：吝嗇、小氣、自私、苛刻'
+      },
+      {
+        id: 'g11_l2_2', lesson: 2, word: '團結',
+        sentence: '雖然組員起初意見分歧，但充分溝通後大家決定團結合作，順利完成海報。',
+        simRef: '參考相似詞：合作、齊心、同心、凝聚',
+        antRef: '參考相反詞：分裂、渙散、內鬨、獨行'
+      }
+    ],
+    3: [
+      {
+        id: 'g11_l3_1', lesson: 3, word: '謙虛',
+        sentence: '即使在演說比賽中獲得第一名，她依然保持謙虛態度，感謝師長與同學協助。',
+        simRef: '參考相似詞：虛心、謙遜、低調、客氣',
+        antRef: '參考相反詞：驕傲、自大、狂妄、傲慢'
+      },
+      {
+        id: 'g11_l3_2', lesson: 3, word: '冷靜',
+        sentence: '當同學不慎弄壞文具又推卸責任時，她先深呼吸保持冷靜，再理性地溝通。',
+        simRef: '參考相似詞：鎮定、沉著、平靜、理智',
+        antRef: '參考相反詞：衝動、慌張、暴躁、激動'
+      }
+    ]
+  };
+
+  const SHORT_DATA = {
+    1: [
+      {
+        id: 'g21_l1_1', lesson: 1, no: 1,
+        orig: '因為安妮一時粗心大意拿錯瓶子，不慎把果酒當成覆盆子汁倒給好朋友喝，結果引起一場讓大人非常生氣的誤會。',
+        sample: '安妮倒錯酒引起一場誤會。'
+      },
+      {
+        id: 'g21_l1_2', lesson: 1, no: 2,
+        orig: '雖然巴利夫人起初氣得不准女兒再和安妮見面，但是看見安妮流淚真誠承認錯誤後，她的態度終於逐漸軟化了。',
+        sample: '安妮真誠道歉讓夫人原諒她。'
+      },
+      {
+        id: 'g21_l1_3', lesson: 1, no: 3,
+        orig: '當我們發現自己不慎做錯事情或造成別人困擾時，與其持續找藉口逃避責任，不如勇敢向對方說一聲對不起。',
+        sample: '做錯事要勇敢道歉不找藉口。'
+      },
+      {
+        id: 'g21_l1_4', lesson: 1, no: 4,
+        orig: '這場突如其來的下午茶風波不僅讓安妮深刻體會細心確認的重要，同時也讓她更加珍惜與好朋友得來不易的友誼。',
+        sample: '風波讓安妮更細心並珍惜友誼。'
+      },
+      {
+        id: 'g21_l1_5', lesson: 1, no: 5,
+        orig: '即使對方因為還在氣頭上而暫時不想聽任何解釋，只要我們持續用實際行動展現改變誠意，時間久了定能化解心結。',
+        sample: '用實際行動展現誠意能化解心結。'
+      }
+    ],
+    2: [
+      {
+        id: 'g21_l2_1', lesson: 2, no: 1,
+        orig: '儘管屋外刮著強烈寒風而且天色越來越暗，年邁的老郵差為了不辜負居民期待，仍然堅持把最後一封信送到家。',
+        sample: '老郵差冒寒風堅持送完信。'
+      },
+      {
+        id: 'g21_l2_2', lesson: 2, no: 2,
+        orig: '看到老郵差在半路上不慎跌倒受傷、動彈不得的時候，男孩沒有因害怕而轉身逃跑，反而立刻冷靜想辦法求救。',
+        sample: '男孩見郵差受傷冷靜求救。'
+      },
+      {
+        id: 'g21_l2_3', lesson: 2, no: 3,
+        orig: '所謂真正的英雄不一定是擁有神奇超能力的大人物，而是願意在別人最需要幫助的危急時刻挺身而出的普通人。',
+        sample: '在危急時助人就是真英雄。'
+      },
+      {
+        id: 'g21_l2_4', lesson: 2, no: 4,
+        orig: '這趟充滿考驗的送信任務雖然讓男孩全身淋濕又筋疲力盡，卻也讓他從中獲得前所未有的自信與克服困難的勇氣。',
+        sample: '困難任務讓男孩更有自信勇氣。'
+      },
+      {
+        id: 'g21_l2_5', lesson: 2, no: 5,
+        orig: '為了避免在陌生環境中迷路而發生危險，出發前一定要先仔細閱讀地圖與導覽解說，並且隨時留意周遭安全標示。',
+        sample: '出門前看懂地圖並留意安全。'
+      }
+    ],
+    3: [
+      {
+        id: 'g21_l3_1', lesson: 3, no: 1,
+        orig: '雖然學校禁止外購含糖飲料會讓部分同學覺得少了樂趣，但是為了減少垃圾量與維護大家健康，這項規定仍有必要。',
+        sample: '為減廢護健康禁購飲料有必要。'
+      },
+      {
+        id: 'g21_l3_2', lesson: 3, no: 2,
+        orig: '閱讀新聞或網路上的熱門討論文章時，我們必須先仔細區分哪些是客觀發生的事實、哪些只是作者個人主觀觀點。',
+        sample: '閱讀文章要區分事實與觀點。'
+      },
+      {
+        id: 'g21_l3_3', lesson: 3, no: 3,
+        orig: '有時別人說出口的話聽起來像開玩笑或抱怨，其實背後隱藏著推卸責任或想尋求安慰的想法，需要細心體會。',
+        sample: '要細心體會話語背後的潛台詞。'
+      },
+      {
+        id: 'g21_l3_4', lesson: 3, no: 4,
+        orig: '即將升上國中面對更多元的課程與新同學，只要提前了解校規作息並善用聽覺輔具，就能幫助自己更順利適應。',
+        sample: '了解作息善用輔具助適應國中。'
+      },
+      {
+        id: 'g21_l3_5', lesson: 3, no: 5,
+        orig: '只要在發表意見前先在心裡把觀點、理由和生活實例有條理地組織起來，就能在台上用清晰自信的聲音說服聽眾。',
+        sample: '先組織觀點理由實例更能說服人。'
+      }
+    ]
+  };
+
+  const STORY_CONFIG = {
+    1: {
+      key: 'story_l1',
+      g31: 'g31_l1',
+      g32: 'g32_l1',
+      presets: ['〈小英雄與老郵差〉', '〈下午茶風波〉', '自選課外故事'],
+      skeleton: '「我要分享的故事是〈＿＿〉。故事發生在（時間與地點），主角有（人物）。一開始因為（起因），結果發生了（衝突點）。後來主角決定（解決關鍵），最後（結局）。這個故事讓我學到＿＿。」'
+    },
+    3: {
+      key: 'story_l3',
+      g31: 'g31_l3',
+      g32: 'g32_l3',
+      presets: ['〈耶誕節〉', '〈大小剛好的鞋子〉', '自選長篇故事'],
+      skeleton: '「我要分享的故事是〈＿＿〉。故事背景在（時間、地點、人物）。事件起因是（起因），過程遇到（衝突點）。主角透過（解決關鍵）化解難題，最後（結局與啟示）。」'
+    }
+  };
+
+  const DIALOGUE_DATA = {
+    2: [
+      {
+        id: 'dlg_l2_a', lesson: 2, title: '情境 A：耶誕同樂會交換禮物預算',
+        bg: '班級要舉辦耶誕同樂會交換禮物，組員提議規定「每個人都要買 500 元以上的高價禮物」，但你覺得金額太高會造成部分同學負擔。',
+        g41: 'g41_l2_a', g22: 'g22_l2_a', g42: 'g42_l2_a',
+        rounds: [
+          {
+            no: 1, title: '第 1 輪：傾聽並溫和表達不同意見',
+            opp: '對手說：「買 500 元以上的禮物拆起來才驚喜啊！便宜的東西沒什麼誠意吧？」',
+            cueHtml: '<span class="cue-blue">我理解你希望禮物很有驚喜感</span>，<span class="cue-orange">雖然</span>高價禮物比較豐富，<span class="cue-orange">但是</span>預算訂太高可能會讓部分同學有壓力，我們可以把上限調整在 200 元以內嗎？'
+          },
+          {
+            no: 2, title: '第 2 輪：回應反駁並提出具體方案',
+            opp: '對手反駁：「可是 200 元能買到什麼？如果大家買到不好用的文具，活動會不會很無聊？」',
+            cueHtml: '<span class="cue-blue">你擔心禮物不實用的話</span>，<span class="cue-orange">雖然</span>金額降低，<span class="cue-orange">但是</span>我們可以加上「實用文具或創意手作」主題規則，你覺得這樣可行嗎？'
+          },
+          {
+            no: 3, title: '第 3 輪：整合共識與禮貌收尾',
+            opp: '對手態度軟化：「加上主題限制聽起來還不錯，那我們下一步要先做什麼？」',
+            cueHtml: '<span class="cue-blue">謝謝你願意一起討論！</span>那我們先列出三個推薦主題，下課時拿給全組投票決定，好嗎？'
+          }
+        ]
+      },
+      {
+        id: 'dlg_l2_b', lesson: 2, title: '情境 B：自然課分組海報分工摩擦',
+        bg: '自然課分組製作海報，時間只剩兩節課，但有位組員一直找旁邊同學聊天、沒有幫忙查資料或畫圖。',
+        g41: 'g41_l2_b', g22: 'g22_l2_b', g42: 'g42_l2_b',
+        rounds: [
+          {
+            no: 1, title: '第 1 輪：同理接話並表達擔心',
+            opp: '對手說：「哎呀，時間還很充裕啦，我等一下再畫就好，不用那麼緊張！」',
+            cueHtml: '<span class="cue-blue">我知道你想先輕鬆聊天一下</span>，<span class="cue-orange">雖然</span>現在離交件還有兩節課，<span class="cue-orange">但是</span>海報內容還很多，我們先分配每人負責的區塊，你覺得如何？'
+          },
+          {
+            no: 2, title: '第 2 輪：追問困難並提供選擇',
+            opp: '對手反駁：「可是我不擅長畫圖，畫不好看又會被嫌棄，乾脆你們畫就好了！」',
+            cueHtml: '<span class="cue-blue">原來你擔心畫圖不好看</span>，<span class="cue-orange">雖然</span>你不想負責插圖，<span class="cue-orange">但是</span>你可以幫忙查資料或寫標題字，這兩項你想選哪一個？'
+          },
+          {
+            no: 3, title: '第 3 輪：確認行動與感謝合作',
+            opp: '對手點頭：「如果是查資料和寫大標題，那我可以現在就開始！」',
+            cueHtml: '<span class="cue-blue">太好了，謝謝你的幫忙！</span>那你先整理標題，我負責版面草圖，十分鐘後我們一起核對進度！'
+          }
+        ]
+      }
+    ],
+    3: [
+      {
+        id: 'dlg_l3_c', lesson: 3, title: '情境 C：升國中分組討論與吵雜環境自我倡導',
+        bg: '升上國中後第一次分組討論報告主題，教室十分吵雜導致你沒聽清楚組長的說明，而且你對組長提的題目有不同建議。',
+        g41: 'g41_l3_c', g22: 'g22_l3_c', g42: 'g42_l3_c',
+        rounds: [
+          {
+            no: 1, title: '第 1 輪：自我倡導澄清並確認重點',
+            opp: '組長快速說完：「那我們就決定做宇宙黑洞研究，下週各自交三頁報告，沒問題吧？」（周圍十分吵雜）',
+            cueHtml: '<span class="cue-blue">不好意思，剛剛教室比較吵，我沒聽清楚報告題目和分工</span>，可以請你面對我再說一次重點嗎？'
+          },
+          {
+            no: 2, title: '第 2 輪：傾聽重述後溫和提出不同想法',
+            opp: '組長重述後問：「就是宇宙黑洞，一人寫三頁，你覺得怎樣？」',
+            cueHtml: '<span class="cue-blue">謝謝你再說明一次！</span><span class="cue-orange">雖然</span>宇宙黑洞很有趣，<span class="cue-orange">但是</span>資料較艱深，若改成「校園節能行動」更容易找生活實例，大家覺得如何？'
+          },
+          {
+            no: 3, title: '第 3 輪：傾聽回饋並達成折衷共識',
+            opp: '組長回應：「節能行動好像比較好找資料，那我們要怎麼開始分工才不會重複？」',
+            cueHtml: '<span class="cue-blue">很高興我們達成共識！</span>我們先把報告分成「現況調查、改善方案、結論」三部分，每人挑一塊並寫進群組備忘，這樣可以嗎？'
+          }
+        ]
+      }
+    ]
+  };
+
+  // ===== 狀態管理 =====
+  let state = {
+    lesson: 1,
+    hintsOn: true,
+    sfxOn: true,
+    slowSpeech: false,
+    optTag: '',
+    scores: {},        // key -> 'indep' | 'cue' | 'retry'
+    bubbles: {},       // id -> { s1, s2, a1, a2 }
+    shorts: {},        // id -> string
+    stories: {
+      story_l1: { title: '〈小英雄與老郵差〉', w1: '', w2: '', w3: '', w4: '', w5: '', sec: 0, chk: [false, false, false] },
+      story_l3: { title: '〈耶誕節〉', w1: '', w2: '', w3: '', w4: '', w5: '', sec: 0, chk: [false, false, false] }
+    },
+    rounds: {},        // dlgId -> [bool, bool, bool]
+    updatedAt: 0
+  };
+
+  const timers = {}; // key -> intervalId
+
+  // ===== 音效與語音（Web Audio API + Web Speech API zh-TW）=====
+  let audioCtx = null;
+  let voicesReady = [];
+
+  function unlockAudio() {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {}
+  }
+
+  function playTone(type) {
+    if (!state.sfxOn) return;
+    unlockAudio();
+    if (!audioCtx) return;
+    try {
+      const now = audioCtx.currentTime;
+      const playNote = (freq, start, dur, vol) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + start);
+        gain.gain.setValueAtTime(vol, now + start);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + start + dur);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + start);
+        osc.stop(now + start + dur);
+      };
+      if (type === 'star') {
+        playNote(587.3, 0, 0.12, 0.14);
+        playNote(880, 0.1, 0.18, 0.16);
+      } else if (type === 'cue') {
+        playNote(523.25, 0, 0.12, 0.12);
+      } else if (type === 'done') {
+        playNote(523.25, 0, 0.12, 0.14);
+        playNote(659.25, 0.11, 0.12, 0.14);
+        playNote(783.99, 0.22, 0.22, 0.16);
+      } else {
+        playNote(392, 0, 0.08, 0.08);
+      }
+    } catch (e) {}
+  }
+
+  function loadVoices() {
+    if (!window.speechSynthesis) return;
+    voicesReady = window.speechSynthesis.getVoices() || [];
+  }
+  if (window.speechSynthesis) {
+    loadVoices();
+    if ('onvoiceschanged' in window.speechSynthesis) {
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+  }
+
+  function speakText(text) {
+    unlockAudio();
+    if (!window.speechSynthesis || !text) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-TW';
+      u.rate = state.slowSpeech ? 0.72 : (window.TeachingCore ? window.TeachingCore.getRate() : 0.95);
+      const tw = voicesReady.find(v => /zh[-_]TW/i.test(v.lang)) || voicesReady.find(v => /^zh/i.test(v.lang));
+      if (tw) u.voice = tw;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  // 計算核心短句中文字數（排除標點符號與空白）
+  function countCoreChars(str) {
+    const cleaned = String(str || '').replace(/[\s，。、！？；：「」『』（）()《》〈〉—….,!?;:'"\-]/g, '');
+    return Array.from(cleaned).length;
+  }
+
+  function esc(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // ===== 讀寫 localStorage 與 TeachingCore 同步 =====
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === 'object') {
+          state = Object.assign(state, parsed);
+          state.scores = parsed.scores || {};
+          state.bubbles = parsed.bubbles || {};
+          state.shorts = parsed.shorts || {};
+          state.rounds = parsed.rounds || {};
+          if (parsed.stories) {
+            state.stories.story_l1 = Object.assign(state.stories.story_l1, parsed.stories.story_l1 || {});
+            state.stories.story_l3 = Object.assign(state.stories.story_l3, parsed.stories.story_l3 || {});
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
+  function saveState() {
+    state.updatedAt = Date.now();
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    updateStatsAndDraft();
+    if (window.TeachingCore) {
+      window.TeachingCore.notifySaved(state);
+    }
+  }
+
+  // ===== 三段式評分 HTML =====
+  function renderScoreBar(scoreKey, label) {
+    const cur = state.scores[scoreKey] || '';
+    return `
+      <div class="score-bar" data-score-key="${scoreKey}">
+        <span class="score-label">${label}</span>
+        <div class="score-btns">
+          <button type="button" class="sc-btn indep ${cur === 'indep' ? 'active' : ''}" data-set-score="${scoreKey}" data-val="indep">⭐ 獨立正確</button>
+          <button type="button" class="sc-btn cue ${cur === 'cue' ? 'active' : ''}" data-set-score="${scoreKey}" data-val="cue">💡 提示後正確</button>
+          <button type="button" class="sc-btn retry ${cur === 'retry' ? 'active' : ''}" data-set-score="${scoreKey}" data-val="retry">🔄 再練一次</button>
+        </div>
+      </div>
+    `;
+  }
+
+  // ===== 渲染各關卡 =====
+  function renderBubbles(lessonNum, containerId) {
+    const list = BUBBLE_DATA[lessonNum] || [];
+    const el = document.getElementById(containerId);
+    el.innerHTML = list.map(item => {
+      const vals = state.bubbles[item.id] || { s1: '', s2: '', a1: '', a2: '' };
+      const markedSent = esc(item.sentence).replace(item.word, `<span class="kw-mark">${item.word}</span>`);
+      return `
+        <div class="bubble-card">
+          <div class="context-row">
+            <span>📖 語境句：${markedSent}</span>
+            <button type="button" class="btn btn-soft btn-sm" data-speak="${esc(item.sentence)}">🔊 朗讀語境</button>
+          </div>
+          <div class="bubble-grid">
+            <div class="bubble-col sim">
+              <div class="bubble-col-title">🔵 相似詞泡泡（各寫 2 個）</div>
+              <div class="input-pair">
+                <input type="text" class="txt-input" data-bubble="${item.id}" data-field="s1" value="${esc(vals.s1)}" placeholder="相似詞 1">
+                <input type="text" class="txt-input" data-bubble="${item.id}" data-field="s2" value="${esc(vals.s2)}" placeholder="相似詞 2">
+              </div>
+              <div class="ref-pills hint-only">💡 ${item.simRef}</div>
+            </div>
+            <div class="bubble-core">${item.word}</div>
+            <div class="bubble-col ant">
+              <div class="bubble-col-title">🔴 相反詞泡泡（各寫 2 個）</div>
+              <div class="input-pair">
+                <input type="text" class="txt-input" data-bubble="${item.id}" data-field="a1" value="${esc(vals.a1)}" placeholder="相反詞 1">
+                <input type="text" class="txt-input" data-bubble="${item.id}" data-field="a2" value="${esc(vals.a2)}" placeholder="相反詞 2">
+              </div>
+              <div class="ref-pills hint-only">💡 ${item.antRef}</div>
+            </div>
+          </div>
+          ${renderScoreBar(item.id, '教師評分（目標 1-1：找出 2 組相似詞與相反詞）')}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderShorts(lessonNum, containerId) {
+    const list = SHORT_DATA[lessonNum] || [];
+    const el = document.getElementById(containerId);
+    el.innerHTML = list.map(item => {
+      const val = state.shorts[item.id] || '';
+      const cnt = countCoreChars(val);
+      const pillCls = cnt === 0 ? '' : (cnt <= 15 ? 'ok' : 'over');
+      const pillText = cnt === 0 ? '0 / 15 字' : (cnt <= 15 ? `✓ ${cnt} / 15 字` : `⚠️ ${cnt} / 15 字`);
+      return `
+        <div class="short-item">
+          <div class="orig-sent">
+            <span><strong>第 ${item.no} 題：</strong>${esc(item.orig)}</span>
+            <button type="button" class="btn btn-soft btn-sm" style="flex-shrink:0;" data-speak="${esc(item.orig)}">🔊 朗讀</button>
+          </div>
+          <div class="short-input-row">
+            <input type="text" class="txt-input" data-short="${item.id}" value="${esc(val)}" placeholder="請用換句話說精簡成 15 字以內核心短句...">
+            <span class="char-pill ${pillCls}" id="cnt_${item.id}">${pillText}</span>
+          </div>
+          <div class="sample-ans hint-only">💡 參考精簡範例：${esc(item.sample)}（${countCoreChars(item.sample)} 字）</div>
+          ${renderScoreBar(item.id, '教師評分（目標 2-1：語意完整且 ≤ 15 字）')}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function formatSec(sec) {
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+  }
+
+  function renderStory(lessonNum, containerId) {
+    const cfg = STORY_CONFIG[lessonNum];
+    const st = state.stories[cfg.key];
+    const el = document.getElementById(containerId);
+    const pct = Math.min(100, Math.round((st.sec / 60) * 100));
+    const isDone = st.sec >= 60;
+    el.innerHTML = `
+      <div class="story-picker">
+        ${cfg.presets.map(p => `<button type="button" class="story-chip ${st.title === p ? 'active' : ''}" data-story-pick="${cfg.key}" data-title="${esc(p)}">${esc(p)}</button>`).join('')}
+        <input type="text" class="txt-input" style="max-width:240px;padding:7px 11px;font-size:15px;" data-story-field="${cfg.key}" data-field="title" value="${esc(st.title)}" placeholder="或輸入自選故事名稱">
+      </div>
+      <div class="w5-grid">
+        <div class="w5-box">
+          <label class="w5-label">1. 背景要素（When 時間 / Where 地點 / Who 人物）</label>
+          <textarea class="txt-area" data-story-field="${cfg.key}" data-field="w1" placeholder="時間、地點與主要角色...">${esc(st.w1)}</textarea>
+        </div>
+        <div class="w5-box">
+          <label class="w5-label">2. 起因（Why 為什麼發生？）</label>
+          <textarea class="txt-area" data-story-field="${cfg.key}" data-field="w2" placeholder="事件如何開始？為何引發後續問題？">${esc(st.w2)}</textarea>
+        </div>
+        <div class="w5-box">
+          <label class="w5-label">3. 經過與衝突點（What 遇到什麼危機？）</label>
+          <textarea class="txt-area" data-story-field="${cfg.key}" data-field="w3" placeholder="故事中最緊張或最困難的衝突點...">${esc(st.w3)}</textarea>
+        </div>
+        <div class="w5-box">
+          <label class="w5-label">4. 解決關鍵（How 如何化解危機？）</label>
+          <textarea class="txt-area" data-story-field="${cfg.key}" data-field="w4" placeholder="主角採取什麼行動化解難題？">${esc(st.w4)}</textarea>
+        </div>
+        <div class="w5-box wide">
+          <label class="w5-label">5. 結局與啟示（Result 最後結果與學到什麼？）</label>
+          <textarea class="txt-area" data-story-field="${cfg.key}" data-field="w5" placeholder="最終結果與個人反思啟示...">${esc(st.w5)}</textarea>
+        </div>
+      </div>
+      ${renderScoreBar(cfg.g31, '教師評分（目標 3-1：透過 5W1H 整理衝突點與解決關鍵）')}
+
+      <div class="timer-card">
+        <div class="timer-top">
+          <div>
+            <div style="font-size:16.5px;font-weight:900;color:#0f766e;">🎤 目標 3-2 實戰：依五要素流暢重述至少 1 分鐘（60 秒）</div>
+            <div class="timer-display ${isDone ? 'done' : ''}" id="tdisp_${cfg.key}">${formatSec(st.sec)} ${isDone ? '🎉 已達 1 分鐘！' : ''}</div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" class="btn btn-teal" data-timer-act="toggle" data-story-key="${cfg.key}" id="tbtn_${cfg.key}">▶ 開始計時</button>
+            <button type="button" class="btn btn-soft" data-timer-act="reset" data-story-key="${cfg.key}">↺ 重設計時</button>
+          </div>
+        </div>
+        <div class="timer-track"><div class="timer-fill ${isDone ? 'done' : ''}" id="tfill_${cfg.key}" style="width:${pct}%"></div></div>
+        <div class="tip-box hint-only" style="margin-bottom:8px;">
+          <strong>口語重述骨架（視覺提示）：</strong>${cfg.skeleton}
+        </div>
+        <div class="check-row">
+          <label class="check-pill"><input type="checkbox" data-story-chk="${cfg.key}" data-idx="0" ${st.chk[0] ? 'checked' : ''}> 已說出衝突點</label>
+          <label class="check-pill"><input type="checkbox" data-story-chk="${cfg.key}" data-idx="1" ${st.chk[1] ? 'checked' : ''}> 已說出解決關鍵</label>
+          <label class="check-pill"><input type="checkbox" data-story-chk="${cfg.key}" data-idx="2" ${st.chk[2] ? 'checked' : ''}> 語速平穩且達 60 秒</label>
+        </div>
+        ${renderScoreBar(cfg.g32, '教師評分（目標 3-2：依五要素口述長篇故事至少 1 分鐘）')}
+      </div>
+    `;
+  }
+
+  function renderDialogues(lessonNum, containerId) {
+    const list = DIALOGUE_DATA[lessonNum] || [];
+    const el = document.getElementById(containerId);
+    el.innerHTML = list.map(dlg => {
+      const rState = state.rounds[dlg.id] || [false, false, false];
+      const doneCnt = rState.filter(Boolean).length;
+      return `
+        <div class="scenario-card">
+          <h3 style="margin:0 0 10px;font-size:19px;font-weight:900;color:#1e3a8a;">🎭 ${esc(dlg.title)}</h3>
+          <div class="scenario-bg">📌 情境背景：${esc(dlg.bg)}</div>
+          <div class="round-meter ${doneCnt >= 3 ? 'ok' : ''}" id="rmeter_${dlg.id}">
+            <span>🔄 對話輪替進度：${doneCnt} / 3 輪 ${doneCnt >= 3 ? '（✅ 達成至少 3 輪不中斷！）' : ''}</span>
+            <button type="button" class="btn btn-soft btn-sm" data-reset-rounds="${dlg.id}">↺ 重設輪數</button>
+          </div>
+          <div class="round-list">
+            ${dlg.rounds.map((r, idx) => `
+              <div class="round-box ${rState[idx] ? 'completed' : ''}">
+                <div class="round-head">
+                  <span class="round-badge">${esc(r.title)}</span>
+                  <button type="button" class="btn btn-sm ${rState[idx] ? 'btn-teal' : 'btn-soft'}" data-toggle-round="${dlg.id}" data-ridx="${idx}">
+                    ${rState[idx] ? '✅ 本輪已完成' : '○ 標記完成此輪'}
+                  </button>
+                </div>
+                <div class="opp-line">
+                  <span>💬 ${esc(r.opp)}</span>
+                  <button type="button" class="btn btn-amber btn-sm" data-speak="${esc(r.opp)}">🔊 唸對手台詞</button>
+                </div>
+                <div class="dual-cue hint-only">💡 雙色回應鷹架：${r.cueHtml}</div>
+              </div>
+            `).join('')}
+          </div>
+          ${renderScoreBar(dlg.g41, '目標 4-1 評分（聆聽對方並維持對話輪替 ≥ 3 輪不中斷）')}
+          ${renderScoreBar(dlg.g22, '目標 2-2 評分（口語自然運用「雖然……但是……」轉折句）')}
+          ${renderScoreBar(dlg.g42, '目標 4-2 評分（意見不一致時以禮貌句型回應）')}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderAll() {
+    document.body.classList.toggle('hide-hints', !state.hintsOn);
+    const btnH = document.getElementById('btnToggleHints');
+    btnH.textContent = state.hintsOn ? '🎨 顯示提示：開' : '🎨 顯示提示：關';
+    btnH.classList.toggle('active', state.hintsOn);
+
+    const btnS = document.getElementById('btnToggleSfx');
+    btnS.textContent = state.sfxOn ? '🔔 音效：開' : '🔕 音效：關';
+    btnS.classList.toggle('active', state.sfxOn);
+
+    const btnSp = document.getElementById('btnToggleSpeed');
+    btnSp.textContent = state.slowSpeech ? '🐢 慢速示範' : '🔊 正常語速';
+    btnSp.classList.toggle('active', state.slowSpeech);
+
+    document.getElementById('optStudentTag').value = state.optTag || '';
+
+    renderBubbles(1, 'l1-bubbles');
+    renderShorts(1, 'l1-shorts');
+    renderStory(1, 'l1-story');
+
+    renderBubbles(2, 'l2-bubbles');
+    renderShorts(2, 'l2-shorts');
+    renderDialogues(2, 'l2-dialogues');
+
+    renderBubbles(3, 'l3-bubbles');
+    renderShorts(3, 'l3-shorts');
+    renderStory(3, 'l3-story');
+    renderDialogues(3, 'l3-dialogues');
+
+    switchLesson(state.lesson, false);
+    updateStatsAndDraft();
+    renderHistory();
+  }
+
+  function switchLesson(num, doSave) {
+    state.lesson = Number(num) || 1;
+    document.querySelectorAll('.lesson-tab').forEach(b => {
+      const act = Number(b.dataset.lesson) === state.lesson;
+      b.classList.toggle('active', act);
+      b.setAttribute('aria-selected', String(act));
+    });
+    document.querySelectorAll('.panel').forEach(p => {
+      p.classList.toggle('active', p.id === 'panel-' + state.lesson);
+    });
+    if (doSave) saveState();
+  }
+
+  // ===== 統計計算、進度與 90–100 字紀錄草稿 =====
+  const GOAL_GROUPS = [
+    { code: '1-1', name: '語意泡泡圖', keys: ['g11_l1_1', 'g11_l1_2', 'g11_l2_1', 'g11_l2_2', 'g11_l3_1', 'g11_l3_2'], method: 'A紙筆' },
+    { code: '2-1', name: '15字精簡短句', keys: ['g21_l1_1','g21_l1_2','g21_l1_3','g21_l1_4','g21_l1_5','g21_l2_1','g21_l2_2','g21_l2_3','g21_l2_4','g21_l2_5','g21_l3_1','g21_l3_2','g21_l3_3','g21_l3_4','g21_l3_5'], method: 'A紙筆' },
+    { code: '3-1', name: '5W1H結構板', keys: ['g31_l1', 'g31_l3'], method: 'A紙筆' },
+    { code: '3-2', name: '60秒故事重述', keys: ['g32_l1', 'g32_l3'], method: 'B問答' },
+    { code: '4-1', name: '3輪對話輪替', keys: ['g41_l2_a', 'g41_l2_b', 'g41_l3_c'], method: 'D觀察' },
+    { code: '2-2', name: '雖然但是轉折句', keys: ['g22_l2_a', 'g22_l2_b', 'g22_l3_c'], method: 'B問答' },
+    { code: '4-2', name: '禮貌句型回應', keys: ['g42_l2_a', 'g42_l2_b', 'g42_l3_c'], method: 'D觀察' }
+  ];
+
+  const LESSON_KEYS = {
+    1: ['g11_l1_1','g11_l1_2','g21_l1_1','g21_l1_2','g21_l1_3','g21_l1_4','g21_l1_5','g31_l1','g32_l1'],
+    2: ['g11_l2_1','g11_l2_2','g21_l2_1','g21_l2_2','g21_l2_3','g21_l2_4','g21_l2_5','g41_l2_a','g22_l2_a','g42_l2_a','g41_l2_b','g22_l2_b','g42_l2_b'],
+    3: ['g11_l3_1','g11_l3_2','g21_l3_1','g21_l3_2','g21_l3_3','g21_l3_4','g21_l3_5','g31_l3','g32_l3','g41_l3_c','g22_l3_c','g42_l3_c']
+  };
+
+  function pctToIepScore(pct) {
+    if (pct >= 91) return 5;
+    if (pct >= 81) return 4;
+    if (pct >= 71) return 3;
+    if (pct >= 60) return 2;
+    return 1;
+  }
+
+  function calcGoalStats() {
+    return GOAL_GROUPS.map(g => {
+      let done = 0, indep = 0, cue = 0, retry = 0;
+      g.keys.forEach(k => {
+        const v = state.scores[k];
+        if (!v) return;
+        done++;
+        if (v === 'indep') indep++;
+        else if (v === 'cue') cue++;
+        else if (v === 'retry') retry++;
+      });
+      const indepPct = done > 0 ? Math.round((indep / done) * 100) : null;
+      const totalPct = done > 0 ? Math.round(((indep + cue) / done) * 100) : null;
+      return Object.assign({}, g, { done, indep, cue, retry, indepPct, totalPct });
+    });
+  }
+
+  function calcOverallProgress() {
+    const allKeys = [...LESSON_KEYS[1], ...LESSON_KEYS[2], ...LESSON_KEYS[3]];
+    let done = 0, stars = 0;
+    allKeys.forEach(k => {
+      const v = state.scores[k];
+      if (v) {
+        done++;
+        if (v === 'indep' || v === 'cue') stars++;
+      }
+    });
+    let completedLessons = 0;
+    [1, 2, 3].forEach(l => {
+      const lDone = LESSON_KEYS[l].filter(k => !!state.scores[k]).length;
+      if (lDone > 0) completedLessons++;
+    });
+    return {
+      done,
+      total: allKeys.length,
+      stars,
+      maxStars: allKeys.length,
+      completedLessons,
+      totalLessons: 3
+    };
+  }
+
+  function buildDraft(stats) {
+    const tested = stats.filter(s => s.done > 0);
+    const tag = (state.optTag || '').trim();
+    const who = tag ? `個案（${tag}）` : '個案';
+    if (tested.length === 0) {
+      return '尚未勾選任何題項評分，請於上方關卡點擊「⭐ 獨立正確／💡 提示後正確／🔄 再練一次」後，系統將自動產生 90～100 字巡迴教學紀錄草稿。';
+    }
+    const parts = tested.map(s => `${s.name}獨立${s.indepPct}%（含提示${s.totalPct}%）`);
+    const needsRetry = tested.filter(s => s.retry > 0 || s.indepPct < 81).map(s => s.name);
+    const sec1 = state.stories.story_l1.sec;
+    const sec3 = state.stories.story_l3.sec;
+    const maxSec = Math.max(sec1 || 0, sec3 || 0);
+    const secNote = maxSec > 0 ? `，口語重述達${maxSec}秒` : '';
+
+    let text = `${who}進行溝通思辨互動評量，${parts.join('、')}${secNote}。`;
+    if (needsRetry.length > 0) {
+      text += `整體聆聽專注且語音清晰，後續將持續強化${needsRetry.join('與')}之獨立精熟與日常類化。`;
+    } else {
+      text += `整體配戴輔具聆聽專注、邏輯條理清晰且回應得體，所測目標皆達預期標準，表現穩定優異。`;
+    }
+    return text;
+  }
+
+  function updateStatsAndDraft() {
+    [1, 2, 3].forEach(l => {
+      const keys = LESSON_KEYS[l];
+      const d = keys.filter(k => !!state.scores[k]).length;
+      const badge = document.getElementById('badgeL' + l);
+      if (badge) badge.textContent = `${d}/${keys.length} 題`;
+    });
+
+    const stats = calcGoalStats();
+    const grid = document.getElementById('statsGrid');
+    grid.innerHTML = stats.map(s => {
+      if (s.done === 0) {
+        return `<div class="stat-card"><div class="stat-code">目標 ${s.code}｜${s.name}</div><div class="stat-val">尚未施測</div><div class="stat-sub">共 ${s.keys.length} 項可評量</div></div>`;
+      }
+      const iep = pctToIepScore(s.indepPct);
+      return `<div class="stat-card tested"><div class="stat-code">目標 ${s.code}｜${s.name}</div><div class="stat-val">獨立 ${s.indepPct}%（IEP ${iep}分）</div><div class="stat-sub">含提示 ${s.totalPct}%｜已測 ${s.done}/${s.keys.length} 項</div></div>`;
+    }).join('');
+
+    const draft = buildDraft(stats);
+    const ta = document.getElementById('draftText');
+    ta.value = draft;
+    document.getElementById('draftCharCount').textContent = `${Array.from(draft).length} 字`;
+  }
+
+  // ===== 歷史紀錄（localStorage）=====
+  function getHistory() {
+    try {
+      const raw = localStorage.getItem(HISTORY_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) { return []; }
+  }
+
+  function renderHistory() {
+    const list = getHistory();
+    document.getElementById('historyCount').textContent = list.length;
+    const box = document.getElementById('historyList');
+    if (list.length === 0) {
+      box.innerHTML = '<div class="history-item">目前尚無已儲存的歷史評量紀錄。</div>';
+      return;
+    }
+    box.innerHTML = list.map(h => `
+      <div class="history-item">
+        <div><strong>${esc(h.date)}</strong>${h.tag ? `｜代稱：${esc(h.tag)}` : ''}｜完成 ${h.done} 項（⭐ ${h.stars}）</div>
+        <div style="margin-top:4px;color:#334155;">${esc(h.draft)}</div>
+      </div>
+    `).join('');
+  }
+
+  function buildCsvRows() {
+    const stats = calcGoalStats().filter(s => s.done > 0);
+    const today = new Date().toISOString().slice(0, 10);
+    return stats.map(s => ({
+      id: PAGE_ID,
+      date: today,
+      topic: `目標${s.code}_${s.name}`,
+      lesson: `第${state.lesson}堂`,
+      itemNo: `${s.done}/${s.keys.length}項`,
+      result: `獨立${s.indepPct}%/含提示${s.totalPct}%`,
+      promptLevel: window.TeachingCore ? window.TeachingCore.getPromptLevel() : '獨立完成',
+      durationSec: (s.code === '3-2') ? Math.max(state.stories.story_l1.sec || 0, state.stories.story_l3.sec || 0) : '',
+      method: s.method,
+      note: state.optTag || ''
+    }));
+  }
+
+  // ===== 計時器控制 =====
+  function toggleTimer(storyKey) {
+    unlockAudio();
+    const btn = document.getElementById('tbtn_' + storyKey);
+    if (timers[storyKey]) {
+      clearInterval(timers[storyKey]);
+      delete timers[storyKey];
+      if (btn) btn.textContent = '▶ 繼續計時';
+      saveState();
+      return;
+    }
+    if (btn) btn.textContent = '⏸ 暫停計時';
+    timers[storyKey] = setInterval(() => {
+      const st = state.stories[storyKey];
+      st.sec = (st.sec || 0) + 1;
+      const disp = document.getElementById('tdisp_' + storyKey);
+      const fill = document.getElementById('tfill_' + storyKey);
+      const isDone = st.sec >= 60;
+      if (disp) {
+        disp.textContent = formatSec(st.sec) + (isDone ? ' 🎉 已達 1 分鐘！' : '');
+        disp.classList.toggle('done', isDone);
+      }
+      if (fill) {
+        fill.style.width = Math.min(100, Math.round((st.sec / 60) * 100)) + '%';
+        fill.classList.toggle('done', isDone);
+      }
+      if (st.sec === 60) {
+        playTone('done');
+        showToast('🎉 口語重述已達 1 分鐘標準！');
+      }
+    }, 1000);
+  }
+
+  function resetTimer(storyKey) {
+    if (timers[storyKey]) {
+      clearInterval(timers[storyKey]);
+      delete timers[storyKey];
+    }
+    state.stories[storyKey].sec = 0;
+    const disp = document.getElementById('tdisp_' + storyKey);
+    const fill = document.getElementById('tfill_' + storyKey);
+    const btn = document.getElementById('tbtn_' + storyKey);
+    if (disp) { disp.textContent = '00:00'; disp.classList.remove('done'); }
+    if (fill) { fill.style.width = '0%'; fill.classList.remove('done'); }
+    if (btn) btn.textContent = '▶ 開始計時';
+    saveState();
+  }
+
+  // ===== 事件委派 =====
+  document.addEventListener('click', e => {
+    const t = e.target.closest('button');
+    if (!t) return;
+
+    if (t.matches('.lesson-tab')) {
+      switchLesson(t.dataset.lesson, true);
+      return;
+    }
+    if (t.id === 'btnToggleHints') {
+      state.hintsOn = !state.hintsOn;
+      document.body.classList.toggle('hide-hints', !state.hintsOn);
+      t.textContent = state.hintsOn ? '🎨 顯示提示：開' : '🎨 顯示提示：關';
+      t.classList.toggle('active', state.hintsOn);
+      saveState();
+      return;
+    }
+    if (t.id === 'btnToggleSfx') {
+      state.sfxOn = !state.sfxOn;
+      t.textContent = state.sfxOn ? '🔔 音效：開' : '🔕 音效：關';
+      t.classList.toggle('active', state.sfxOn);
+      if (state.sfxOn) playTone('cue');
+      saveState();
+      return;
+    }
+    if (t.id === 'btnToggleSpeed') {
+      state.slowSpeech = !state.slowSpeech;
+      t.textContent = state.slowSpeech ? '🐢 慢速示範' : '🔊 正常語速';
+      t.classList.toggle('active', state.slowSpeech);
+      showToast(state.slowSpeech ? '已切換為慢速示範語音' : '已切換為正常語速');
+      saveState();
+      return;
+    }
+    if (t.dataset.speak) {
+      speakText(t.dataset.speak);
+      return;
+    }
+    if (t.dataset.setScore) {
+      const k = t.dataset.setScore;
+      const v = t.dataset.val;
+      if (state.scores[k] === v) {
+        delete state.scores[k];
+      } else {
+        state.scores[k] = v;
+        playTone(v === 'indep' ? 'star' : (v === 'cue' ? 'cue' : 'click'));
+      }
+      const bar = t.closest('.score-bar');
+      if (bar) {
+        bar.querySelectorAll('.sc-btn').forEach(b => b.classList.toggle('active', state.scores[k] === b.dataset.val));
+      }
+      saveState();
+      return;
+    }
+    if (t.dataset.storyPick) {
+      const sk = t.dataset.storyPick;
+      state.stories[sk].title = t.dataset.title;
+      const lessonNum = sk === 'story_l1' ? 1 : 3;
+      renderStory(lessonNum, lessonNum === 1 ? 'l1-story' : 'l3-story');
+      saveState();
+      return;
+    }
+    if (t.dataset.timerAct === 'toggle') {
+      toggleTimer(t.dataset.storyKey);
+      return;
+    }
+    if (t.dataset.timerAct === 'reset') {
+      resetTimer(t.dataset.storyKey);
+      return;
+    }
+    if (t.dataset.toggleRound) {
+      const id = t.dataset.toggleRound;
+      const idx = Number(t.dataset.ridx);
+      if (!state.rounds[id]) state.rounds[id] = [false, false, false];
+      state.rounds[id][idx] = !state.rounds[id][idx];
+      const doneCnt = state.rounds[id].filter(Boolean).length;
+      playTone(doneCnt === 3 ? 'done' : 'cue');
+      renderDialogues(state.lesson, state.lesson === 2 ? 'l2-dialogues' : 'l3-dialogues');
+      saveState();
+      return;
+    }
+    if (t.dataset.resetRounds) {
+      const id = t.dataset.resetRounds;
+      state.rounds[id] = [false, false, false];
+      renderDialogues(state.lesson, state.lesson === 2 ? 'l2-dialogues' : 'l3-dialogues');
+      saveState();
+      return;
+    }
+    if (t.id === 'btnCopyDraft') {
+      const txt = document.getElementById('draftText').value;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(txt).then(() => showToast('📋 已複製巡迴紀錄草稿！')).catch(() => prompt('請手動複製以下紀錄：', txt));
+      } else {
+        prompt('請手動複製以下紀錄：', txt);
+      }
+      return;
+    }
+    if (t.id === 'btnSaveHistory') {
+      const prog = calcOverallProgress();
+      if (prog.done === 0) {
+        showToast('請先評分至少一個題項再儲存紀錄喔！');
+        return;
+      }
+      const list = getHistory();
+      list.unshift({
+        date: new Date().toLocaleString('zh-TW', { hour12: false }),
+        tag: (state.optTag || '').trim(),
+        done: prog.done,
+        stars: prog.stars,
+        draft: document.getElementById('draftText').value
+      });
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(0, 50))); } catch (e) {}
+      renderHistory();
+      playTone('done');
+      showToast('💾 已儲存至本機進步歷程！');
+      return;
+    }
+    if (t.id === 'btnExportHistory') {
+      const list = getHistory();
+      const lines = list.length > 0
+        ? list.map((h, i) => `[${i + 1}] ${h.date}${h.tag ? '｜' + h.tag : ''}｜完成 ${h.done} 項（⭐${h.stars}）\n${h.draft}`).join('\n\n')
+        : document.getElementById('draftText').value;
+      const blob = new Blob(['\uFEFF' + lines], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `4-0-6_進步歷程_${new Date().toISOString().slice(0, 10)}.txt`;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 300);
+      showToast('📤 已匯出歷程報告！');
+      return;
+    }
+    if (t.id === 'btnClearSession') {
+      if (!confirm('確定要清除本次所有作答、評分、計時與選填代稱嗎？（已儲存的歷史紀錄不會刪除）')) return;
+      Object.keys(timers).forEach(k => { clearInterval(timers[k]); delete timers[k]; });
+      state.optTag = '';
+      state.scores = {};
+      state.bubbles = {};
+      state.shorts = {};
+      state.rounds = {};
+      state.stories = {
+        story_l1: { title: '〈小英雄與老郵差〉', w1: '', w2: '', w3: '', w4: '', w5: '', sec: 0, chk: [false, false, false] },
+        story_l3: { title: '〈耶誕節〉', w1: '', w2: '', w3: '', w4: '', w5: '', sec: 0, chk: [false, false, false] }
+      };
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem('teaching_progress_' + PAGE_ID);
+      } catch (e) {}
+      if (window.TeachingSync && window.TeachingSync.isConfigured()) {
+        window.TeachingSync.pushOneNow(PAGE_ID, STORAGE_KEY, null, {}, true).catch(() => {});
+      }
+      renderAll();
+      if (window.TeachingCore) window.TeachingCore.updateProgress(calcOverallProgress());
+      showToast('🗑️ 已清除本次評量紀錄');
+    }
+  });
+
+  document.addEventListener('input', e => {
+    const el = e.target;
+    if (el.id === 'optStudentTag') {
+      state.optTag = el.value;
+      saveState();
+      return;
+    }
+    if (el.dataset.bubble) {
+      const id = el.dataset.bubble;
+      const f = el.dataset.field;
+      if (!state.bubbles[id]) state.bubbles[id] = { s1: '', s2: '', a1: '', a2: '' };
+      state.bubbles[id][f] = el.value;
+      saveState();
+      return;
+    }
+    if (el.dataset.short) {
+      const id = el.dataset.short;
+      state.shorts[id] = el.value;
+      const cnt = countCoreChars(el.value);
+      const pill = document.getElementById('cnt_' + id);
+      if (pill) {
+        pill.className = 'char-pill ' + (cnt === 0 ? '' : (cnt <= 15 ? 'ok' : 'over'));
+        pill.textContent = cnt === 0 ? '0 / 15 字' : (cnt <= 15 ? `✓ ${cnt} / 15 字` : `⚠️ ${cnt} / 15 字`);
+      }
+      saveState();
+      return;
+    }
+    if (el.dataset.storyField) {
+      const sk = el.dataset.storyField;
+      const f = el.dataset.field;
+      state.stories[sk][f] = el.value;
+      saveState();
+    }
+  });
+
+  document.addEventListener('change', e => {
+    const el = e.target;
+    if (el.dataset.storyChk) {
+      const sk = el.dataset.storyChk;
+      const idx = Number(el.dataset.idx);
+      state.stories[sk].chk[idx] = el.checked;
+      saveState();
+    }
+  });
+
+  // ===== 初始化與 TeachingCore 掛載 =====
+  loadState();
+  renderAll();
+
+  if (window.TeachingCore) {
+    window.TeachingCore.init({
+      id: PAGE_ID,
+      stageLabel: '同學',
+      storageKey: STORAGE_KEY,
+      getProgress: calcOverallProgress,
+      getCsvRows: buildCsvRows,
+      onRemoteApplied: function () {
+        loadState();
+        renderAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

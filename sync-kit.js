@@ -8,13 +8,15 @@
   // 既有各支教材的 localStorage key 對照表（用來在目錄頁一併同步所有現有教材）
   const KNOWN_KEYS = {
     '1-0-4':  'teaching_1-0-4_v1',
-    '1-5-2':  'you_iep_5lessons_v1',
+    '1-5-2':  'teaching_1-5-2_v2',
     '1-6-2':  'worksheet_1_6_2_state_v1',
+    '1-7-1':  'ultraman_gk_camp_state_v1',
     '2-0-3':  'sel_g3_iep_4lessons_v2',
     '2-6-3':  'wu_iep_5lessons_v1',
     '2-7-1':  'articulation_adventure_session_v2',
     '3-0-2':  'mario_comm_articul_v2_state',
     '3-2-7':  'junior_listen_syntax_aid_v1_state',
+    '4-0-6':  'teaching_4-0-6_v1',
     '4-4-78': 'ym_iep_115_v1',
     '4-5-9':  'teaching_4-5-9_v2',
     '5-5-2':  'teaching_5-5-2_v2',
