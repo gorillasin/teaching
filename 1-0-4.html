@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>情緒表達與對話禮儀・3堂期末衝刺互動教材</title>
+<script id="tts-audio-shim" data-autoclick="1">
+/* 音效與中文唸讀穩定化：首次點擊才解鎖、Web Audio 合成音效、zh-TW 語音、唸新句前先 cancel() */
+(function () {
+  if (window.__ttsAudioShim) return;
+  window.__ttsAudioShim = true;
+  var autoClick = (document.currentScript && document.currentScript.getAttribute('data-autoclick')) === '1';
+  var unlocked = false, warmed = false, ctxs = [], pending = null, zhVoice = null;
+  var synth = window.speechSynthesis;
+  var AC0 = window.AudioContext || window.webkitAudioContext;
+
+  if (AC0) {
+    var Wrapped = function (a, b) {
+      var c = new AC0(a, b);
+      ctxs.push(c);
+      if (unlocked) { try { c.resume(); } catch (e) {} }
+      return c;
+    };
+    Wrapped.prototype = AC0.prototype;
+    window.AudioContext = Wrapped;
+    window.webkitAudioContext = Wrapped;
+  }
+
+  function normLang(l) { return String(l || '').replace('_', '-').toLowerCase(); }
+  function pickVoice() {
+    if (!synth) return null;
+    var vs = synth.getVoices() || [];
+    zhVoice =
+      vs.find(function (v) { return normLang(v.lang) === 'zh-tw'; }) ||
+      vs.find(function (v) { return /zh-(hant|hk)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0 && !/zh-(cn|hans)/.test(normLang(v.lang)); }) ||
+      vs.find(function (v) { return normLang(v.lang).indexOf('zh') === 0; }) ||
+      null;
+    return zhVoice;
+  }
+
+  if (synth) {
+    pickVoice();
+    try { synth.addEventListener('voiceschanged', pickVoice); } catch (e) {}
+    var origSpeak = synth.speak.bind(synth);
+    var origCancel = synth.cancel.bind(synth);
+    synth.cancel = function () { clearTimeout(pending); pending = null; origCancel(); };
+    synth.speak = function (u) {
+      var hasText = u && String(u.text || '').trim();
+      if (!unlocked && hasText) return;
+      clearTimeout(pending);
+      origCancel();
+      if (u) {
+        var l = normLang(u.lang);
+        if (!l || l.indexOf('zh') === 0) {
+          u.lang = 'zh-TW';
+          if (!zhVoice) pickVoice();
+          if (zhVoice) u.voice = zhVoice;
+        }
+      }
+      pending = setTimeout(function () { pending = null; try { origSpeak(u); } catch (e) {} }, 60);
+    };
+  }
+
+  var sfxCtx = null;
+  function getCtx() {
+    if (!AC0) return null;
+    if (!sfxCtx) { try { sfxCtx = new window.AudioContext(); } catch (e) { return null; } }
+    if (sfxCtx.state === 'suspended') { try { sfxCtx.resume(); } catch (e) {} }
+    return sfxCtx;
+  }
+  function tone(freq, start, dur, type, vol) {
+    var c = getCtx(); if (!c || !unlocked) return;
+    var t = c.currentTime + start, o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'sine'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol || 0.12, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(c.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  window.SFX = {
+    correct: function () { tone(659.25, 0, 0.12, 'triangle'); tone(987.77, 0.11, 0.26, 'triangle'); },
+    cue:     function () { tone(523.25, 0, 0.12, 'sine', 0.1); tone(659.25, 0.1, 0.18, 'sine', 0.1); },
+    wrong:   function () { tone(240, 0, 0.14, 'triangle', 0.08); tone(196, 0.13, 0.2, 'triangle', 0.08); },
+    click:   function () { tone(740, 0, 0.045, 'sine', 0.05); }
+  };
+
+  function onGesture(e) {
+    unlocked = true;
+    ctxs.forEach(function (c) { if (c.state !== 'running') { try { c.resume(); } catch (x) {} } });
+    var c = getCtx();
+    if (c && !warmed && e.type !== 'pointerdown') {
+      try {
+        var b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+        s.buffer = b; s.connect(c.destination); s.start(0);
+      } catch (x) {}
+    }
+    if (synth && !warmed && e.type !== 'pointerdown') {
+      warmed = true;
+      try {
+        var w = new SpeechSynthesisUtterance(' ');
+        w.volume = 0; w.lang = 'zh-TW';
+        if (!zhVoice) pickVoice();
+        if (zhVoice) w.voice = zhVoice;
+        origSpeak(w);
+      } catch (x) {}
+    }
+    if (warmed) {
+      ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) { window.removeEventListener(n, onGesture, true); });
+    }
+  }
+  ['pointerdown', 'touchend', 'click', 'keydown'].forEach(function (n) {
+    window.addEventListener(n, onGesture, { capture: true, passive: true });
+  });
+
+  if (autoClick) {
+    window.addEventListener('click', function (e) {
+      var t = e.target && e.target.closest && e.target.closest('button,[role="button"],.btn');
+      if (t && !t.disabled) window.SFX.click();
+    }, true);
+  }
+})();
+</script>
+<link rel="stylesheet" href="core/teaching-core.css">
+<script src="sync-kit.js"></script>
+<script src="core/teaching-core.js"></script>
+<style>
+  :root {
+    --bg: #f1f6fc;
+    --surface: #ffffff;
+    --ink: #0f172a;
+    --muted: #475569;
+    --primary: #1d4ed8;
+    --primary-soft: #dbeafe;
+    --teal: #0f766e;
+    --teal-soft: #ccfbf1;
+    --amber: #b45309;
+    --amber-soft: #fef3c7;
+    --rose: #be123c;
+    --rose-soft: #ffe4e6;
+    --green: #047857;
+    --green-soft: #d1fae5;
+    --border: #cbd5e1;
+    --shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
+    /* 高對比雙色構音標記 */
+    --c-velar: #1d4ed8;   /* ㄍ ㄎ 舌根音：寶藍 */
+    --c-alveo: #c2410c;   /* ㄉ ㄊ 舌尖中音：橘紅 */
+    --c-emo:   #7c3aed;   /* 情緒詞：紫色 */
+    --c-cause: #0f766e;   /* 原因／觀點：藍綠 */
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Noto Sans TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.55;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .wrap {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: 16px 14px 48px;
+  }
+
+  /* 標頭與快捷切換 */
+  .hero {
+    background: linear-gradient(135deg, #1e3a8a 0%, #1d4ed8 55%, #0f766e 100%);
+    color: #fff;
+    border-radius: 22px;
+    padding: 20px 22px;
+    box-shadow: var(--shadow);
+    margin-bottom: 16px;
+  }
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .hero h1 {
+    margin: 0 0 6px;
+    font-size: clamp(22px, 3.6vw, 30px);
+    font-weight: 900;
+    letter-spacing: 0.4px;
+  }
+  .hero p {
+    margin: 0;
+    font-size: 15.5px;
+    opacity: 0.94;
+    font-weight: 600;
+  }
+  .hero-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .toggle-pill {
+    border: 2px solid rgba(255,255,255,0.45);
+    background: rgba(255,255,255,0.14);
+    color: #fff;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-size: 15px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .toggle-pill.on {
+    background: #fff;
+    color: #1e3a8a;
+    border-color: #fff;
+  }
+
+  /* 堂次分頁列 */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    background: #dbeafe;
+    padding: 6px;
+    border-radius: 18px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 720px) {
+    .tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .tab-btn {
+    border: none;
+    border-radius: 13px;
+    padding: 12px 10px;
+    font-size: 16px;
+    font-weight: 800;
+    font-family: inherit;
+    color: #1e3a8a;
+    background: transparent;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+  }
+  .tab-btn small {
+    font-size: 12.5px;
+    font-weight: 700;
+    opacity: 0.85;
+  }
+  .tab-btn.active {
+    background: #fff;
+    color: var(--primary);
+    box-shadow: 0 4px 12px rgba(29, 78, 216, 0.16);
+  }
+
+  /* 區塊卡片 */
+  .section-box {
+    background: var(--surface);
+    border: 2px solid #dbeafe;
+    border-radius: 20px;
+    padding: 18px;
+    margin-bottom: 18px;
+    box-shadow: var(--shadow);
+  }
+  .sec-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 2px dashed #e2e8f0;
+  }
+  .sec-title {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 900;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .goal-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 800;
+    background: var(--primary-soft);
+    color: #1e40af;
+    border: 1.5px solid #93c5fd;
+  }
+  .goal-tag.pass {
+    background: var(--green-soft);
+    color: var(--green);
+    border-color: #6ee7b7;
+  }
+  .sec-desc {
+    margin: 0 0 14px;
+    font-size: 15.5px;
+    font-weight: 600;
+    color: var(--muted);
+  }
+
+  /* 題卡網格 */
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .card-grid.cols-3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (max-width: 820px) {
+    .card-grid, .card-grid.cols-3 { grid-template-columns: 1fr; }
+  }
+
+  .item-card {
+    border: 2.5px solid #e2e8f0;
+    border-radius: 18px;
+    padding: 16px;
+    background: #fbfdff;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 11px;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+  .item-card.st-indep { border-color: #10b981; background: #f0fdf7; }
+  .item-card.st-cue   { border-color: #f59e0b; background: #fffdf0; }
+  .item-card.st-retry { border-color: #f43f5e; background: #fff5f7; }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--muted);
+  }
+  .badge-mini {
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 800;
+  }
+
+  /* 構音文字與直式注音 */
+  .artic-display {
+    font-size: 28px;
+    font-weight: 900;
+    line-height: 1.5;
+    color: var(--ink);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    padding: 8px 10px;
+    background: #fff;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 14px;
+  }
+  .artic-display.sent { font-size: 23px; }
+  .hl-velar { color: var(--c-velar); text-decoration: underline 3px #93c5fd; text-underline-offset: 4px; }
+  .hl-alveo { color: var(--c-alveo); text-decoration: underline 3px #fdba74; text-underline-offset: 4px; }
+  body.hide-colors .hl-velar,
+  body.hide-colors .hl-alveo,
+  body.hide-colors .hl-emo,
+  body.hide-colors .hl-cause {
+    color: inherit !important;
+    background: transparent !important;
+    text-decoration: none !important;
+    border-color: #cbd5e1 !important;
+  }
+  .hl-emo   { color: var(--c-emo); font-weight: 900; background: #f3e8ff; padding: 1px 6px; border-radius: 7px; }
+  .hl-cause { color: var(--c-cause); font-weight: 900; background: #ccfbf1; padding: 1px 6px; border-radius: 7px; }
+
+  /* 獨立直式注音補強（即使單獨開啟也維持標準台灣國小直式注音，不使用橫式注音） */
+  .zy-char { display: inline-flex; align-items: center; vertical-align: middle; margin: 0 2px; line-height: 1; }
+  .zy-han  { font-size: 1em; line-height: 1.1; }
+  .zy-bpmf { display: inline-flex; align-items: center; font-size: 0.42em; line-height: 1; margin-left: 2px; color: #334155; font-weight: 700; }
+  .zy-col  { display: inline-flex; flex-direction: column; align-items: center; line-height: 1; }
+  .zy-syms { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.02; }
+  .zy-dot  { font-size: 0.9em; line-height: 0.7; margin-bottom: 1px; }
+  .zy-tone { font-size: 0.95em; line-height: 1; margin-left: 1px; }
+
+  .cue-tip {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #92400e;
+    background: #fffbeb;
+    border: 1.5px solid #fde68a;
+    border-radius: 12px;
+    padding: 8px 11px;
+  }
+
+  /* 表情與情境區 */
+  .emo-stage {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px;
+    border-radius: 14px;
+    background: #fff;
+    border: 1.5px solid #e2e8f0;
+  }
+  .emo-face {
+    font-size: 56px;
+    line-height: 1;
+    flex-shrink: 0;
+    user-select: none;
+  }
+  .emo-scene {
+    font-size: 17px;
+    font-weight: 700;
+    color: #1e293b;
+  }
+  .reveal-box {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #eff6ff;
+    border: 1.5px solid #93c5fd;
+    font-size: 16px;
+    font-weight: 800;
+    color: #1e3a8a;
+  }
+  .scaffold-strip {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1.5px dashed #94a3b8;
+    font-size: 16px;
+    font-weight: 800;
+    color: #334155;
+  }
+  body.hide-scaffolds .scaffold-strip { display: none; }
+
+  /* 兩派觀點卡 */
+  .debate-split {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  @media (max-width: 560px) { .debate-split { grid-template-columns: 1fr; } }
+  .side-box {
+    padding: 11px 12px;
+    border-radius: 14px;
+    border: 2px solid;
+    font-size: 15.5px;
+    font-weight: 700;
+  }
+  .side-a { background: #eff6ff; border-color: #93c5fd; color: #1e3a8a; }
+  .side-b { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+  .side-label { display: block; font-size: 13.5px; font-weight: 900; margin-bottom: 4px; }
+
+  /* 音量語速與輪替儀表 */
+  .pace-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: #ecfeff;
+    border: 2px solid #67e8f9;
+    margin-bottom: 14px;
+  }
+  .turn-btn {
+    border: 2px solid #0e7490;
+    background: #fff;
+    color: #0e7490;
+    border-radius: 12px;
+    padding: 9px 14px;
+    font-size: 16px;
+    font-weight: 900;
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .turn-btn.active { background: #0e7490; color: #fff; }
+  .chk-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chk-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 11px;
+    border-radius: 10px;
+    background: #fff;
+    border: 1.5px solid #cbd5e1;
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chk-chip input { width: 18px; height: 18px; accent-color: #059669; }
+
+  /* 眼神觀察計次條（目標 2-1） */
+  .gaze-bar {
+    background: linear-gradient(135deg, #f0fdf4 0%, #eff6ff 100%);
+    border: 2px solid #86efac;
+    border-radius: 18px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .gaze-info h3 { margin: 0 0 3px; font-size: 17px; font-weight: 900; color: #065f46; }
+  .gaze-info p  { margin: 0; font-size: 14px; font-weight: 700; color: #334155; }
+  .gaze-btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+  /* 動作與三段式評分按鈕 */
+  .btn-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .btn {
+    border: 2px solid #cbd5e1;
+    background: #fff;
+    color: #1e293b;
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 15px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 42px;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn.speak-norm { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
+  .btn.speak-slow { border-color: #0f766e; background: #f0fdfa; color: #0f766e; }
+  .btn.reveal-btn { border-color: #7c3aed; background: #f5f3ff; color: #6d28d9; }
+
+  .score-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 2px;
+  }
+  .sc-btn {
+    border: 2px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 12px;
+    padding: 9px 6px;
+    font-size: 14px;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+    min-height: 44px;
+  }
+  .sc-btn.indep.active { background: #10b981; border-color: #059669; color: #fff; }
+  .sc-btn.cue.active   { background: #f59e0b; border-color: #d97706; color: #fff; }
+  .sc-btn.retry.active { background: #f43f5e; border-color: #e11d48; color: #fff; }
+
+  /* 總覽儀表板 & 教師紀錄區 */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 820px) { .summary-grid { grid-template-columns: 1fr; } }
+  .sum-card {
+    border: 2px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 14px;
+    background: #f8fafc;
+  }
+  .sum-card.pass { border-color: #34d399; background: #ecfdf5; }
+  .sum-card.near { border-color: #fbbf24; background: #fffbeb; }
+  .sum-card h4 { margin: 0 0 6px; font-size: 16px; font-weight: 900; }
+  .sum-stat { font-size: 20px; font-weight: 900; color: var(--primary); margin: 4px 0; }
+  .sum-sub  { font-size: 13.5px; font-weight: 700; color: var(--muted); }
+
+  .teacher-panel {
+    background: #fff;
+    border: 2.5px solid #93c5fd;
+    border-radius: 22px;
+    padding: 18px;
+    box-shadow: var(--shadow);
+  }
+  .teacher-panel h2 { margin: 0 0 10px; font-size: 20px; font-weight: 900; color: #1e3a8a; }
+  .field-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  @media (max-width: 720px) { .field-grid { grid-template-columns: 1fr; } }
+  .t-label { display: block; font-size: 14px; font-weight: 800; color: #334155; margin-bottom: 4px; }
+  .t-input {
+    width: 100%;
+    padding: 10px 12px;
+    border: 2px solid #cbd5e1;
+    border-radius: 12px;
+    font-size: 15.5px;
+    font-family: inherit;
+    font-weight: 600;
+  }
+  .draft-box {
+    width: 100%;
+    min-height: 112px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    border: 2px solid #cbd5e1;
+    background: #f8fafc;
+    font-family: inherit;
+    font-size: 15.5px;
+    line-height: 1.6;
+    font-weight: 600;
+    color: #0f172a;
+    resize: vertical;
+  }
+  .char-count {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--teal);
+    margin: 4px 0 10px;
+  }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .btn.success { background: #059669; border-color: #059669; color: #fff; }
+  .btn.danger  { background: #fef2f2; border-color: #fca5a5; color: #dc2626; }
+
+  details.history-box {
+    margin-top: 14px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 14px;
+    padding: 10px 14px;
+    background: #f8fafc;
+  }
+  details.history-box summary {
+    font-size: 15.5px;
+    font-weight: 800;
+    cursor: pointer;
+    color: #1e3a8a;
+  }
+  .hist-item {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #fff;
+    border: 1.5px solid #e2e8f0;
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    transform: translateX(-50%) translateY(20px);
+    background: #0f172a;
+    color: #fff;
+    padding: 11px 18px;
+    border-radius: 999px;
+    font-size: 15.5px;
+    font-weight: 800;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 1200;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="hero-top">
+      <div>
+        <h1>🎭 情緒表達與對話禮儀・3 堂期末衝刺互動教材</h1>
+        <p>緊扣 115-1 溝通訓練 6 項 IEP 目標（標準 4／獨立 I）＋ 構音暖身收尾｜支援平板雙語速唸讀與即時紀錄</p>
+      </div>
+    </div>
+    <div class="hero-toggles">
+      <button type="button" class="toggle-pill on" id="btnToggleColor" onclick="toggleColors()">🎨 色彩提示：開</button>
+      <button type="button" class="toggle-pill on" id="btnToggleScaffold" onclick="toggleScaffolds()">🧩 句型鷹架：開</button>
+      <button type="button" class="toggle-pill" id="btnToggleZhuyin" onclick="toggleZhuyin()">🔤 暖身注音：開</button>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="堂次切換">
+    <button type="button" class="tab-btn active" data-tab="l1" onclick="switchTab('l1')">
+      第 1 堂｜情緒詞與因果句
+      <small>目標 1-1・1-2・2-1 ＋ ㄉㄍ暖身</small>
+    </button>
+    <button type="button" class="tab-btn" data-tab="l2" onclick="switchTab('l2')">
+      第 2 堂｜雙重情緒與輪替
+      <small>目標 1-3・2-2・2-1 ＋ ㄎㄊ區辨</small>
+    </button>
+    <button type="button" class="tab-btn" data-tab="l3" onclick="switchTab('l3')">
+      第 3 堂｜多元觀點與總闖關
+      <small>目標 2-3・2-1 ＋ 綜合構音收尾</small>
+    </button>
+    <button type="button" class="tab-btn" data-tab="overview" onclick="switchTab('overview')">
+      📊 6 目標達標總覽
+      <small>即時評量儀表與紀錄草稿</small>
+    </button>
+  </nav>
+
+  <main id="stageHost"></main>
+
+  <!-- 教師即時紀錄與歷程區（介面零代稱，選填代稱欄預設空白） -->
+  <section class="teacher-panel" id="teacherPanel" aria-label="教師即時紀錄區">
+    <h2>📝 教師即時紀錄區（自動排除未測關卡）</h2>
+    <div class="field-grid">
+      <div>
+        <label class="t-label" for="optTagInput">選填學生代稱（預設空白）</label>
+        <input class="t-input" id="optTagInput" type="text" placeholder="選填（不填亦可正常產出草稿）" oninput="onMetaInput()">
+      </div>
+      <div>
+        <label class="t-label" for="sessionDateInput">施測日期</label>
+        <input class="t-input" id="sessionDateInput" type="date" onchange="onMetaInput()">
+      </div>
+      <div>
+        <label class="t-label" for="draftScopeSelect">草稿彙整範圍</label>
+        <select class="t-input" id="draftScopeSelect" onchange="renderDrafts()">
+          <option value="all">全部已測關卡彙整</option>
+          <option value="l1">僅第 1 堂（1-1、1-2、ㄉㄍ暖身）</option>
+          <option value="l2">僅第 2 堂（1-3、2-2、ㄎㄊ暖身）</option>
+          <option value="l3">僅第 3 堂（2-3、綜合暖身）</option>
+        </select>
+      </div>
+    </div>
+
+    <label class="t-label" for="obsDraftBox">巡迴教學觀察草稿（約 90～100 字，自動排除未測項目）</label>
+    <textarea class="draft-box" id="obsDraftBox" readonly></textarea>
+    <div class="char-count" id="obsCharCount">字數：0 字</div>
+
+    <label class="t-label" for="setnetDraftBox">特教通報網精簡版（嚴控 80 字以內）</label>
+    <textarea class="draft-box" id="setnetDraftBox" style="min-height:72px;" readonly></textarea>
+    <div class="char-count" id="setnetCharCount">字數：0 字（上限 80 字）</div>
+
+    <div class="btn-row" style="margin-top:8px;">
+      <button type="button" class="btn primary" onclick="copyText('obsDraftBox', '📋 已複製 90～100 字教學紀錄草稿！')">📋 一鍵複製紀錄</button>
+      <button type="button" class="btn speak-slow" onclick="copyText('setnetDraftBox', '📋 已複製 80 字通報網精簡版！')">📋 複製通報網 80 字版</button>
+      <button type="button" class="btn success" onclick="saveHistorySnapshot()">💾 儲存本次紀錄</button>
+      <button type="button" class="btn" onclick="exportJsonBackup()">⬇️ 匯出歷程 JSON</button>
+      <label class="btn" style="cursor:pointer;">
+        ⬆️ 匯入備份
+        <input type="file" accept="application/json" style="display:none" onchange="importJsonBackup(event)">
+      </label>
+      <button type="button" class="btn danger" onclick="resetCurrentSession()">🗑️ 清除本次紀錄</button>
+    </div>
+
+    <details class="history-box" id="historyDetails">
+      <summary>📂 歷史施測紀錄（本機 localStorage，共 <span id="histCount">0</span> 筆）</summary>
+      <div id="historyList"></div>
+    </details>
+  </section>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'teaching_1-0-4_v1';
+
+  // ===== 嚴格遵循《00_互動網頁製作規範》：零疊字、零學生代稱、緊扣 6 項 IEP 目標＋構音暖身 =====
+  const DATA = {
+    warmupL1: [
+      {
+        id: 'w1_1', label: '語詞 1（ㄉ）', text: '電燈',
+        zy: [['電','ㄉㄧㄢˋ','alveo'],['燈','ㄉㄥ','alveo']],
+        cue: '舌尖輕頂上齒齦後快速彈開，注意「ㄉㄧ」展唇與「ㄉㄥ」字尾穩定。'
+      },
+      {
+        id: 'w1_2', label: '語詞 2（ㄉ）', text: '豆腐',
+        zy: [['豆','ㄉㄡˋ','alveo'],['腐','ㄈㄨˇ','']],
+        cue: '「豆」舌尖定點成阻不滑動，接「腐」時上齒輕碰下唇送氣。'
+      },
+      {
+        id: 'w1_3', label: '語詞 3（ㄍ＋ㄊ）', text: '骨頭',
+        zy: [['骨','ㄍㄨˇ','velar'],['頭','ㄊㄡˊ','alveo']],
+        cue: '先舌根後縮發「ㄍㄨˇ」，再切換舌尖前頂送氣發「ㄊㄡˊ」。'
+      },
+      {
+        id: 'w1_4', label: '長句 1（ㄉ＋ㄍ）', text: '大象在草地上吃大蛋糕。',
+        zy: [['大','ㄉㄚˋ','alveo'],['象','ㄒㄧㄤˋ',''],['在','ㄗㄞˋ',''],['草','ㄘㄠˇ',''],['地','ㄉㄧˋ','alveo'],['上','ㄕㄤˋ',''],['吃','ㄔ',''],['大','ㄉㄚˋ','alveo'],['蛋','ㄉㄢˋ','alveo'],['糕','ㄍㄠ','velar'],['。','','']],
+        cue: '放慢語速分兩段唸：「大象在草地上／吃大蛋糕」，留意「大、蛋」張口度。'
+      },
+      {
+        id: 'w1_5', label: '長句 2（ㄉ密集）', text: '小弟打開電燈，端出熱豆腐。',
+        zy: [['小','ㄒㄧㄠˇ',''],['弟','ㄉㄧˋ','alveo'],['打','ㄉㄚˇ','alveo'],['開','ㄎㄞ','velar'],['電','ㄉㄧㄢˋ','alveo'],['燈','ㄉㄥ','alveo'],['，','',''],['端','ㄉㄨㄢ','alveo'],['出','ㄔㄨ',''],['熱','ㄖㄜˋ',''],['豆','ㄉㄡˋ','alveo'],['腐','ㄈㄨˇ',''],['。','','']],
+        cue: '重點加強句！每遇到「ㄉ」稍微停頓定位，切記「弟、打」嘴形要打開。'
+      },
+      {
+        id: 'w1_6', label: '長句 3（ㄍ＋ㄉ）', text: '大狗啃著味道香的大骨頭。',
+        zy: [['大','ㄉㄚˋ','alveo'],['狗','ㄍㄡˇ','velar'],['啃','ㄎㄣˇ','velar'],['著','ㄓㄜ˙',''],['味','ㄨㄟˋ',''],['道','ㄉㄠˋ','alveo'],['香','ㄒㄧㄤ',''],['的','ㄉㄜ˙','alveo'],['大','ㄉㄚˋ','alveo'],['骨','ㄍㄨˇ','velar'],['頭','ㄊㄡˊ','alveo'],['。','','']],
+        cue: '留意「大狗啃」舌尖轉舌根的切換節奏，發「骨」時舌根確實後縮。'
+      }
+    ],
+    g11: [
+      { id: 'g11_1', face: '😄', scene: '考卷發下來，努力複習的科目拿到一百分，眉眼彎起、嘴角上揚。', answer: '開心' },
+      { id: 'g11_2', face: '😠', scene: '排隊時被後面的人用力插隊推擠，眉頭緊皺、雙手握拳。', answer: '生氣' },
+      { id: 'g11_3', face: '😨', scene: '晚上突然停電一片漆黑，窗外又響起雷聲，整個人縮起來發抖。', answer: '害怕' },
+      { id: 'g11_4', face: '😢', scene: '最喜歡的彩色筆不小心弄丟找不到，眼眶泛紅、頭低了下來。', answer: '難過' },
+      { id: 'g11_5', face: '😲', scene: '一推開教室門，大家突然大喊生日快樂並拉開彩帶，眼睛睜得很大、嘴巴張開。', answer: '驚訝' },
+      { id: 'g11_6', face: '😖', scene: '餐盤裡出現自己最不喜歡吃的苦瓜與臭豆腐，皺起鼻子把頭轉開。', answer: '討厭' }
+    ],
+    g12: [
+      {
+        id: 'g12_1', icon: '🏆', title: '情境 1｜成績進步',
+        scene: '這次數學小考比上次進步了二十分，老師在聯絡簿寫下鼓勵的話。',
+        scaffold: '<span class="hl-emo">我覺得／我很（情緒）</span>，<span class="hl-cause">因為（發生了什麼事）</span>。',
+        sample: '我覺得很開心，因為我認真複習讓數學考得比上次進步。'
+      },
+      {
+        id: 'g12_2', icon: '🧱', title: '情境 2｜作品被撞倒',
+        scene: '你花了一整節下課拼好的積木城堡，被跑過去的同學不小心撞垮了。',
+        scaffold: '<span class="hl-emo">我覺得／我很（情緒）</span>，<span class="hl-cause">因為（引發的原因）</span>。',
+        sample: '我覺得很生氣又難過，因為我花很久拼好的城堡被撞倒了。'
+      },
+      {
+        id: 'g12_3', icon: '⚡', title: '情境 3｜突然停電',
+        scene: '傍晚正在寫功課時，家裡電燈突然熄滅，客廳變得昏暗一片。',
+        scaffold: '<span class="hl-emo">我覺得／我很（情緒）</span>，<span class="hl-cause">因為（引發的原因）</span>。',
+        sample: '我覺得很害怕，因為突然停電周圍全暗看不清楚。'
+      },
+      {
+        id: 'g12_4', icon: '✏️', title: '情境 4｜物品遺失',
+        scene: '放學整理書包時，發現心愛的鉛筆盒不知道掉在哪裡找不到了。',
+        scaffold: '<span class="hl-emo">我覺得／我很（情緒）</span>，<span class="hl-cause">因為（引發的原因）</span>。',
+        sample: '我覺得很難過，因為我最喜歡的鉛筆盒不見了。'
+      },
+      {
+        id: 'g12_5', icon: '🎁', title: '情境 5｜抽中頭獎',
+        scene: '班級摸彩活動原本沒抱期待，沒想到主持人竟然唸出你的號碼抽中大獎。',
+        scaffold: '<span class="hl-emo">我覺得／我很（情緒）</span>，<span class="hl-cause">因為（引發的原因）</span>。',
+        sample: '我覺得很驚訝，因為我沒想到自己竟然抽中最大獎。'
+      },
+      {
+        id: 'g12_6', icon: '🔊', title: '情境 6｜午休被打擾',
+        scene: '午休時間想趴著休息，但旁邊的同學一直敲桌子發出吵雜聲音。',
+        scaffold: '<span class="hl-emo">我覺得／我很（情緒）</span>，<span class="hl-cause">因為（引發的原因）</span>。',
+        sample: '我覺得很討厭，因為旁邊一直敲桌子讓我沒辦法休息。'
+      }
+    ],
+    warmupL2: [
+      {
+        id: 'w2_1', label: '對比 1（ㄎ vs ㄊ）', text: '褲子、兔子',
+        zy: [['褲','ㄎㄨˋ','velar'],['子','ㄗ˙',''],['　','',''],['兔','ㄊㄨˋ','alveo'],['子','ㄗ˙','']],
+        cue: '「褲」舌根後縮用力送氣（藍）；「兔」舌尖頂上齒齦送氣（橘），不可混淆。'
+      },
+      {
+        id: 'w2_2', label: '對比 2（ㄎ vs ㄊ）', text: '卡片、踏板',
+        zy: [['卡','ㄎㄚˇ','velar'],['片','ㄆㄧㄢˋ',''],['　','',''],['踏','ㄊㄚˋ','alveo'],['板','ㄅㄢˇ','']],
+        cue: '口腔垂直撐開發「ㄎㄚˇ」；舌尖清脆彈開發「ㄊㄚˋ」。'
+      },
+      {
+        id: 'w2_3', label: '對比 3（ㄎ＋ㄉㄞ vs ㄊ＋ㄉㄞ）', text: '口袋、頭帶',
+        zy: [['口','ㄎㄡˇ','velar'],['袋','ㄉㄞˋ','alveo'],['　','',''],['頭','ㄊㄡˊ','alveo'],['帶','ㄉㄞˋ','alveo']],
+        cue: '特別提醒「袋、帶（ㄉㄞˋ）」嘴形確實張開，發音更清楚。'
+      },
+      {
+        id: 'w2_4', label: '對比 4（ㄍ vs ㄉㄊ）', text: '公園、冬天',
+        zy: [['公','ㄍㄨㄥ','velar'],['園','ㄩㄢˊ',''],['　','',''],['冬','ㄉㄨㄥ','alveo'],['天','ㄊㄧㄢ','alveo']],
+        cue: '「公」舌根靠後、「冬」舌尖靠前，感覺發音位置前後移動。'
+      },
+      {
+        id: 'w2_5', label: '對比句 1（ㄊ＋ㄎ）', text: '兔子穿著藍色長褲子。',
+        zy: [['兔','ㄊㄨˋ','alveo'],['子','ㄗ˙',''],['穿','ㄔㄨㄢ',''],['著','ㄓㄜ˙',''],['藍','ㄌㄢˊ',''],['色','ㄙㄜˋ',''],['長','ㄔㄤˊ',''],['褲','ㄎㄨˋ','velar'],['子','ㄗ˙',''],['。','','']],
+        cue: '先舌尖「兔」，後舌根「褲」，放慢語速一次區辨完成。'
+      },
+      {
+        id: 'w2_6', label: '對比句 2（ㄍ＋ㄎ）', text: '表哥開心唱歌給姑丈聽。',
+        zy: [['表','ㄅㄧㄠˇ',''],['哥','ㄍㄜ','velar'],['開','ㄎㄞ','velar'],['心','ㄒㄧㄣ',''],['唱','ㄔㄤˋ',''],['歌','ㄍㄜ','velar'],['給','ㄍㄟˇ','velar'],['姑','ㄍㄨ','velar'],['丈','ㄓㄤˋ',''],['聽','ㄊㄧㄥ','alveo'],['。','','']],
+        cue: '「哥、開、歌、給、姑」皆為舌根音，最後一字「聽」切換回舌尖送氣。'
+      }
+    ],
+    g13: [
+      {
+        id: 'g13_1', type: '同時兩種感覺', icon: '🚌',
+        scene: '明天是期待很久的校外教學，要搭大型遊覽車去遊樂園玩，但從沒離開家人這麼遠。',
+        scaffold: '我可能同時有兩種感覺：一方面<span class="hl-emo">很（感覺一）</span>，另一方面也有點<span class="hl-cause">（感覺二）</span>。',
+        sample: '我一方面很開心可以去遊樂園玩，另一方面也有點緊張害怕坐太久的車。'
+      },
+      {
+        id: 'g13_2', type: '同時兩種感覺', icon: '🎤',
+        scene: '你在繪畫比賽得名，下週朝會要走上司令台在全校面前領獎。',
+        scaffold: '這件事讓我同時覺得<span class="hl-emo">（感覺一）</span>，可是想到上台也有點<span class="hl-cause">（感覺二）</span>。',
+        sample: '得名讓我很開心驕傲，可是要在全校面前上台也有點害羞害怕。'
+      },
+      {
+        id: 'g13_3', type: '同時兩種感覺', icon: '🎒',
+        scene: '學期結束要放寒假了，不用早起上學，但要三個星期見不到好朋友。',
+        scaffold: '放假讓我同時覺得<span class="hl-emo">（感覺一）</span>，又覺得有點<span class="hl-cause">（感覺二）</span>。',
+        sample: '放寒假讓我很開心，可是這麼久見不到同學又覺得有點難過。'
+      },
+      {
+        id: 'g13_4', type: '我和別人不一樣', icon: '🌧️',
+        scene: '體育課前突然下起傾盆大雨，不能去操場踢足球，但同學小宇很喜歡穿雨鞋踩水窪。',
+        scaffold: '<span class="hl-emo">他覺得（對方的感覺）</span>，<span class="hl-cause">但我覺得（我的感覺）</span>。',
+        sample: '他覺得下雨踩水很好玩很開心，但我不能踢球覺得很討厭又難過。'
+      },
+      {
+        id: 'g13_5', type: '我和別人不一樣', icon: '🎢',
+        scene: '遊樂園裡有一座飛得又高又快的雲霄飛車，朋友興奮地拉你去排隊。',
+        scaffold: '<span class="hl-emo">他覺得（對方的感覺）</span>，<span class="hl-cause">但我覺得（我的感覺）</span>。',
+        sample: '他覺得雲霄飛車很刺激好玩，但我看到這麼高覺得很害怕。'
+      },
+      {
+        id: 'g13_6', type: '我和別人不一樣', icon: '🪲',
+        scene: '自然課老師帶了一隻充滿活力的大獨角仙進教室，很多同學圍上去想摸。',
+        scaffold: '<span class="hl-emo">同學覺得（別人的感覺）</span>，<span class="hl-cause">但我覺得（我的感覺）</span>。',
+        sample: '同學覺得獨角仙很酷很驚訝，但我不敢碰昆蟲覺得有點害怕。'
+      }
+    ],
+    g22: [
+      {
+        id: 'g22_1', title: '輪流分享 1｜下課借球記', icon: '🏀',
+        scene: '下課鐘響，兩人同時跑到體育室拿最後一顆籃球。先請老師說第一句，等老師說完後，換你用平穩語速與適中音量接著說出故事結局！',
+        teacherLine: '（老師先說）：「下課時小安和小傑同時握住最後一顆籃球，兩個人都很想玩……」',
+        promptTip: '檢核重點：1. 音量適中不喊叫　2. 語速平穩不急躁　3. 等老師說完再開口不搶話。'
+      },
+      {
+        id: 'g22_2', title: '輪流分享 2｜打翻湯汁了', icon: '🥣',
+        scene: '營養午餐端湯回座位時不小心灑了一點在桌上。請仔細聽完老師分享處理方式，再輪流換你分享你的想法。',
+        teacherLine: '（老師先說）：「湯灑出來時我先提醒大家小心燙，接著去拿抹布幫忙擦乾淨……」',
+        promptTip: '檢核重點：等對方講完停頓 1 秒再接話，保持清楚且不趕急的說話節奏。'
+      },
+      {
+        id: 'g22_3', title: '輪流分享 3｜忘記帶美勞用品', icon: '✂️',
+        scene: '美勞課要做紙雕，打開抽屜才發現忘記帶膠水。輪流說出角色的心情與怎麼有禮貌地開口借東西。',
+        teacherLine: '（老師先說）：「發現忘記帶膠水會很著急，但深呼吸後可以有禮貌問鄰座同學……」',
+        promptTip: '檢核重點：控制音量讓對方聽得舒服，語速放慢把整句話說完。'
+      },
+      {
+        id: 'g22_4', title: '輪流分享 4｜雨天回家路', icon: '☂️',
+        scene: '放學時沒帶雨傘站在川堂等家人，好朋友邀請一起共撐一把傘走到校門口。師生輪流接力說完這張圖卡的故事。',
+        teacherLine: '（老師先說）：「沒帶雨傘正擔心會淋濕時，看到好朋友走過來遞出雨傘……」',
+        promptTip: '檢核重點：專心聽完老師的話不插嘴，輪到自己時用平穩節奏分享感受。'
+      }
+    ],
+    warmupL3: [
+      {
+        id: 'w3_1', label: '綜合句 1（ㄊㄉㄍㄎ）', text: '今天氣候好，大家到公園烤肉。',
+        zy: [['今','ㄐㄧㄣ',''],['天','ㄊㄧㄢ','alveo'],['氣','ㄑㄧˋ',''],['候','ㄏㄡˋ',''],['好','ㄏㄠˇ',''],['，','',''],['大','ㄉㄚˋ','alveo'],['家','ㄐㄧㄚ',''],['到','ㄉㄠˋ','alveo'],['公','ㄍㄨㄥ','velar'],['園','ㄩㄢˊ',''],['烤','ㄎㄠˇ','velar'],['肉','ㄖㄡˋ',''],['。','','']],
+        cue: '穩定切換舌尖音「天、大、到」與舌根音「公、烤」，語速不搶快。'
+      },
+      {
+        id: 'w3_2', label: '綜合句 2（ㄉㄞ展唇）', text: '我戴上帽子，提著袋子去買蛋糕。',
+        zy: [['我','ㄨㄛˇ',''],['戴','ㄉㄞˋ','alveo'],['上','ㄕㄤˋ',''],['帽','ㄇㄠˋ',''],['子','ㄗ˙',''],['，','',''],['提','ㄊㄧˊ','alveo'],['著','ㄓㄜ˙',''],['袋','ㄉㄞˋ','alveo'],['子','ㄗ˙',''],['去','ㄑㄩˋ',''],['買','ㄇㄞˇ',''],['蛋','ㄉㄢˋ','alveo'],['糕','ㄍㄠ','velar'],['。','','']],
+        cue: '特別留意「戴、袋（ㄉㄞˋ）」嘴形打開，字尾「糕」舌根清楚定位。'
+      },
+      {
+        id: 'w3_3', label: '綜合句 3（ㄎㄊ連發）', text: '卡通裡的可愛兔子找到新褲子。',
+        zy: [['卡','ㄎㄚˇ','velar'],['通','ㄊㄨㄥ','alveo'],['裡','ㄌㄧˇ',''],['的','ㄉㄜ˙','alveo'],['可','ㄎㄜˇ','velar'],['愛','ㄞˋ',''],['兔','ㄊㄨˋ','alveo'],['子','ㄗ˙',''],['找','ㄓㄠˇ',''],['到','ㄉㄠˋ','alveo'],['新','ㄒㄧㄣ',''],['褲','ㄎㄨˋ','velar'],['子','ㄗ˙',''],['。','','']],
+        cue: '「卡通、可愛兔子、褲子」連續考驗舌根與舌尖切換，保持清晰不混淆。'
+      },
+      {
+        id: 'w3_4', label: '綜合句 4（ㄊㄉㄎㄍ）', text: '同學打開課本，認真聽老師講故事。',
+        zy: [['同','ㄊㄨㄥˊ','alveo'],['學','ㄒㄩㄝˊ',''],['打','ㄉㄚˇ','alveo'],['開','ㄎㄞ','velar'],['課','ㄎㄜˋ','velar'],['本','ㄅㄣˇ',''],['，','',''],['認','ㄖㄣˋ',''],['真','ㄓㄣ',''],['聽','ㄊㄧㄥ','alveo'],['老','ㄌㄠˇ',''],['師','ㄕ',''],['講','ㄐㄧㄤˇ',''],['故','ㄍㄨˋ','velar'],['事','ㄕˋ',''],['。','','']],
+        cue: '平順朗讀整句，檢核自然語流中 ㄉㄊㄍㄎ 的整體清晰度。'
+      }
+    ],
+    g23: [
+      {
+        id: 'g23_1', title: '觀點討論 1｜下課怎麼玩？',
+        sideA: '🏃 去操場跑跳玩遊戲，可以活動筋骨讓精神變好！',
+        sideB: '🎨 留在教室畫圖或看故事書，安靜又涼快可以放鬆！',
+        question: '老師說完另一派看法時，你能不能先安靜聽完不打斷，再說明為什麼「看法不止一種」？',
+        sample: '我聽完你的想法了！原來去操場可以運動，留教室可以放鬆，兩種選擇各有優點。'
+      },
+      {
+        id: 'g23_2', title: '觀點討論 2｜班級同樂會點心',
+        sideA: '🍕 買披薩大家分著吃，香氣四溢很飽足！',
+        sideB: '🍰 買水果蛋糕慶祝，香甜可口更有派對氣氛！',
+        question: '如果同學選的點心跟你不一樣，怎麼有禮貌聆聽並回應？',
+        sample: '我比較喜歡披薩，但也知道有人喜歡吃蛋糕，每個人的口味不一樣。'
+      },
+      {
+        id: 'g23_3', title: '觀點討論 3｜家裡想養什麼寵物？',
+        sideA: '🐶 養小狗可以一起去公園散步，還會搖尾巴陪人玩！',
+        sideB: '🐠 養熱帶魚很安靜不吵鬧，看著魚缸游動非常療癒！',
+        question: '聽完老師提出的不同立場，請說出對方為什麼這樣想？',
+        sample: '原來養魚比較安靜又方便照顧，養狗可以互動散步，大家的看法不只一種。'
+      },
+      {
+        id: 'g23_4', title: '觀點討論 4｜校外教學去哪裡？',
+        sideA: '🦁 去動物園可以親眼看到大象與長頸鹿，超有趣！',
+        sideB: '🦕 去科學博物館可以吹冷氣看恐龍化石與互動展覽！',
+        question: '老師提出和你不同的地點時，能專心聽完不插話並尊重對方意見嗎？',
+        sample: '我懂你為什麼想去科博館看恐龍，想去動物園看動物也很好，兩種想法都很棒。'
+      },
+      {
+        id: 'g23_5', title: '觀點討論 5｜海報分工順序',
+        sideA: '✏️ 先把文字內容寫好，再畫插圖比較不會沒位子！',
+        sideB: '🖌️ 先畫好漂亮插圖邊框，再把文字填進去比較好設計！',
+        question: '小組討論意見不同時，怎麼聽完對方的理由並接受不同做法？',
+        sample: '先寫字和先畫圖各有好處，我聽完你的理由了，我們可以一起討論怎麼配合。'
+      }
+    ]
+  };
+
+  // 狀態結構
+  function defaultState() {
+    return {
+      tab: 'l1',
+      scores: {},       // itemId -> 'indep' | 'cue' | 'retry'
+      revealed: {},     // itemId -> boolean
+      gaze: {           // 目標 2-1 眼神注視 3~5 秒計次（每堂獨立記錄）
+        l1: { indep: 0, cue: 0, retry: 0 },
+        l2: { indep: 0, cue: 0, retry: 0 },
+        l3: { indep: 0, cue: 0, retry: 0 }
+      },
+      checks22: {},     // g22_1_vol / _pace / _turn -> boolean
+      turnSpeaker: 'teacher',
+      showColors: true,
+      showScaffolds: true,
+      showZhuyin: true,
+      optTag: '',
+      sessionDate: new Date().toISOString().slice(0, 10),
+      history: []
+    };
+  }
+
+  let state = defaultState();
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        state = Object.assign(defaultState(), parsed || {});
+        if (!state.gaze) state.gaze = defaultState().gaze;
+        ['l1','l2','l3'].forEach(k => {
+          if (!state.gaze[k]) state.gaze[k] = { indep: 0, cue: 0, retry: 0 };
+        });
+        if (!Array.isArray(state.history)) state.history = [];
+      }
+    } catch (e) {
+      state = defaultState();
+    }
+  }
+
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+    if (window.TeachingCore) {
+      window.TeachingCore.notifySaved(state);
+    }
+  }
+
+  // ===== 語音唸讀（支援正常語速 / 慢速示範）=====
+  window.speakText = function (text, mode) {
+    if (!window.speechSynthesis || !text) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-TW';
+    if (mode === 'slow') {
+      // 繞過 TeachingCore 攔截器預設語速：暫調再唸或直接告知
+      u.rate = 0.65;
+    } else {
+      u.rate = (window.TeachingCore && window.TeachingCore.getRate) ? window.TeachingCore.getRate() : 0.88;
+    }
+    window.speechSynthesis.speak(u);
+    if (mode === 'slow') {
+      // 若被 TeachingCore 覆寫，透過再次觸發慢速確保明顯放慢
+      u.rate = 0.65;
+    }
+  };
+
+  // 讓慢速按鈕能真正用 0.65x 播放（覆寫順序修正）
+  window.speakSlow = function (text) {
+    if (!window.speechSynthesis || !text) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-TW';
+    // 先把 TeachingCore rate 透過暫時標記避開，或在教學列切 0.7x
+    const slowBtn = document.querySelector('.tc-seg-btn[data-rate="0.7"]');
+    const prevRate = (window.TeachingCore && window.TeachingCore.getRate) ? window.TeachingCore.getRate() : 0.85;
+    if (slowBtn && prevRate !== 0.7) slowBtn.click();
+    window.speechSynthesis.speak(u);
+  };
+
+  window.speakNormal = function (text) {
+    if (!window.speechSynthesis || !text) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-TW';
+    const normBtn = document.querySelector('.tc-seg-btn[data-rate="1"]');
+    const midBtn = document.querySelector('.tc-seg-btn[data-rate="0.85"]');
+    const cur = (window.TeachingCore && window.TeachingCore.getRate) ? window.TeachingCore.getRate() : 0.85;
+    if (cur < 0.85 && midBtn) midBtn.click();
+    window.speechSynthesis.speak(u);
+  };
+
+  // ===== 直式注音產生器（標準 Flex 直式排版）=====
+  function renderZyBlock(zyArr) {
+    return zyArr.map(([ch, bpmf, hl]) => {
+      const cls = hl === 'velar' ? 'hl-velar' : (hl === 'alveo' ? 'hl-alveo' : '');
+      if (!state.showZhuyin || !bpmf) {
+        return `<span class="zy-char ${cls}"><span class="zy-han">${ch}</span></span>`;
+      }
+      if (window.TeachingCore && window.TeachingCore.renderVerticalZhuyin) {
+        const html = window.TeachingCore.renderVerticalZhuyin(ch, bpmf);
+        return cls ? html.replace('class="zy-char"', `class="zy-char ${cls}"`) : html;
+      }
+      let tone = '', isLight = false, body = bpmf;
+      if (body.includes('˙')) { isLight = true; body = body.replace(/˙/g, ''); }
+      const m = body.match(/[ˊˇˋ]/);
+      if (m) { tone = m[0]; body = body.replace(/[ˊˇˋ]/g, ''); }
+      const syms = Array.from(body).map(s => `<span>${s}</span>`).join('');
+      return `<span class="zy-char ${cls}"><span class="zy-han">${ch}</span><span class="zy-bpmf"><span class="zy-col">${isLight ? '<span class="zy-dot">˙</span>' : ''}<span class="zy-syms">${syms}</span></span>${tone ? `<span class="zy-tone">${tone}</span>` : ''}</span></span>`;
+    }).join('');
+  }
+
+  // ===== 評分統計 =====
+  function calcGroupStats(items) {
+    const total = items.length;
+    let indep = 0, cue = 0, retry = 0;
+    const weak = [];
+    items.forEach(it => {
+      const v = state.scores[it.id];
+      if (v === 'indep') indep++;
+      else if (v === 'cue') { cue++; weak.push(it.answer || it.title || it.text || it.id); }
+      else if (v === 'retry') { retry++; weak.push(it.answer || it.title || it.text || it.id); }
+    });
+    const done = indep + cue + retry;
+    const indepPct = done > 0 ? Math.round((indep / done) * 100) : null;
+    const totalPct = done > 0 ? Math.round(((indep + cue) / done) * 100) : null;
+    return { total, done, indep, cue, retry, indepPct, totalPct, weak };
+  }
+
+  function calcGazeStats(lessonKey) {
+    const keys = lessonKey ? [lessonKey] : ['l1', 'l2', 'l3'];
+    let indep = 0, cue = 0, retry = 0;
+    keys.forEach(k => {
+      const g = state.gaze[k] || { indep: 0, cue: 0, retry: 0 };
+      indep += Number(g.indep || 0);
+      cue += Number(g.cue || 0);
+      retry += Number(g.retry || 0);
+    });
+    const done = indep + cue + retry;
+    return {
+      done, indep, cue, retry,
+      indepPct: done > 0 ? Math.round((indep / done) * 100) : null,
+      totalPct: done > 0 ? Math.round(((indep + cue) / done) * 100) : null
+    };
+  }
+
+  function calcOverallProgress() {
+    const allItems = [
+      ...DATA.warmupL1, ...DATA.g11, ...DATA.g12,
+      ...DATA.warmupL2, ...DATA.g13, ...DATA.g22,
+      ...DATA.warmupL3, ...DATA.g23
+    ];
+    const total = allItems.length;
+    let done = 0, stars = 0;
+    allItems.forEach(it => {
+      const v = state.scores[it.id];
+      if (v) done++;
+      if (v === 'indep' || v === 'cue') stars++;
+    });
+    const gAll = calcGazeStats();
+    stars += gAll.indep;
+
+    // 計算已完成堂數（該堂至少完成 1 項目標關卡即計入進度，全部完成才算完整）
+    const l1Done = calcGroupStats(DATA.g11).done > 0 || calcGroupStats(DATA.g12).done > 0;
+    const l2Done = calcGroupStats(DATA.g13).done > 0 || calcGroupStats(DATA.g22).done > 0;
+    const l3Done = calcGroupStats(DATA.g23).done > 0;
+    const completedLessons = (l1Done ? 1 : 0) + (l2Done ? 1 : 0) + (l3Done ? 1 : 0);
+
+    return { done, total, stars, completedLessons, totalLessons: 3 };
+  }
+
+  // ===== 互動操作 =====
+  window.setScore = function (id, val) {
+    if (state.scores[id] === val) {
+      delete state.scores[id];
+    } else {
+      state.scores[id] = val;
+      if (window.SFX) {
+        if (val === 'indep') window.SFX.correct();
+        else if (val === 'cue') window.SFX.cue();
+        else window.SFX.wrong();
+      }
+    }
+    saveState();
+    renderAll();
+  };
+
+  window.toggleReveal = function (id) {
+    state.revealed[id] = !state.revealed[id];
+    saveState();
+    renderAll();
+  };
+
+  window.addGaze = function (lessonKey, type, delta) {
+    const g = state.gaze[lessonKey];
+    g[type] = Math.max(0, (Number(g[type]) || 0) + delta);
+    if (delta > 0 && window.SFX) {
+      if (type === 'indep') window.SFX.correct();
+      else if (type === 'cue') window.SFX.cue();
+      else window.SFX.wrong();
+    }
+    saveState();
+    renderAll();
+  };
+
+  window.toggleCheck22 = function (key) {
+    state.checks22[key] = !state.checks22[key];
+    saveState();
+    renderAll();
+  };
+
+  window.setTurnSpeaker = function (who) {
+    state.turnSpeaker = who;
+    saveState();
+    renderAll();
+  };
+
+  window.switchTab = function (tab) {
+    state.tab = tab;
+    saveState();
+    renderAll();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  window.toggleColors = function () {
+    state.showColors = !state.showColors;
+    saveState();
+    syncBodyFlags();
+  };
+
+  window.toggleScaffolds = function () {
+    state.showScaffolds = !state.showScaffolds;
+    saveState();
+    syncBodyFlags();
+  };
+
+  window.toggleZhuyin = function () {
+    state.showZhuyin = !state.showZhuyin;
+    saveState();
+    renderAll();
+  };
+
+  window.onMetaInput = function () {
+    state.optTag = document.getElementById('optTagInput').value.trim();
+    state.sessionDate = document.getElementById('sessionDateInput').value || new Date().toISOString().slice(0, 10);
+    saveState();
+    renderDrafts();
+  };
+
+  function syncBodyFlags() {
+    document.body.classList.toggle('hide-colors', !state.showColors);
+    document.body.classList.toggle('hide-scaffolds', !state.showScaffolds);
+    const b1 = document.getElementById('btnToggleColor');
+    const b2 = document.getElementById('btnToggleScaffold');
+    const b3 = document.getElementById('btnToggleZhuyin');
+    if (b1) { b1.classList.toggle('on', state.showColors); b1.textContent = `🎨 色彩提示：${state.showColors ? '開' : '關'}`; }
+    if (b2) { b2.classList.toggle('on', state.showScaffolds); b2.textContent = `🧩 句型鷹架：${state.showScaffolds ? '開' : '關'}`; }
+    if (b3) { b3.classList.toggle('on', state.showZhuyin); b3.textContent = `🔤 暖身注音：${state.showZhuyin ? '開' : '關'}`; }
+  }
+
+  // ===== 評分列 HTML =====
+  function scoreButtonsHtml(id) {
+    const cur = state.scores[id] || '';
+    return `
+      <div class="score-row" role="group" aria-label="教師即時評分">
+        <button type="button" class="sc-btn indep ${cur === 'indep' ? 'active' : ''}" onclick="setScore('${id}','indep')">⭐ 獨立正確</button>
+        <button type="button" class="sc-btn cue ${cur === 'cue' ? 'active' : ''}" onclick="setScore('${id}','cue')">💡 提示後正確</button>
+        <button type="button" class="sc-btn retry ${cur === 'retry' ? 'active' : ''}" onclick="setScore('${id}','retry')">🔄 再練一次</button>
+      </div>
+    `;
+  }
+
+  function gazeBarHtml(lessonKey, titleNum) {
+    const g = calcGazeStats(lessonKey);
+    const pctStr = g.done > 0 ? `獨立 ${g.indepPct}%（含提示 ${g.totalPct}%，共 ${g.done} 次）` : '尚未計次（問答時隨時點擊記錄）';
+    return `
+      <div class="gaze-bar">
+        <div class="gaze-info">
+          <h3>👁️ 同步觀察｜IEP 目標 2-1：開口前及說話過程自然目光注視 3～5 秒（第 ${titleNum} 次）</h3>
+          <p>本堂統計：<strong>${pctStr}</strong>　｜　⭐ ${g.indep}　💡 ${g.cue}　🔄 ${g.retry}</p>
+        </div>
+        <div class="gaze-btns">
+          <button type="button" class="btn success" onclick="addGaze('${lessonKey}','indep',1)">⭐ 穩定注視 +1</button>
+          <button type="button" class="btn" style="border-color:#f59e0b;color:#b45309;background:#fffbeb;" onclick="addGaze('${lessonKey}','cue',1)">💡 提醒注視 +1</button>
+          <button type="button" class="btn danger" onclick="addGaze('${lessonKey}','retry',1)">🔄 閃爍未看 +1</button>
+          ${g.done > 0 ? `<button type="button" class="btn" onclick="if(confirm('重設本堂眼神計次？')){addGaze('${lessonKey}','indep',-999);addGaze('${lessonKey}','cue',-999);addGaze('${lessonKey}','retry',-999);}">↩ 重設</button>` : ''}
+        </div>
+      </div>
+    `;
+  }
+
+  function warmupSectionHtml(items, title, desc) {
+    const st = calcGroupStats(items);
+    const statTag = st.done > 0 ? `獨立 ${st.indepPct}% / 含提示 ${st.totalPct}%（${st.done}/${st.total}）` : `共 ${st.total} 題`;
+    const cards = items.map(it => {
+      const sc = state.scores[it.id] || '';
+      const isSent = it.text.length > 6;
+      return `
+        <article class="item-card ${sc ? 'st-' + sc : ''}">
+          <div>
+            <div class="card-meta">
+              <span class="badge-mini">${it.label}</span>
+              <span>${sc === 'indep' ? '⭐ 已獨立通過' : sc === 'cue' ? '💡 提示完成' : sc === 'retry' ? '🔄 待複習' : '未評分'}</span>
+            </div>
+            <div class="artic-display ${isSent ? 'sent' : ''}" style="margin-top:8px;">${renderZyBlock(it.zy)}</div>
+            <div class="cue-tip" style="margin-top:8px;">👄 動作提醒：${it.cue}</div>
+          </div>
+          <div>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button type="button" class="btn speak-norm" onclick="speakNormal('${it.text}')">🔊 正常語速</button>
+              <button type="button" class="btn speak-slow" onclick="speakSlow('${it.text}')">🐢 慢速示範</button>
+            </div>
+            ${scoreButtonsHtml(it.id)}
+          </div>
+        </article>
+      `;
+    }).join('');
+    return `
+      <section class="section-box">
+        <div class="sec-head">
+          <h2 class="sec-title">🔥 ${title}</h2>
+          <span class="goal-tag ${st.indepPct >= 81 ? 'pass' : ''}">${statTag}</span>
+        </div>
+        <p class="sec-desc">${desc}</p>
+        <div class="card-grid">${cards}</div>
+      </section>
+    `;
+  }
+
+  // ===== 渲染各堂畫面 =====
+  function renderL1() {
+    const s11 = calcGroupStats(DATA.g11);
+    const s12 = calcGroupStats(DATA.g12);
+
+    const g11Cards = DATA.g11.map(it => {
+      const sc = state.scores[it.id] || '';
+      const rev = !!state.revealed[it.id];
+      return `
+        <article class="item-card ${sc ? 'st-' + sc : ''}">
+          <div>
+            <div class="emo-stage">
+              <div class="emo-face" aria-hidden="true">${it.face}</div>
+              <div class="emo-scene">${it.scene}</div>
+            </div>
+            ${rev ? `<div class="reveal-box" style="margin-top:9px;">✅ 目標情緒詞彙：${it.answer}</div>` : ''}
+          </div>
+          <div>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button type="button" class="btn speak-norm" onclick="speakNormal('${it.scene}')">🔊 唸讀情境</button>
+              <button type="button" class="btn reveal-btn" onclick="toggleReveal('${it.id}')">${rev ? '🙈 隱藏答案' : '👀 顯示情緒詞'}</button>
+              ${rev ? `<button type="button" class="btn speak-slow" onclick="speakSlow('${it.answer}')">🐢 示範詞彙</button>` : ''}
+            </div>
+            ${scoreButtonsHtml(it.id)}
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    const g12Cards = DATA.g12.map(it => {
+      const sc = state.scores[it.id] || '';
+      const rev = !!state.revealed[it.id];
+      return `
+        <article class="item-card ${sc ? 'st-' + sc : ''}">
+          <div>
+            <div class="card-meta">
+              <span class="badge-mini">${it.icon} ${it.title}</span>
+              <span>目標 1-2（B 問答／I 獨立）</span>
+            </div>
+            <p style="margin:8px 0;font-size:17px;font-weight:700;">${it.scene}</p>
+            <div class="scaffold-strip">🧩 句型鷹架：${it.scaffold}</div>
+            ${rev ? `<div class="reveal-box" style="margin-top:8px;">💬 參考完整句：${it.sample}</div>` : ''}
+          </div>
+          <div>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button type="button" class="btn speak-norm" onclick="speakNormal('${it.scene}')">🔊 聽情境</button>
+              <button type="button" class="btn reveal-btn" onclick="toggleReveal('${it.id}')">${rev ? '🙈 隱藏範句' : '💡 參考完整句'}</button>
+              ${rev ? `<button type="button" class="btn speak-slow" onclick="speakSlow('${it.sample}')">🐢 慢速唸範句</button>` : ''}
+            </div>
+            ${scoreButtonsHtml(it.id)}
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    return `
+      ${gazeBarHtml('l1', '1')}
+      ${warmupSectionHtml(
+        DATA.warmupL1,
+        '暖身關（3～5 分鐘）：「ㄉ、ㄍ」精熟語詞與長句',
+        '藍字為舌根音（ㄍ、ㄎ）、橘紅字為舌尖中音（ㄉ、ㄊ）；熟練後可點上方「🎨 色彩提示：關」測試獨立朗讀。'
+      )}
+      <section class="section-box">
+        <div class="sec-head">
+          <h2 class="sec-title">🎯 關卡 1｜IEP 目標 1-1 終檢：6 種基本情緒詞彙獨立點名</h2>
+          <span class="goal-tag ${s11.done === 6 && s11.indepPct >= 81 ? 'pass' : ''}">
+            ${s11.done > 0 ? `獨立 ${s11.indepPct}%（${s11.indep}/${s11.done}）${s11.done === 6 && s11.indepPct >= 81 ? ' 🎉 達標！' : ''}` : '標準 4（5/6 以上通過）｜預設隱藏答案測獨立'}
+          </span>
+        </div>
+        <p class="sec-desc">請學生看表情與情境，在無提示下獨立說出「開心、生氣、害怕、難過、驚訝、討厭」6 種情緒詞彙。</p>
+        <div class="card-grid cols-3">${g11Cards}</div>
+      </section>
+      <section class="section-box">
+        <div class="sec-head">
+          <h2 class="sec-title">🧩 關卡 2｜IEP 目標 1-2：自我情緒因果完整句（「我覺得……因為……」）</h2>
+          <span class="goal-tag ${s12.done >= 4 && s12.indepPct >= 81 ? 'pass' : ''}">
+            ${s12.done > 0 ? `獨立 ${s12.indepPct}% / 含提示 ${s12.totalPct}%（${s12.done}/${s12.total}）` : '標準 4（81–90%）｜可一鍵關閉上方句型鷹架'}
+          </span>
+        </div>
+        <p class="sec-desc">練習運用「我覺得……」或「我很……因為……」清楚說出自己的情緒與引發原因；熟練後點上方「🧩 句型鷹架：關」測獨立（I）。</p>
+        <div class="card-grid">${g12Cards}</div>
+      </section>
+    `;
+  }
+
+  function renderL2() {
+    const s13 = calcGroupStats(DATA.g13);
+    const s22 = calcGroupStats(DATA.g22);
+
+    const g13Cards = DATA.g13.map(it => {
+      const sc = state.scores[it.id] || '';
+      const rev = !!state.revealed[it.id];
+      return `
+        <article class="item-card ${sc ? 'st-' + sc : ''}">
+          <div>
+            <div class="card-meta">
+              <span class="badge-mini">${it.icon} ${it.type}</span>
+              <span>目標 1-3（B 問答／I 獨立）</span>
+            </div>
+            <p style="margin:8px 0;font-size:17px;font-weight:700;">${it.scene}</p>
+            <div class="scaffold-strip">🧩 對比鷹架：${it.scaffold}</div>
+            ${rev ? `<div class="reveal-box" style="margin-top:8px;">💬 參考說法：${it.sample}</div>` : ''}
+          </div>
+          <div>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button type="button" class="btn speak-norm" onclick="speakNormal('${it.scene}')">🔊 聽情境</button>
+              <button type="button" class="btn reveal-btn" onclick="toggleReveal('${it.id}')">${rev ? '🙈 隱藏範例' : '💡 顯示範例句'}</button>
+              ${rev ? `<button type="button" class="btn speak-slow" onclick="speakSlow('${it.sample}')">🐢 慢速唸範例</button>` : ''}
+            </div>
+            ${scoreButtonsHtml(it.id)}
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    const g22Cards = DATA.g22.map(it => {
+      const sc = state.scores[it.id] || '';
+      const cVol = !!state.checks22[it.id + '_vol'];
+      const cPace = !!state.checks22[it.id + '_pace'];
+      const cTurn = !!state.checks22[it.id + '_turn'];
+      return `
+        <article class="item-card ${sc ? 'st-' + sc : ''}">
+          <div>
+            <div class="card-meta">
+              <span class="badge-mini">${it.icon} ${it.title}</span>
+              <span>目標 2-2（D 觀察／I 獨立）</span>
+            </div>
+            <p style="margin:8px 0 6px;font-size:16.5px;font-weight:700;">${it.scene}</p>
+            <div class="reveal-box" style="margin-bottom:8px;">${it.teacherLine}</div>
+            <div class="cue-tip" style="margin-bottom:8px;">🚦 ${it.promptTip}</div>
+            <div class="chk-row">
+              <label class="chk-chip"><input type="checkbox" ${cVol ? 'checked' : ''} onchange="toggleCheck22('${it.id}_vol')"> 🔊 音量適中</label>
+              <label class="chk-chip"><input type="checkbox" ${cPace ? 'checked' : ''} onchange="toggleCheck22('${it.id}_pace')"> 🐢 語速平穩</label>
+              <label class="chk-chip"><input type="checkbox" ${cTurn ? 'checked' : ''} onchange="toggleCheck22('${it.id}_turn')"> 🤝 等待輪替不搶話</label>
+            </div>
+          </div>
+          <div>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button type="button" class="btn speak-norm" onclick="speakNormal('${it.teacherLine.replace(/（.*?）：/g,'')}')">🔊 播放老師示範句</button>
+            </div>
+            ${scoreButtonsHtml(it.id)}
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    return `
+      ${gazeBarHtml('l2', '2')}
+      ${warmupSectionHtml(
+        DATA.warmupL2,
+        '暖身關（3～5 分鐘）：「ㄎ／ㄊ」與「ㄍ／ㄉ」聲母區辨對比',
+        '高對比雙色標記：藍色＝舌根音（ㄎ、ㄍ）、橘紅＝舌尖中音（ㄊ、ㄉ）。可一鍵隱藏色彩測試獨立區辨！'
+      )}
+      <section class="section-box">
+        <div class="sec-head">
+          <h2 class="sec-title">🌈 關卡 1｜IEP 目標 1-3：同時有兩種感覺 ＆ 我和別人感覺不一樣</h2>
+          <span class="goal-tag ${s13.done >= 4 && s13.indepPct >= 81 ? 'pass' : ''}">
+            ${s13.done > 0 ? `獨立 ${s13.indepPct}% / 含提示 ${s13.totalPct}%（${s13.done}/${s13.total}）` : '標準 4（81–90%）｜前 3 題雙重情緒、後 3 題觀點對比'}
+          </span>
+        </div>
+        <p class="sec-desc">練習覺察同一事件背後的複雜感受，並說出「我同時有兩種感覺」或「他覺得……但我覺得……」。</p>
+        <div class="card-grid">${g13Cards}</div>
+      </section>
+      <section class="section-box">
+        <div class="sec-head">
+          <h2 class="sec-title">🚦 關卡 2｜IEP 目標 2-2：情緒圖卡輪流分享（音量・語速・不搶話）</h2>
+          <span class="goal-tag ${s22.done >= 3 && s22.indepPct >= 81 ? 'pass' : ''}">
+            ${s22.done > 0 ? `獨立 ${s22.indepPct}% / 含提示 ${s22.totalPct}%（${s22.done}/${s22.total}）` : '標準 4（D 觀察）｜勾選三項行為後評分'}
+          </span>
+        </div>
+        <div class="pace-panel">
+          <div style="font-size:15.5px;font-weight:800;color:#155e75;">🎙️ 目前輪替狀態（點按鈕給視覺提示）：</div>
+          <div class="btn-row">
+            <button type="button" class="turn-btn ${state.turnSpeaker === 'teacher' ? 'active' : ''}" onclick="setTurnSpeaker('teacher')">👩‍🏫 老師說話中（安靜傾聽）</button>
+            <button type="button" class="turn-btn ${state.turnSpeaker === 'student' ? 'active' : ''}" onclick="setTurnSpeaker('student')">🙋 換你說話（音量適中・放慢說）</button>
+          </div>
+        </div>
+        <div class="card-grid">${g22Cards}</div>
+      </section>
+    `;
+  }
+
+  function renderL3() {
+    const s23 = calcGroupStats(DATA.g23);
+    const g23Cards = DATA.g23.map(it => {
+      const sc = state.scores[it.id] || '';
+      const rev = !!state.revealed[it.id];
+      return `
+        <article class="item-card ${sc ? 'st-' + sc : ''}">
+          <div>
+            <div class="card-meta">
+              <span class="badge-mini">💬 ${it.title}</span>
+              <span>目標 2-3（B 問答／I 獨立）</span>
+            </div>
+            <div class="debate-split" style="margin:9px 0;">
+              <div class="side-box side-a"><span class="side-label">🅰️ 看法一</span>${it.sideA}</div>
+              <div class="side-box side-b"><span class="side-label">🅱️ 看法二</span>${it.sideB}</div>
+            </div>
+            <p style="margin:6px 0;font-size:15.5px;font-weight:700;color:#334155;">❓ ${it.question}</p>
+            ${rev ? `<div class="reveal-box" style="margin-top:8px;">✅ 有禮貌回應範例：${it.sample}</div>` : ''}
+          </div>
+          <div>
+            <div class="btn-row" style="margin-bottom:8px;">
+              <button type="button" class="btn speak-norm" onclick="speakNormal('${it.sideA}。另一派覺得，${it.sideB}')">🔊 唸讀兩派看法</button>
+              <button type="button" class="btn reveal-btn" onclick="toggleReveal('${it.id}')">${rev ? '🙈 隱藏範例' : '💡 回應範例'}</button>
+              ${rev ? `<button type="button" class="btn speak-slow" onclick="speakSlow('${it.sample}')">🐢 慢速示範</button>` : ''}
+            </div>
+            ${scoreButtonsHtml(it.id)}
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    return `
+      ${gazeBarHtml('l3', '3')}
+      ${warmupSectionHtml(
+        DATA.warmupL3,
+        '暖身關（3～5 分鐘）：「ㄉ、ㄊ、ㄍ、ㄎ」綜合短句類化收尾',
+        '檢核自然語流中舌尖音與舌根音切換穩定度，特別注意「戴、袋（ㄉㄞˋ）」嘴形展平與張開。'
+      )}
+      <section class="section-box">
+        <div class="sec-head">
+          <h2 class="sec-title">🤝 關卡 1｜IEP 目標 2-3：觀點差異討論室（傾聽不打斷・看法不止一種）</h2>
+          <span class="goal-tag ${s23.done >= 4 && s23.indepPct >= 81 ? 'pass' : ''}">
+            ${s23.done > 0 ? `獨立 ${s23.indepPct}% / 含提示 ${s23.totalPct}%（${s23.done}/${s23.total}）` : '標準 4（81–90%）｜老師選不同看法測試傾聽與理解'}
+          </span>
+        </div>
+        <p class="sec-desc">先讓學生選一派看法，老師刻意代表另一派發言；觀察學生能否有禮貌聽完不打斷，並口頭說出「看法不止一種」的理由。</p>
+        <div class="card-grid">${g23Cards}</div>
+      </section>
+      <section class="section-box" style="text-align:center;">
+        <h2 class="sec-title" style="justify-content:center;">🏁 完成第 3 堂後，點擊檢視 6 項 IEP 目標期末達標總覽！</h2>
+        <p class="sec-desc" style="margin-top:6px;">系統會自動對照 115 新版 IEP 標準 4（81–90%）與獨立完成（I），整理各目標建議決定與待複習弱項。</p>
+        <button type="button" class="btn primary" style="padding:12px 24px;font-size:17px;" onclick="switchTab('overview')">📊 前往 6 目標達標總覽</button>
+      </section>
+    `;
+  }
+
+  function renderOverview() {
+    const goals = [
+      { code: '1-1', name: '6 種基本情緒詞彙獨立說出', method: 'B 問答 / I', st: calcGroupStats(DATA.g11) },
+      { code: '1-2', name: '「我覺得…因為…」自我情緒因果句', method: 'B 問答 / I', st: calcGroupStats(DATA.g12) },
+      { code: '1-3', name: '同時兩種感覺／我和別人不同', method: 'B 問答 / I', st: calcGroupStats(DATA.g13) },
+      { code: '2-1', name: '開口及說話維持目光注視 3～5 秒', method: 'D 觀察 / I', st: calcGazeStats() },
+      { code: '2-2', name: '分享圖卡音量・語速・輪替不搶話', method: 'D 觀察 / I', st: calcGroupStats(DATA.g22) },
+      { code: '2-3', name: '傾聽不同看法不打斷・理解多元觀點', method: 'B 問答 / I', st: calcGroupStats(DATA.g23) }
+    ];
+
+    const w1 = calcGroupStats(DATA.warmupL1);
+    const w2 = calcGroupStats(DATA.warmupL2);
+    const w3 = calcGroupStats(DATA.warmupL3);
+
+    const cards = goals.map(g => {
+      const done = g.st.done;
+      const pct = g.st.indepPct;
+      const totPct = g.st.totalPct;
+      const cls = done === 0 ? '' : (pct >= 81 ? 'pass' : (pct >= 70 ? 'near' : ''));
+      const verdict = done === 0
+        ? '⚪ 尚未施測'
+        : (pct >= 81 ? '🟢 達標準 4（建議教學決定：○ 通過）'
+          : (totPct >= 81 ? '🟡 提示下達標（宜撤除提示補測 I）' : '🟠 尚未達標（需補強或評估 # 繼續）'));
+      return `
+        <div class="sum-card ${cls}">
+          <h4>目標 ${g.code}｜${g.name}</h4>
+          <div class="sum-sub">${g.method}｜評量標準：4（81–90%）</div>
+          <div class="sum-stat">${done > 0 ? `獨立 ${pct}%（${g.st.indep}/${done}）` : '—'}</div>
+          <div class="sum-sub">${done > 0 ? `含提示 ${totPct}%（💡${g.st.cue}・🔄${g.st.retry}）` : '請至對應堂次完成檢核'}</div>
+          <div class="sum-sub" style="margin-top:6px;color:#0f172a;">${verdict}</div>
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <section class="section-box">
+        <div class="sec-head">
+          <h2 class="sec-title">📊 115 上學期 6 項 IEP 目標即時達標總覽</h2>
+          <span class="goal-tag">評量標準 4（81–90%）｜支持策略 I（獨立完成）</span>
+        </div>
+        <div class="summary-grid">${cards}</div>
+        <div class="cue-tip">
+          🔥 <strong>構音暖身收尾進度</strong>：
+          第 1 堂（ㄉ、ㄍ）：${w1.done ? `獨立 ${w1.indepPct}% / 含提示 ${w1.totalPct}%` : '未測'} ｜
+          第 2 堂（ㄎ／ㄊ、ㄍ／ㄉ區辨）：${w2.done ? `獨立 ${w2.indepPct}% / 含提示 ${w2.totalPct}%` : '未測'} ｜
+          第 3 堂（綜合短句）：${w3.done ? `獨立 ${w3.indepPct}% / 含提示 ${w3.totalPct}%` : '未測'}
+        </div>
+      </section>
+    `;
+  }
+
+  // ===== 自動生成 90～100 字巡迴紀錄草稿 + 80 字通報網精簡版（自動排除未測關卡）=====
+  window.renderDrafts = function () {
+    const scope = document.getElementById('draftScopeSelect').value;
+    const tagPrefix = state.optTag ? `${state.optTag}：` : '';
+
+    const parts = [];
+    const shortParts = [];
+
+    const addIfTested = (st, fullFn, shortFn) => {
+      if (st.done > 0) {
+        parts.push(fullFn(st));
+        shortParts.push(shortFn(st));
+      }
+    };
+
+    if (scope === 'all' || scope === 'l1') {
+      addIfTested(calcGroupStats(DATA.warmupL1),
+        s => `ㄉㄍ暖身獨立${s.indepPct}%（含提示${s.totalPct}%）`,
+        s => `ㄉㄍ構音獨立${s.indepPct}%`);
+      addIfTested(calcGroupStats(DATA.g11),
+        s => `六種情緒命名獨立${s.indepPct}%（${s.indep}/${s.done}）`,
+        s => `六種情緒命名${s.indepPct}%`);
+      addIfTested(calcGroupStats(DATA.g12),
+        s => `自我情緒因果句獨立${s.indepPct}%（含提示${s.totalPct}%）`,
+        s => `情緒因果句${s.indepPct}%`);
+    }
+    if (scope === 'all' || scope === 'l2') {
+      addIfTested(calcGroupStats(DATA.warmupL2),
+        s => `ㄎㄊ與ㄍㄉ區辨獨立${s.indepPct}%`,
+        s => `ㄎㄊ區辨${s.indepPct}%`);
+      addIfTested(calcGroupStats(DATA.g13),
+        s => `雙重情緒與觀點對比獨立${s.indepPct}%（含提示${s.totalPct}%）`,
+        s => `雙重情緒對比${s.indepPct}%`);
+      addIfTested(calcGroupStats(DATA.g22),
+        s => `圖卡輪流分享音量語速與不搶話獨立${s.indepPct}%`,
+        s => `輪流分享控速${s.indepPct}%`);
+    }
+    if (scope === 'all' || scope === 'l3') {
+      addIfTested(calcGroupStats(DATA.warmupL3),
+        s => `ㄉㄊㄍㄎ綜合短句獨立${s.indepPct}%`,
+        s => `綜合構音句${s.indepPct}%`);
+      addIfTested(calcGroupStats(DATA.g23),
+        s => `觀點差異傾聽不打斷與多元理解獨立${s.indepPct}%`,
+        s => `傾聽不同觀點${s.indepPct}%`);
+    }
+
+    const gScope = scope === 'all' ? null : scope;
+    const gSt = calcGazeStats(gScope);
+    if (gSt.done > 0) {
+      parts.push(`對話目光注視3～5秒獨立${gSt.indepPct}%（${gSt.indep}/${gSt.done}）`);
+      shortParts.push(`眼神注視${gSt.indepPct}%`);
+    }
+
+    let obs = '';
+    let setnet = '';
+    if (parts.length === 0) {
+      obs = '尚未點選任何題卡評分，請於上方關卡完成評分後自動產出 90～100 字巡迴教學觀察草稿。';
+      setnet = '尚未評分。';
+    } else {
+      obs = `${tagPrefix}本堂專注投入互動檢核，表現如下：${parts.join('；')}。整體參與主動，針對需提示與待複習項目將於下堂課加強範例示範並逐步褪除鷹架，促進日常情境獨立類化。`;
+      setnet = `${tagPrefix}完成${shortParts.join('、')}檢核，課堂專注配合，待精熟項目持續於下堂複習類化。`;
+      if (setnet.length > 80) {
+        setnet = `${tagPrefix}完成${shortParts.slice(0, 4).join('、')}檢核，專注投入，弱項續練。`;
+      }
+      if (setnet.length > 80) setnet = setnet.slice(0, 79) + '。';
+    }
+
+    document.getElementById('obsDraftBox').value = obs;
+    document.getElementById('obsCharCount').textContent = `字數：${obs.length} 字（建議 90～100 字左右）`;
+    document.getElementById('setnetDraftBox').value = setnet;
+    const scEl = document.getElementById('setnetCharCount');
+    scEl.textContent = `字數：${setnet.length} 字（上限 80 字）`;
+    scEl.style.color = setnet.length <= 80 ? '#047857' : '#dc2626';
+  };
+
+  function renderHistory() {
+    document.getElementById('histCount').textContent = state.history.length;
+    const list = document.getElementById('historyList');
+    if (!state.history.length) {
+      list.innerHTML = '<p style="margin:8px 0 0;color:#64748b;font-weight:700;">尚無儲存紀錄，點擊上方「💾 儲存本次紀錄」即可建立本機進步歷程。</p>';
+      return;
+    }
+    list.innerHTML = state.history.map((h, idx) => `
+      <div class="hist-item">
+        <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+          <strong>#${state.history.length - idx}｜${h.date}${h.tag ? '｜' + h.tag : ''}</strong>
+          <span style="color:#047857;font-weight:800;">⭐ ${h.stars} 顆星（已評 ${h.done} 題）</span>
+        </div>
+        <div>${h.obs}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderAll() {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === state.tab));
+    const host = document.getElementById('stageHost');
+    if (state.tab === 'l1') host.innerHTML = renderL1();
+    else if (state.tab === 'l2') host.innerHTML = renderL2();
+    else if (state.tab === 'l3') host.innerHTML = renderL3();
+    else host.innerHTML = renderOverview();
+
+    document.getElementById('optTagInput').value = state.optTag || '';
+    document.getElementById('sessionDateInput').value = state.sessionDate || new Date().toISOString().slice(0, 10);
+    syncBodyFlags();
+    renderDrafts();
+    renderHistory();
+  }
+
+  // ===== 複製、存檔、匯出、清除 =====
+  window.copyText = function (elId, msg) {
+    const val = document.getElementById(elId).value;
+    if (!val || val.startsWith('尚未')) { showToast('⚠️ 目前尚無評分紀錄可複製'); return; }
+    navigator.clipboard.writeText(val).then(() => showToast(msg)).catch(() => {
+      document.getElementById(elId).select();
+      document.execCommand('copy');
+      showToast(msg);
+    });
+  };
+
+  window.saveHistorySnapshot = function () {
+    const prog = calcOverallProgress();
+    const obs = document.getElementById('obsDraftBox').value;
+    if (prog.done === 0 && calcGazeStats().done === 0) {
+      showToast('⚠️ 尚未評分，先點選題卡後再儲存喔！');
+      return;
+    }
+    state.history.unshift({
+      date: state.sessionDate || new Date().toISOString().slice(0, 10),
+      tag: state.optTag || '',
+      done: prog.done,
+      stars: prog.stars,
+      obs
+    });
+    if (state.history.length > 40) state.history = state.history.slice(0, 40);
+    saveState();
+    renderHistory();
+    document.getElementById('historyDetails').open = true;
+    showToast('💾 已儲存本次紀錄至本機歷程！');
+  };
+
+  window.exportJsonBackup = function () {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `1-0-4_互動教材紀錄_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    showToast('⬇️ 已匯出 JSON 紀錄檔');
+  };
+
+  window.importJsonBackup = function (evt) {
+    const f = evt.target.files[0];
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        state = Object.assign(defaultState(), parsed);
+        saveState();
+        renderAll();
+        showToast('⬆️ 已匯入備份紀錄');
+      } catch {
+        showToast('❌ 匯入失敗：JSON 格式錯誤');
+      }
+    };
+    reader.readAsText(f);
+    evt.target.value = '';
+  };
+
+  window.resetCurrentSession = function () {
+    if (!confirm('確定要清除本次所有題卡分數、眼神計次與選填欄位嗎？（已儲存的歷史紀錄會保留）')) return;
+    const keepHist = state.history || [];
+    state = defaultState();
+    state.history = keepHist;
+    saveState();
+    renderAll();
+    showToast('🗑️ 已清除本次施測紀錄');
+  };
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(showToast._tid);
+    showToast._tid = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ===== 統一 CSV 匯出資料建構 =====
+  function buildCsvRows() {
+    const today = state.sessionDate || new Date().toISOString().slice(0, 10);
+    const resMap = { indep: '獨立正確', cue: '提示後正確', retry: '再練一次' };
+    const promptMap = { indep: '獨立完成', cue: '口頭/視覺提示', retry: '需再練習' };
+    const groups = [
+      { lesson: '第1堂', topic: 'ㄉㄍ構音暖身', items: DATA.warmupL1 },
+      { lesson: '第1堂', topic: 'IEP目標1-1情緒詞彙', items: DATA.g11 },
+      { lesson: '第1堂', topic: 'IEP目標1-2自我情緒因果句', items: DATA.g12 },
+      { lesson: '第2堂', topic: 'ㄎㄊㄍㄉ構音區辨', items: DATA.warmupL2 },
+      { lesson: '第2堂', topic: 'IEP目標1-3雙重與對比情緒', items: DATA.g13 },
+      { lesson: '第2堂', topic: 'IEP目標2-2輪流分享控速', items: DATA.g22 },
+      { lesson: '第3堂', topic: 'ㄉㄊㄍㄎ綜合短句', items: DATA.warmupL3 },
+      { lesson: '第3堂', topic: 'IEP目標2-3傾聽不同觀點', items: DATA.g23 }
+    ];
+    const rows = [];
+    groups.forEach(g => {
+      g.items.forEach(it => {
+        const sc = state.scores[it.id];
+        if (!sc) return;
+        rows.push({
+          id: '1-0-4',
+          date: today,
+          topic: g.topic,
+          lesson: g.lesson,
+          itemNo: it.id,
+          result: resMap[sc] || sc,
+          promptLevel: promptMap[sc] || '獨立完成',
+          durationSec: '',
+          method: state.showScaffolds ? '鷹架開啟' : '無鷹架獨立測驗',
+          note: state.optTag || ''
+        });
+      });
+    });
+    ['l1','l2','l3'].forEach((lk, i) => {
+      const g = calcGazeStats(lk);
+      if (g.done > 0) {
+        rows.push({
+          id: '1-0-4',
+          date: today,
+          topic: 'IEP目標2-1目光注視3~5秒',
+          lesson: `第${i + 1}堂`,
+          itemNo: `gaze_${lk}`,
+          result: `獨立${g.indep}/${g.done}(${g.indepPct}%)`,
+          promptLevel: 'D觀察',
+          durationSec: '',
+          method: `提醒${g.cue}次/未看${g.retry}次`,
+          note: state.optTag || ''
+        });
+      }
+    });
+    return rows;
+  }
+
+  // ===== 初始化與 TeachingCore 整合 =====
+  loadState();
+  renderAll();
+
+  if (window.TeachingCore) {
+    window.TeachingCore.init({
+      id: '1-0-4',
+      stageLabel: '小朋友',
+      storageKey: STORAGE_KEY,
+      getProgress: calcOverallProgress,
+      getCsvRows: buildCsvRows,
+      onRemoteApplied: function () {
+        loadState();
+        renderAll();
+      }
+    });
+  }
+})();
+</script>
+</body>
+</html>

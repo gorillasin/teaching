@@ -7,6 +7,7 @@
 
   // 既有各支教材的 localStorage key 對照表（用來在目錄頁一併同步所有現有教材）
   const KNOWN_KEYS = {
+    '1-0-4':  'teaching_1-0-4_v1',
     '1-5-2':  'you_iep_5lessons_v1',
     '1-6-2':  'worksheet_1_6_2_state_v1',
     '2-0-3':  'sel_g3_iep_4lessons_v2',
