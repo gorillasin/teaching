@@ -154,6 +154,10 @@
     }
 
     * { box-sizing: border-box; }
+    html, body {
+      overscroll-behavior-y: none;
+      overscroll-behavior: none;
+    }
     body {
       margin: 0;
       font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif;
@@ -161,6 +165,11 @@
       color: var(--ink);
       line-height: 1.6;
       font-size: 16px;
+    }
+    textarea, input {
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
     }
 
     .app {
@@ -227,6 +236,10 @@
       font-family: inherit;
       min-height: 42px;
       transition: 0.12s;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
     .ctrl-btn.active {
       background: #fbbf24;
@@ -236,7 +249,7 @@
 
     .tabs {
       display: grid;
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(5, 1fr);
       gap: 8px;
       margin-bottom: 14px;
     }
@@ -251,6 +264,10 @@
       color: var(--ink);
       transition: 0.12s;
       min-height: 68px;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
     .tab-btn.active {
       border-color: var(--primary);
@@ -347,11 +364,75 @@
       font-size: 0.92rem;
       font-weight: 800;
       cursor: pointer;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
     .btn.primary { background: var(--primary); border-color: var(--primary-dark); color: #fff; }
     .btn.warn { background: #fef3c7; border-color: #d97706; color: #78350f; }
     .btn.ok { background: var(--ok); border-color: #14532d; color: #fff; }
     .btn.danger { background: #fee2e2; border-color: #b91c1c; color: #991b1b; }
+
+    .play-count-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: #e0f2fe;
+      color: #0369a1;
+      border: 1.5px solid #7dd3fc;
+      font-size: 0.86rem;
+      font-weight: 800;
+    }
+    .tier-switch {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 12px;
+      margin: 6px 0;
+    }
+    .tier-btn {
+      border: none;
+      border-radius: 9px;
+      padding: 6px 11px;
+      min-height: 36px;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 800;
+      color: #334155;
+      background: transparent;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .tier-btn.active {
+      background: #fff;
+      color: var(--primary-dark);
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.14);
+    }
+    .adv-tag {
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #fef3c7;
+      color: #92400e;
+      border: 1.5px solid #f59e0b;
+    }
+    .step-prog-badge {
+      font-size: 0.8rem;
+      font-weight: 900;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: #ecfdf5;
+      color: #166534;
+      border: 1.5px solid #86efac;
+    }
 
     .passage-box {
       background: #f8fafc;
@@ -362,9 +443,11 @@
       font-size: 1.02rem;
       line-height: 1.75;
     }
-    .passage-box.masked .passage-text {
-      filter: blur(8px);
-      user-select: none;
+    .passage-placeholder {
+      color: var(--muted);
+      font-size: 0.92rem;
+      font-weight: 800;
+      padding: 4px 0;
     }
     .kw-bar {
       display: flex;
@@ -385,6 +468,38 @@
       background: #f1f5f9;
       color: var(--ink);
       border-color: #cbd5e1;
+    }
+    .q-answer {
+      margin-top: 4px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: #fef9c3;
+      border: 1.5px solid #facc15;
+      color: #713f12;
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+    .practice-input {
+      width: 100%;
+      min-height: 68px;
+      margin: 8px 0;
+      padding: 10px 12px;
+      border: 2px solid #94a3b8;
+      border-radius: 12px;
+      background: #ffffff;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.96rem;
+      line-height: 1.55;
+      resize: vertical;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
+    }
+    .practice-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 98, 254, 0.14);
     }
 
     /* Color-coded syntax & connector highlights */
@@ -440,7 +555,7 @@
       padding-left: 20px;
       font-weight: 700;
     }
-    .q-list li { margin: 6px 0; }
+    .q-list li { margin: 8px 0; }
     .check-steps {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -457,6 +572,10 @@
       background: #f8fafc;
       font-weight: 800;
       cursor: pointer;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
     .step-chk input { width: 22px; height: 22px; accent-color: var(--ok); }
 
@@ -476,6 +595,10 @@
       font-weight: 900;
       cursor: pointer;
       color: var(--ink);
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
     .s-btn.ok.selected { background: #34d399; border-color: #065f46; }
     .s-btn.hint.selected { background: #fbbf24; border-color: #92400e; }
@@ -510,19 +633,58 @@
       font-size: 0.88rem;
       font-weight: 800;
     }
-    .code-box input {
-      border: none;
-      background: transparent;
-      font-family: inherit;
-      font-size: 0.94rem;
+    .aid-status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+      background: #f8fafc;
+      border: 2px solid #93c5fd;
+      border-radius: 14px;
+      font-size: 0.88rem;
       font-weight: 800;
-      width: 135px;
-      outline: none;
+    }
+    .aid-radio {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      border: 2px solid var(--line);
+      background: #fff;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .aid-radio.selected {
+      background: #dbeafe;
+      border-color: var(--primary);
+      color: var(--primary-dark);
+    }
+    .aid-radio.warn.selected {
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #991b1b;
+    }
+    .aid-radio input { accent-color: var(--primary); }
+    .aid-return-input {
+      padding: 6px 10px;
+      border: 2px solid var(--line);
+      border-radius: 10px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      width: 155px;
+      background: #fff;
       color: var(--ink);
     }
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
       gap: 8px;
       margin-bottom: 12px;
     }
@@ -567,6 +729,9 @@
       background: #fffef7;
       color: var(--ink);
       resize: vertical;
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
     }
     .action-row {
       display: flex;
@@ -609,7 +774,10 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    @media (max-width: 760px) {
+    @media (max-width: 960px) {
+      .tabs { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 600px) {
       .tabs { grid-template-columns: repeat(2, 1fr); }
       .stage-card, .teacher-panel { padding: 14px 12px; }
     }
@@ -624,7 +792,7 @@
       <div class="topbar-head">
         <div>
           <h1>🎧 國中聽覺理解・語法重建・輔具管理互動教材</h1>
-          <div class="sub">特殊需求領域（溝通訓練 ＆ 輔助科技應用）｜純語音短文・完整句型・自我倡導</div>
+          <div class="sub">特殊需求領域（溝通訓練 ＆ 輔助科技應用）｜純語音短文・完整句型・詞彙升級・自我倡導</div>
         </div>
         <div class="hud-pills">
           <span class="pill">⭐ 已測 <span id="hudDone">0</span> / <span id="hudTotal">0</span> 題</span>
@@ -634,9 +802,10 @@
 
       <div class="controls">
         <button class="ctrl-btn active" id="btnSound" onclick="toggleSound()">🔊 回饋音效：開</button>
-        <button class="ctrl-btn" id="btnSpeed" onclick="toggleSpeed()">🐢 語速：正常</button>
+        <button class="ctrl-btn" id="btnSpeed" onclick="toggleSpeed()">🐢 語速：正常（0.85x）</button>
         <button class="ctrl-btn active" id="btnColorCue" onclick="toggleColorCue()">🎨 色彩提示：開</button>
-        <button class="ctrl-btn" id="btnShowText" onclick="togglePassageText()">👁️ 短文視覺提示：隱藏（純聽覺）</button>
+        <button class="ctrl-btn" id="btnVisualTier" onclick="cycleGlobalVisualTier()">👁️ 短文視覺鷹架：0階・純聽覺</button>
+        <button class="ctrl-btn" id="btnTeacherAns" onclick="toggleTeacherAnswers()">👩‍🏫 教師參考答案：關</button>
       </div>
     </header>
 
@@ -657,8 +826,8 @@
           passage: '在籃球比賽中，進攻球隊的球員不能在對手籃下的禁區裡連續停留超過三秒，這項規定稱為進攻三秒違例。裁判設立這個規則的目的是防止身材高大的球員一直站在籃框下方搶位，讓比賽節奏保持流暢。如果違規，球權就會立刻交給對方球隊發球。',
           keywords: ['禁區停留超過三秒', '防止一直卡位', '球權交給對方'],
           questions: [
-            '這項規定限制進攻球員在哪裡不能停留超過三秒？（參考：對手籃下的禁區）',
-            '如果發生三秒違例，裁判會怎麼判決？（參考：球權交給對方球隊）'
+            { q: '這項規定限制進攻球員在哪裡不能停留超過三秒？', answer: '對手籃下的禁區' },
+            { q: '如果發生三秒違例，裁判會怎麼判決？', answer: '球權立刻交給對方球隊發球' }
           ],
           scaffold: '聆聽鷹架：先聽「規則名稱」，再抓「原因」與「違規結果」三個重點；沒聽清可先按「請再說一次」。'
         },
@@ -669,8 +838,8 @@
           passage: '人類的兩隻耳朵一起接收聲音，能幫助大腦快速判斷聲音從左邊還是右邊傳來。如果雙耳都有聽力損失卻只戴一邊助聽器，在吵雜的教室或球場裡就會很難辨別講話方向，大腦也容易感到疲勞。穩定配戴雙耳助聽器並定期調整雙耳音量平衡，可以讓語音更清晰。',
           keywords: ['判斷聲音方向', '減少大腦疲勞', '雙耳音量平衡'],
           questions: [
-            '只戴單邊助聽器在吵雜環境容易出現哪兩個困難？（參考：難辨方向、大腦容易疲勞）',
-            '為了讓語音更清晰，平常要做到哪兩件事？（參考：穩定雙耳配戴、定期調整音量平衡）'
+            { q: '只戴單邊助聽器在吵雜環境容易出現哪兩個困難？', answer: '很難辨別講話方向、大腦容易感到疲勞' },
+            { q: '為了讓語音更清晰，平常要做到哪兩件事？', answer: '穩定雙耳配戴、定期調整雙耳音量平衡' }
           ],
           scaffold: '聆聽鷹架：對照自身配戴經驗，專心捕捉「只戴單耳的缺點」與「改善方式」。'
         },
@@ -681,8 +850,8 @@
           passage: '到溪邊釣魚前，有經驗的釣客一定會先觀察水質清澈度與水流速度。下雨過後溪水混濁且流速變快，魚群通常會躲到石頭後方水流較緩的地方休息。此外，山區午後容易突然變天起風，只要聽到遠處傳來雷聲或發現溪水變黃，就必須立刻收竿離開河床以策安全。',
           keywords: ['水質與流速', '石頭後方緩流', '雷聲或水變黃立刻撤離'],
           questions: [
-            '下雨後水流變快時，魚群通常會躲在哪裡？（參考：石頭後方水流較緩的地方）',
-            '出現哪兩種安全警訊時，必須立刻離開河床？（參考：遠處雷聲、溪水變黃）'
+            { q: '下雨後水流變快時，魚群通常會躲在哪裡？', answer: '石頭後方水流較緩的地方' },
+            { q: '出現哪兩種安全警訊時，必須立刻離開河床？', answer: '聽到遠處傳來雷聲、發現溪水變黃' }
           ],
           scaffold: '聆聽鷹架：分段記憶「釣前觀察 → 魚群位置 → 安全撤離條件」。'
         },
@@ -693,10 +862,38 @@
           passage: '在一般教室裡，電風扇運轉聲、走廊腳步聲與同學聊天聲都會形成背景噪音。當說話者距離超過兩公尺，聲音能量會明顯減弱，高頻子音特別容易被雜音蓋過。因此，坐在講台前排中間、面對老師口形並於未聽清楚時主動發問，是最有效的課堂聆聽策略。',
           keywords: ['距離超過兩公尺變弱', '高頻子音易被蓋過', '前排中間＋主動發問'],
           questions: [
-            '說話距離太遠時，哪一類語音最容易被雜音蓋過？（參考：高頻子音）',
-            '短文建議學生採取哪三項課堂聆聽策略？（參考：坐前排中間、看口形、未聽清主動發問）'
+            { q: '說話距離太遠時，哪一類語音最容易被雜音蓋過？', answer: '高頻子音' },
+            { q: '短文建議學生採取哪三項課堂聆聽策略？', answer: '坐講台前排中間、面對老師口形、未聽清主動發問' }
           ],
           scaffold: '聆聽鷹架：特別注意數字「兩公尺」與最後一句並列的三項具體做法。'
+        },
+        {
+          id: 'l5',
+          isAdvanced: true,
+          topic: '運動科學・進階長文',
+          title: '長文 5：籃球預賽的體能分配與防守溝通',
+          passage: '在正式的國中籃球預賽中，每節比賽時間雖然不長，但全場來回衝刺與頻繁的折返跑，會讓球員的體力快速消耗。如果開賽時盲目追球而沒有做好體能分配，到了下半場就容易呼吸急促、體力透支，甚至出現傳球失誤或防守漏人的情況。經驗豐富的教練通常會提醒球員，防守時不只要盯緊對手動作，更要透過清楚簡短的口號與隊友溝通，例如大聲喊出換防或提醒左邊有人掩護，才能即時補位並守住籃下空間。此外，善用暫停與節間休息即時補充水分，配合深呼吸調整心跳節奏，能幫助大腦維持冷靜判斷，讓團隊在關鍵時刻穩定執行戰術，順利掌握整場比賽的主導權。',
+          keywords: ['體能分配防透支', '簡短口號喊換防與掩護', '暫停補水調呼吸穩戰術'],
+          questions: [
+            { q: '如果開賽沒有做好體能分配，下半場容易出現哪兩種球場失誤？', answer: '傳球失誤、防守漏人（或體力透支）' },
+            { q: '教練建議球員在防守時可以用哪些簡短口號與隊友溝通？', answer: '大聲喊出「換防」或提醒「左邊有人掩護」' },
+            { q: '暫停與節間休息做好補水與深呼吸，對比賽有什麼幫助？', answer: '調整心跳節奏、幫助大腦維持冷靜判斷並穩定執行戰術' }
+          ],
+          scaffold: '長文聽記鷹架（約 255 字）：分成三段抓重點「開賽配速 → 防守口號溝通 → 節間補水穩心態」。'
+        },
+        {
+          id: 'l6',
+          isAdvanced: true,
+          topic: '輔具與環境・進階長文',
+          title: '長文 6：潮濕天氣的助聽器保養與課堂因應',
+          passage: '台灣的氣候全年偏潮濕，加上國中生平常在操場打球、流汗或遇上午後雷陣雨，水氣與汗水很容易滲入助聽器的麥克風與電池槽，造成聲音斷續、音量偏小甚至雜音增加。為了延長輔具壽命並維持穩定的聆聽品質，每天回家後都應該先用乾燥軟布仔細擦拭機身與耳膜，接著打開電池槽斷電，放進含有防潮乾燥劑的乾燥盒裡除濕，同時順手確認書包備用電池是否充足。若隔天發現單耳音量明顯偏弱，或者輔具送修期間暫時無法配戴，進入教室時更要主動採取因應策略，例如選擇靠前排中間的座位、專注觀察老師口形，並在環境吵雜未聽清作業重點時，立刻舉手禮貌請求重複說明。',
+          keywords: ['汗水與濕氣易致雜音斷續', '擦拭→開電池槽→入乾燥盒', '送修或音量弱時主動坐前排與澄清'],
+          questions: [
+            { q: '水氣或汗水滲入助聽器時，可能會造成哪三種聲音異常？', answer: '聲音斷續、音量偏小、雜音增加' },
+            { q: '每天回家後保養助聽器的三個順序步驟是什麼？', answer: '先用乾燥軟布擦拭機身與耳膜 → 打開電池槽斷電 → 放進乾燥盒除濕' },
+            { q: '如果遇到輔具送修或單耳偏弱，在教室可以採取哪些因應策略？', answer: '選擇前排中間座位、專注觀察老師口形、未聽清時立刻舉手禮貌請求重複說明' }
+          ],
+          scaffold: '長文聽記鷹架（約 265 字）：分成三段抓重點「受潮異常 → 回家三步驟 → 送修期課堂策略」。'
         }
       ],
 
@@ -711,19 +908,19 @@
         },
         {
           id: 'sy2',
-          topic: '補全缺漏主詞',
+          topic: '補全對象與情境',
           broken: '老師說要多喝水才不會中暑。',
-          scaffold: '【補齊主詞】確認「誰」要多喝水，避免聽者誤會對象。',
+          scaffold: '【補齊對象與時間】交代「什麼時候」以及提醒「誰」要多喝水，避免聽者誤會。',
           answerHtml: '<span class="hl-who">老師</span><span class="hl-when">今天在班會時</span>提醒<span class="hl-who">我們</span><span class="hl-what">要多喝水才不會中暑</span>。',
           answerText: '老師今天在班會時提醒我們要多喝水才不會中暑。'
         },
         {
           id: 'sy3',
           topic: '調整時間與地點順序',
-          broken: '去河邊跟爸爸釣魚假日的時候。',
+          broken: '去河邊跟家人釣魚假日的時候。',
           scaffold: '【四要素順序】先交代「誰＋什麼時候」，再說「在哪裡＋做什麼」。',
-          answerHtml: '<span class="hl-who">我和爸爸</span><span class="hl-when">在假日時</span><span class="hl-where">到河邊</span><span class="hl-what">釣魚</span>。',
-          answerText: '我和爸爸在假日時到河邊釣魚。'
+          answerHtml: '<span class="hl-who">我和家人</span><span class="hl-when">在假日時</span><span class="hl-where">到河邊</span><span class="hl-what">釣魚</span>。',
+          answerText: '我和家人在假日時到河邊釣魚。'
         },
         {
           id: 'sy4',
@@ -826,9 +1023,9 @@
           goal: '目標 3-1',
           title: '情境演練 3：教室吵雜或語速過快時主動澄清',
           desc: '情境：老師背對黑板講解作業頁數，加上電風扇噪音沒聽清楚。請以清楚音量說出修補語句！',
-          steps: ['舉手或看著老師眼神接觸', '說出：「老師，我剛剛沒聽清楚，請您再說一次。」', '複述確認聽到的關鍵資訊（如作業頁數）'],
-          promptText: '老師，我剛剛沒聽清楚，請您再說一次作業是第幾頁，謝謝老師。',
-          scaffold: '自我倡導句型：「老師，我剛剛沒聽清楚，請您再說一次……」'
+          steps: ['舉手或看著老師眼神接觸', '說出：「老師，我剛才沒聽清楚，請您再說一次。」', '複述確認聽到的關鍵資訊（如作業頁數）'],
+          promptText: '老師，我剛才沒聽清楚，請您再說一次作業是第幾頁，感謝老師。',
+          scaffold: '自我倡導句型：「老師，我剛才沒聽清楚，請您再說一次……」'
         },
         {
           id: 'a4',
@@ -839,47 +1036,148 @@
           promptText: '這是助聽器，就像戴眼鏡一樣，可以幫我在上課時聽得更清楚。',
           scaffold: '正向認同策略：將助聽器類比為眼鏡，簡短自然說明即可。'
         }
+      ],
+
+      s5_vocab: [
+        {
+          id: 'v1',
+          category: '重複詞升級',
+          topic: '替換「很開心」（12/02・12/23）',
+          prompt: '原句：球隊打進複賽後，全班都【很開心】，忍不住大聲歡呼。',
+          scaffold: '【升級目標】跳脫「很開心」，改用更有畫面感的四字語詞：欣喜若狂 ／ 振奮不已。',
+          answerHtml: '球隊打進複賽後，全班都<span class="hl-c1">欣喜若狂</span>（或：<span class="hl-c2">振奮不已</span>），忍不住大聲歡呼。',
+          answerText: '球隊打進複賽後，全班都欣喜若狂，忍不住大聲歡呼。'
+        },
+        {
+          id: 'v2',
+          category: '重複詞升級',
+          topic: '替換「很平靜」（12/23）',
+          prompt: '原句：聽完輕音樂並做深呼吸後，我的心情變得【很平靜】。',
+          scaffold: '【升級目標】替換「很平靜」，選用：心平氣和 ／ 平穩自在 ／ 放鬆舒暢。',
+          answerHtml: '聽完輕音樂並做深呼吸後，我的心情變得<span class="hl-c1">心平氣和</span>（另可用：<span class="hl-c2">平穩自在</span>／<span class="hl-c2">放鬆舒暢</span>）。',
+          answerText: '聽完輕音樂並做深呼吸後，我的心情變得心平氣和。'
+        },
+        {
+          id: 'v3',
+          category: '重複詞升級',
+          topic: '替換「很累」（12/02）',
+          prompt: '原句：連續打完兩節全場籃球賽，我跑得非常喘也【很累】。',
+          scaffold: '【升級目標】替換「很累」→ 氣喘吁吁 ／ 筋疲力盡。※ 特別提示：「疲」是病字旁「疒」包住「皮」，不要漏寫病字旁！',
+          answerHtml: '連續打完兩節全場籃球賽，我跑得<span class="hl-c1">氣喘吁吁</span>，全身<span class="hl-c2">筋疲力盡</span>。',
+          answerText: '連續打完兩節全場籃球賽，我跑得氣喘吁吁，全身筋疲力盡。'
+        },
+        {
+          id: 'v4',
+          category: '重複詞升級',
+          topic: '替換「然後」（12/02）',
+          prompt: '原句：哨聲響起，我先運球切入，【然後】傳給空檔的隊友投籃。',
+          scaffold: '【升級目標】減少口語重複「然後」→ 動作立刻相接用「緊接著」；有時間間隔用「過了一會兒」。',
+          answerHtml: '哨聲響起，我先運球切入，<span class="hl-c1">緊接著</span>傳給空檔的隊友投籃。（時間間隔另可用：<span class="hl-c2">過了一會兒</span>）',
+          answerText: '哨聲響起，我先運球切入，緊接著傳給空檔的隊友投籃。'
+        },
+        {
+          id: 'v5',
+          category: '錯別字訂正',
+          topic: '錯字快篩：清鬆 → 輕鬆（12/16）',
+          prompt: '待訂正句：經過一個月的投籃特訓，他今天【清鬆】拿下全場最高分。',
+          scaffold: '【字形辨識】「輕」是車部（代表重量輕、不費力）；「清」是水部（代表水清澈）。請修正錯字並重寫完整句。',
+          answerHtml: '經過一個月的投籃特訓，他今天<span class="hl-c1">輕鬆</span>拿下全場最高分。（車部「輕」，非水部「清」）',
+          answerText: '經過一個月的投籃特訓，他今天輕鬆拿下全場最高分。'
+        },
+        {
+          id: 'v6',
+          category: '錯別字訂正',
+          topic: '錯字快篩：筋皮力盡 → 筋疲力盡（12/16）',
+          prompt: '待訂正句：整場預賽拚盡全力防守，下場時大家早已【筋皮力盡】。',
+          scaffold: '【字形辨識】「疲」是「疒（病字旁）＋皮」，代表身體疲勞無力，切勿漏寫部首寫成「皮」。',
+          answerHtml: '整場預賽拚盡全力防守，下場時大家早已<span class="hl-c1">筋疲力盡</span>。（「疲」＝疒＋皮）',
+          answerText: '整場預賽拚盡全力防守，下場時大家早已筋疲力盡。'
+        }
       ]
     };
 
     const STORAGE_KEY = 'junior_listen_syntax_aid_v1_state';
     const HISTORY_KEY = 'junior_listen_syntax_aid_v1_history';
+    const VALID_TABS = ['s1', 's2', 's3', 's4', 's5'];
 
     let state = {
       tab: 's1',
       scores: {},
       revealed: {},
       checkedSteps: {},
+      aidStatus: '',
+      aidReturnDate: '',
+      playCounts: {},
+      draftInputs: {},
       studentCode: '',
       history: [],
       soundOn: true,
       slowSpeech: false,
       showColorCue: true,
-      showPassageText: false
+      globalVisualTier: 0,
+      showTeacherAnswers: false
     };
+
+    function escapeHtml(str) {
+      return String(str === null || str === undefined ? '' : str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function mergeHistory(a, b) {
+      const map = new Map();
+      (Array.isArray(a) ? a : []).forEach(h => { if (h && h.id) map.set(h.id, h); });
+      (Array.isArray(b) ? b : []).forEach(h => { if (h && h.id && !map.has(h.id)) map.set(h.id, h); });
+      return Array.from(map.values()).sort((x, y) => Number(y.id || 0) - Number(x.id || 0)).slice(0, 40);
+    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
+        let stateHistory = [];
         if (raw) {
           const p = JSON.parse(raw);
           state.scores = p.scores || {};
           state.checkedSteps = p.checkedSteps || {};
-          state.studentCode = p.studentCode || '';
+          state.tab = VALID_TABS.includes(p.tab) ? p.tab : 's1';
+          state.revealed = (p.revealed && typeof p.revealed === 'object') ? p.revealed : {};
+          state.aidStatus = typeof p.aidStatus === 'string' ? p.aidStatus : '';
+          state.aidReturnDate = typeof p.aidReturnDate === 'string' ? p.aidReturnDate : '';
+          state.playCounts = (p.playCounts && typeof p.playCounts === 'object') ? p.playCounts : {};
+          state.draftInputs = (p.draftInputs && typeof p.draftInputs === 'object') ? p.draftInputs : {};
+          state.studentCode = '';
+          if (Array.isArray(p.history)) stateHistory = p.history;
         }
         const hRaw = localStorage.getItem(HISTORY_KEY);
-        if (hRaw) state.history = JSON.parse(hRaw) || [];
+        const localHistory = hRaw ? (JSON.parse(hRaw) || []) : [];
+        state.history = mergeHistory(stateHistory, localHistory);
       } catch (e) {}
     }
+
     function saveState() {
       try {
-        const payload = { scores: state.scores, checkedSteps: state.checkedSteps, studentCode: '' };
+        const payload = {
+          tab: state.tab,
+          scores: state.scores,
+          revealed: state.revealed,
+          checkedSteps: state.checkedSteps,
+          aidStatus: state.aidStatus,
+          aidReturnDate: state.aidReturnDate,
+          playCounts: state.playCounts,
+          draftInputs: state.draftInputs,
+          studentCode: '',
+          history: state.history.slice(0, 30)
+        };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         if (window.TeachingCore) TeachingCore.notifySaved(payload);
       } catch (e) {}
     }
+
     function saveHistoryStore() {
       try { localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch (e) {}
+      saveState();
     }
 
     // ===== Web Audio API Synthesized SFX =====
@@ -958,12 +1256,34 @@
       const u = new SpeechSynthesisUtterance(text);
       u.lang = 'zh-TW';
       if (v) u.voice = v;
-      u.rate = state.slowSpeech ? 0.68 : 0.94;
+      u.rate = state.slowSpeech ? 0.7 : 0.85;
       u.pitch = 1.0;
       setTimeout(() => { try { window.speechSynthesis.speak(u); } catch (e) {} }, 40);
     }
     function stopSpeak() {
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
+
+    function playPassage(id) {
+      const it = DATA.s1_listen.find(x => x.id === id);
+      if (!it) return;
+      state.playCounts[id] = Number(state.playCounts[id] || 0) + 1;
+      saveState();
+      const badge = document.getElementById(`playCount_${id}`);
+      if (badge) badge.textContent = `🎧 已聽 ${state.playCounts[id]} 次`;
+      speak(it.passage);
+    }
+
+    function playItemAudio(groupKey, id) {
+      const list = DATA[groupKey] || [];
+      const it = list.find(x => x.id === id);
+      if (!it) return;
+      speak(it.answerText || it.promptText || it.passage || '');
+    }
+
+    function playClarifyDemo() {
+      speak('老師，我剛才沒聽清楚，請您再說一次。');
+      showToast('✋ 很棒！主動開口澄清就是自我倡導！');
     }
 
     let toastTimer = null;
@@ -977,22 +1297,23 @@
 
     function getStageGroups() {
       return [
-        { key: 's1', code: '關卡 1', short: '短文聽理解', name: '純語音知識短文聽理解（目標 3-1）', items: DATA.s1_listen },
+        { key: 's1', code: '關卡 1', short: '短文聽理解', name: '短文聽理解（12/09・12/23 延伸）＋ 澄清修補（目標 3-1）', items: DATA.s1_listen },
         { key: 's2', code: '關卡 2', short: '完整單句重建', name: '語法四要素單句重建（目標 2-1）', items: DATA.s2_syntax },
         { key: 's3', code: '關卡 3', short: '複句連接挑戰', name: '因果與時間複句合併（目標 2-2）', items: DATA.s3_complex },
-        { key: 's4', code: '關卡 4', short: '輔具與自我倡導', name: '輔具保養與自我倡導（目標 1-1～1-3, 3-1）', items: DATA.s4_aid }
+        { key: 's4', code: '關卡 4', short: '輔具與自我倡導', name: '輔具保養與自我倡導（目標 1-1～1-3, 3-1）', items: DATA.s4_aid },
+        { key: 's5', code: '關卡 5', short: '詞彙與錯字快篩', name: '重複詞升級與錯別字訂正（12/02・12/16・12/23）', items: DATA.s5_vocab }
       ];
     }
     function getAllItems() {
-      return [...DATA.s1_listen, ...DATA.s2_syntax, ...DATA.s3_complex, ...DATA.s4_aid];
+      return [...DATA.s1_listen, ...DATA.s2_syntax, ...DATA.s3_complex, ...DATA.s4_aid, ...DATA.s5_vocab];
     }
     function calcStats(items) {
       let ok = 0, hint = 0, retry = 0;
       const retryTitles = [];
       items.forEach(it => {
         const s = state.scores[it.id];
-        if (s === 'ok') ok++;
-        else if (s === 'hint') hint++;
+        if (s === 'ok' || s === 'indep') ok++;
+        else if (s === 'hint' || s === 'cue') hint++;
         else if (s === 'retry') { retry++; retryTitles.push(it.topic || it.type || it.goal || it.title); }
       });
       const done = ok + hint + retry;
@@ -1017,15 +1338,58 @@
       saveState();
       renderAll();
     }
-    function toggleReveal(id) {
-      state.revealed[id] = !state.revealed[id];
+
+    function getPassageTier(id) {
+      const v = state.revealed[id];
+      if (v === 0 || v === 1 || v === 2) return v;
+      if (v === true) return 2;
+      return state.globalVisualTier;
+    }
+
+    function setPassageTier(id, tier) {
+      state.revealed[id] = tier;
+      saveState();
       renderStage();
     }
+
+    function toggleReveal(id) {
+      state.revealed[id] = !state.revealed[id];
+      saveState();
+      renderStage();
+    }
+
     function toggleStep(id, idx) {
       const k = `${id}_${idx}`;
       state.checkedSteps[k] = !state.checkedSteps[k];
       saveState();
       sfxHint();
+      const it = DATA.s4_aid.find(x => x.id === id);
+      if (it) {
+        const doneSteps = it.steps.filter((_, i) => !!state.checkedSteps[`${id}_${i}`]).length;
+        const badge = document.getElementById(`stepProg_${id}`);
+        if (badge) badge.textContent = `已完成 ${doneSteps}/${it.steps.length} 步`;
+      }
+    }
+
+    let draftInputTimer = null;
+    function updateDraftInput(id, val) {
+      state.draftInputs[id] = val;
+      clearTimeout(draftInputTimer);
+      draftInputTimer = setTimeout(() => saveState(), 350);
+    }
+
+    function setAidStatus(val) {
+      state.aidStatus = (state.aidStatus === val) ? '' : val;
+      saveState();
+      renderTeacherPanel();
+    }
+
+    let aidDateTimer = null;
+    function updateAidReturnDate(val) {
+      state.aidReturnDate = val;
+      clearTimeout(aidDateTimer);
+      aidDateTimer = setTimeout(() => saveState(), 350);
+      refreshDraftPreview();
     }
 
     function toggleSound() {
@@ -1034,13 +1398,27 @@
       b.classList.toggle('active', state.soundOn);
       b.textContent = state.soundOn ? '🔊 回饋音效：開' : '🔇 回饋音效：關';
     }
+
+    function syncSpeedBtnLabel() {
+      const b = document.getElementById('btnSpeed');
+      if (!b) return;
+      const rate = (window.TeachingCore && typeof TeachingCore.getRate === 'function')
+        ? TeachingCore.getRate()
+        : (state.slowSpeech ? 0.7 : 0.85);
+      state.slowSpeech = rate <= 0.72;
+      b.classList.toggle('active', state.slowSpeech);
+      b.textContent = state.slowSpeech ? '🐢 語速：慢速（0.7x）' : `🐢 語速：正常（${rate}x）`;
+    }
+
     function toggleSpeed() {
       state.slowSpeech = !state.slowSpeech;
-      const b = document.getElementById('btnSpeed');
-      b.classList.toggle('active', state.slowSpeech);
-      b.textContent = state.slowSpeech ? '🐢 語速：慢速示範' : '🐢 語速：正常';
+      const targetRate = state.slowSpeech ? '0.7' : '0.85';
+      const coreBtn = document.querySelector(`.tc-seg-btn[data-rate="${targetRate}"]`);
+      if (coreBtn) coreBtn.click();
+      syncSpeedBtnLabel();
       speak(state.slowSpeech ? '現在切換為慢速示範模式' : '現在切換為正常語速');
     }
+
     function toggleColorCue() {
       state.showColorCue = !state.showColorCue;
       document.body.classList.toggle('hide-color-cue', !state.showColorCue);
@@ -1048,25 +1426,50 @@
       b.classList.toggle('active', state.showColorCue);
       b.textContent = state.showColorCue ? '🎨 色彩提示：開' : '🎨 色彩提示：關';
     }
-    function togglePassageText() {
-      state.showPassageText = !state.showPassageText;
-      const b = document.getElementById('btnShowText');
-      b.classList.toggle('active', state.showPassageText);
-      b.textContent = state.showPassageText ? '👁️ 短文視覺提示：顯示全文' : '👁️ 短文視覺提示：隱藏（純聽覺）';
+
+    function updateVisualTierBtn() {
+      const b = document.getElementById('btnVisualTier');
+      if (!b) return;
+      const labels = [
+        '👁️ 短文視覺鷹架：0階・純聽覺',
+        '👁️ 短文視覺鷹架：1階・關鍵詞',
+        '👁️ 短文視覺鷹架：2階・顯示全文'
+      ];
+      b.textContent = labels[state.globalVisualTier] || labels[0];
+      b.classList.toggle('active', state.globalVisualTier > 0);
+    }
+
+    function cycleGlobalVisualTier() {
+      state.globalVisualTier = (state.globalVisualTier + 1) % 3;
+      DATA.s1_listen.forEach(it => { delete state.revealed[it.id]; });
+      saveState();
+      updateVisualTierBtn();
       renderStage();
     }
+
+    function toggleTeacherAnswers() {
+      state.showTeacherAnswers = !state.showTeacherAnswers;
+      const b = document.getElementById('btnTeacherAns');
+      b.classList.toggle('active', state.showTeacherAnswers);
+      b.textContent = state.showTeacherAnswers ? '👩‍🏫 教師參考答案：開' : '👩‍🏫 教師參考答案：關';
+      renderStage();
+    }
+
     function switchTab(t) {
       stopSpeak();
-      state.tab = t;
+      state.tab = VALID_TABS.includes(t) ? t : 's1';
+      saveState();
       renderAll();
     }
 
     function scoreRowHtml(id) {
       const sc = state.scores[id] || '';
+      const isOk = sc === 'ok' || sc === 'indep';
+      const isHint = sc === 'hint' || sc === 'cue';
       return `
         <div class="score-row">
-          <button class="s-btn ok ${sc==='ok'?'selected':''}" onclick="setScore('${id}','ok')">⭐ 獨立正確</button>
-          <button class="s-btn hint ${sc==='hint'?'selected':''}" onclick="setScore('${id}','hint')">💡 提示後正確</button>
+          <button class="s-btn ok ${isOk?'selected':''}" onclick="setScore('${id}','ok')">⭐ 獨立正確</button>
+          <button class="s-btn hint ${isHint?'selected':''}" onclick="setScore('${id}','hint')">💡 提示後正確</button>
           <button class="s-btn retry ${sc==='retry'?'selected':''}" onclick="setScore('${id}','retry')">🔄 再練一次</button>
         </div>
       `;
@@ -1077,28 +1480,57 @@
       if (state.tab === 's1') {
         const cards = DATA.s1_listen.map(it => {
           const sc = state.scores[it.id] || '';
-          const show = state.showPassageText || !!state.revealed[it.id];
+          const tier = getPassageTier(it.id);
+          const cnt = Number(state.playCounts[it.id] || 0);
+          let passageContent = '';
+          if (tier === 0) {
+            passageContent = `<div class="passage-placeholder">🔇 目前為 0 階「純聽覺模式」：全文與關鍵詞皆已隱藏，請專心聆聽語音。</div>`;
+          } else if (tier === 1) {
+            passageContent = `
+              <div class="passage-placeholder">🔑 1 階「關鍵詞提示模式」：全文仍隱藏，可對照下方關鍵詞回憶內容。</div>
+              <div class="kw-bar">
+                <span style="font-size:0.82rem;font-weight:900;color:#475569;">視覺關鍵詞提示：</span>
+                ${it.keywords.map(k => `<span class="kw-chip">${k}</span>`).join('')}
+              </div>
+            `;
+          } else {
+            passageContent = `
+              <div class="passage-text">${it.passage}</div>
+              <div class="kw-bar">
+                <span style="font-size:0.82rem;font-weight:900;color:#475569;">視覺關鍵詞提示：</span>
+                ${it.keywords.map(k => `<span class="kw-chip">${k}</span>`).join('')}
+              </div>
+            `;
+          }
+          const qHtml = it.questions.map(item => `
+            <li>
+              ${item.q}
+              ${state.showTeacherAnswers ? `<div class="q-answer">👩‍🏫 參考答案：${item.answer}</div>` : ''}
+            </li>
+          `).join('');
           return `
             <article class="task-card ${sc?'scored-'+sc:''}">
               <div class="task-head">
                 <div class="task-title">${it.title}</div>
-                <span class="topic-tag">${it.topic}</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  ${it.isAdvanced ? '<span class="adv-tag">🚀 進階長文挑戰</span>' : ''}
+                  <span class="topic-tag">${it.topic}</span>
+                </div>
               </div>
               <div class="scaffold-box">🎧 ${it.scaffold}</div>
               <div class="audio-row">
-                <button class="btn primary" onclick="speak('${it.passage}')">▶️ 播放純語音短文</button>
+                <button class="btn primary" onclick="playPassage('${it.id}')">▶️ 播放純語音短文</button>
+                <span class="play-count-badge" id="playCount_${it.id}">🎧 已聽 ${cnt} 次</span>
                 <button class="btn" onclick="stopSpeak()">⏹️ 停止朗讀</button>
-                <button class="btn warn" onclick="speak('老師，我剛剛沒聽清楚，請再說一次。'); showToast('✋ 很棒！主動開口澄清就是自我倡導！')">✋ 練習說「請再說一次」</button>
-                <button class="btn" onclick="toggleReveal('${it.id}')">${show ? '🙈 遮蔽全文' : '👁️ 顯示本篇全文'}</button>
+                <button class="btn warn" onclick="playClarifyDemo()">✋ 練習說「請再說一次」</button>
               </div>
-              <div class="passage-box ${show ? '' : 'masked'}">
-                <div class="passage-text">${it.passage}</div>
-                <div class="kw-bar">
-                  <span style="font-size:0.82rem;font-weight:900;color:#475569;">視覺關鍵詞提示：</span>
-                  ${it.keywords.map(k => `<span class="kw-chip">${k}</span>`).join('')}
-                </div>
+              <div class="tier-switch" role="group" aria-label="單篇三階視覺鷹架">
+                <button type="button" class="tier-btn ${tier===0?'active':''}" onclick="setPassageTier('${it.id}',0)">0階 純聽覺</button>
+                <button type="button" class="tier-btn ${tier===1?'active':''}" onclick="setPassageTier('${it.id}',1)">1階 關鍵詞</button>
+                <button type="button" class="tier-btn ${tier===2?'active':''}" onclick="setPassageTier('${it.id}',2)">2階 顯示全文</button>
               </div>
-              <ol class="q-list">${it.questions.map(q => `<li>${q}</li>`).join('')}</ol>
+              <div class="passage-box">${passageContent}</div>
+              <ol class="q-list">${qHtml}</ol>
               ${scoreRowHtml(it.id)}
             </article>
           `;
@@ -1107,9 +1539,9 @@
           <div class="stage-banner">
             <div>
               <h2>關卡 1：純語音知識短文聽理解</h2>
-              <p>先採純語音模式播放，必要時開啟關鍵詞或全文視覺鷹架；鼓勵未聽清時主動澄清！</p>
+              <p>預設 0 階「純聽覺」（全文、關鍵詞、教師答案全隱藏）；可依需要漸進開啟 1 階關鍵詞或 2 階全文！</p>
             </div>
-            <span class="goal-badge">🎯 聽覺理解 ＆ 溝通修補（目標 3-1）</span>
+            <span class="goal-badge">🎯 短文聽理解（12/09・12/23 延伸）＋ 澄清修補（目標 3-1）</span>
           </div>
           <div class="item-grid">${cards}</div>
         `;
@@ -1117,6 +1549,7 @@
         const cards = DATA.s2_syntax.map(it => {
           const sc = state.scores[it.id] || '';
           const show = !!state.revealed[it.id];
+          const draftVal = escapeHtml(state.draftInputs[it.id] || '');
           return `
             <article class="task-card ${sc?'scored-'+sc:''}">
               <div class="task-head">
@@ -1125,9 +1558,10 @@
               </div>
               <div class="broken-sentence">🛠️ 待修正病句：${it.broken}</div>
               <div class="scaffold-box">🧩 ${it.scaffold}</div>
+              <textarea class="practice-input" placeholder="可先在這裡試寫完整句…" oninput="updateDraftInput('${it.id}', this.value)">${draftVal}</textarea>
               <div class="audio-row">
                 <button class="btn" onclick="toggleReveal('${it.id}')">${show ? '🙈 隱藏參考完整句' : '💡 顯示四色結構完整句'}</button>
-                <button class="btn primary" onclick="speak('${it.answerText}')">🔊 聽完整句示範</button>
+                <button class="btn primary" onclick="playItemAudio('s2_syntax','${it.id}')">🔊 聽完整句示範</button>
               </div>
               ${show ? `<div class="answer-reveal">✅ 參考完整句：${it.answerHtml}</div>` : ''}
               ${scoreRowHtml(it.id)}
@@ -1138,7 +1572,7 @@
           <div class="stage-banner">
             <div>
               <h2>關卡 2：語法積木重建（主動賓與四要素）</h2>
-              <p>依「誰＋什麼時候＋在哪裡＋做什麼」修正倒裝與漏詞；可點上方「🎨 色彩提示」切換提示強度。</p>
+              <p>依「誰＋什麼時候＋在哪裡＋做什麼」先試寫再對照參考句；可點上方「🎨 色彩提示」切換提示強度。</p>
             </div>
             <span class="goal-badge">🎯 完整單句結構（目標 2-1）</span>
           </div>
@@ -1148,6 +1582,7 @@
         const cards = DATA.s3_complex.map(it => {
           const sc = state.scores[it.id] || '';
           const show = !!state.revealed[it.id];
+          const draftVal = escapeHtml(state.draftInputs[it.id] || '');
           return `
             <article class="task-card ${sc?'scored-'+sc:''}">
               <div class="task-head">
@@ -1156,9 +1591,10 @@
               </div>
               <div class="broken-sentence">📝 ${it.pair}</div>
               <div class="scaffold-box">🔗 ${it.scaffold}</div>
+              <textarea class="practice-input" placeholder="可先在這裡試寫完整句…" oninput="updateDraftInput('${it.id}', this.value)">${draftVal}</textarea>
               <div class="audio-row">
                 <button class="btn" onclick="toggleReveal('${it.id}')">${show ? '🙈 隱藏雙色範句' : '💡 顯示雙色複句示範'}</button>
-                <button class="btn primary" onclick="speak('${it.answerText}')">🔊 聽複句示範</button>
+                <button class="btn primary" onclick="playItemAudio('s3_complex','${it.id}')">🔊 聽複句示範</button>
               </div>
               ${show ? `<div class="answer-reveal">✅ 完整複句：${it.answerHtml}</div>` : ''}
               ${scoreRowHtml(it.id)}
@@ -1169,15 +1605,16 @@
           <div class="stage-banner">
             <div>
               <h2>關卡 3：因果與時間複句連接挑戰</h2>
-              <p>運用高對比雙色標記（因為…所以…／先…然後…）合併短句，熟練後關閉色彩提示測試獨立類化！</p>
+              <p>先在輸入欄試寫合併句子，再以雙色標記（因為…所以…／先…然後…）對照，熟練後關閉色彩提示測試獨立類化！</p>
             </div>
             <span class="goal-badge">🎯 複句組織表達（目標 2-2）</span>
           </div>
           <div class="item-grid">${cards}</div>
         `;
-      } else {
+      } else if (state.tab === 's4') {
         const cards = DATA.s4_aid.map(it => {
           const sc = state.scores[it.id] || '';
+          const doneSteps = it.steps.filter((_, i) => !!state.checkedSteps[`${it.id}_${i}`]).length;
           const stepsHtml = it.steps.map((st, idx) => {
             const checked = !!state.checkedSteps[`${it.id}_${idx}`];
             return `<label class="step-chk"><input type="checkbox" ${checked?'checked':''} onchange="toggleStep('${it.id}',${idx})"><span>${st}</span></label>`;
@@ -1186,13 +1623,16 @@
             <article class="task-card ${sc?'scored-'+sc:''}">
               <div class="task-head">
                 <div class="task-title">${it.title}</div>
-                <span class="topic-tag">${it.goal}</span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+                  <span class="step-prog-badge" id="stepProg_${it.id}">已完成 ${doneSteps}/${it.steps.length} 步</span>
+                  <span class="topic-tag">${it.goal}</span>
+                </div>
               </div>
               <p style="margin:6px 0;font-weight:700;color:#334155;">${it.desc}</p>
               <div class="scaffold-box">⚙️ ${it.scaffold}</div>
               <div class="check-steps">${stepsHtml}</div>
               <div class="audio-row">
-                <button class="btn primary" onclick="speak('${it.promptText}')">🔊 聽示範語句</button>
+                <button class="btn primary" onclick="playItemAudio('s4_aid','${it.id}')">🔊 聽示範語句</button>
               </div>
               ${scoreRowHtml(it.id)}
             </article>
@@ -1208,45 +1648,116 @@
           </div>
           <div class="item-grid">${cards}</div>
         `;
+      } else {
+        const cards = DATA.s5_vocab.map(it => {
+          const sc = state.scores[it.id] || '';
+          const show = !!state.revealed[it.id];
+          const draftVal = escapeHtml(state.draftInputs[it.id] || '');
+          return `
+            <article class="task-card ${sc?'scored-'+sc:''}">
+              <div class="task-head">
+                <div class="task-title">${it.topic}</div>
+                <span class="topic-tag">${it.category}</span>
+              </div>
+              <div class="broken-sentence">✍️ ${it.prompt}</div>
+              <div class="scaffold-box">📚 ${it.scaffold}</div>
+              <textarea class="practice-input" placeholder="可先在這裡試寫升級後的完整句或訂正錯字…" oninput="updateDraftInput('${it.id}', this.value)">${draftVal}</textarea>
+              <div class="audio-row">
+                <button class="btn" onclick="toggleReveal('${it.id}')">${show ? '🙈 隱藏參考解答' : '💡 顯示參考解答'}</button>
+                <button class="btn primary" onclick="playItemAudio('s5_vocab','${it.id}')">🔊 聽升級／訂正示範句</button>
+              </div>
+              ${show ? `<div class="answer-reveal">✅ 參考解答：${it.answerHtml}</div>` : ''}
+              ${scoreRowHtml(it.id)}
+            </article>
+          `;
+        }).join('');
+        main.innerHTML = `
+          <div class="stage-banner">
+            <div>
+              <h2>關卡 5：詞彙升級與錯字快篩</h2>
+              <p>針對近期寫作常見重複詞（很開心／很平靜／很累／然後）與錯別字（輕鬆／筋疲力盡）進行精準替換與訂正。</p>
+            </div>
+            <span class="goal-badge">🎯 寫作詞彙豐富度 ＆ 錯字修正（12/02・12/16・12/23）</span>
+          </div>
+          <div class="item-grid">${cards}</div>
+        `;
       }
+    }
+
+    function getAidNoteText() {
+      if (!state.aidStatus) return '';
+      const ret = state.aidReturnDate.trim();
+      return ret ? `${state.aidStatus}（預計${ret}取回）` : state.aidStatus;
     }
 
     function build95CharDraft() {
       const tested = getStageGroups().map(g => ({ ...g, st: calcStats(g.items) })).filter(g => g.st.done > 0);
-      const prefix = state.studentCode.trim() ? `${state.studentCode.trim()}：` : '';
+      const aidNote = getAidNoteText();
+      const aidPrefix = aidNote ? `本日輔具${aidNote}；` : '';
       if (!tested.length) {
-        return `${prefix}尚未點選任何題目評分；施測後系統將自動排除未測關卡，即時生成 90～100 字特教巡迴紀錄草稿。`;
+        return `${aidPrefix}尚未點選任何題目評分；施測後系統將自動排除未測關卡，即時生成 90～100 字特教巡迴紀錄草稿。`;
       }
       const all = calcStats(getAllItems());
-      const segs = tested.map(g => `${g.short}獨立${g.st.indepRate}%含提示${g.st.passRate}%`);
+      const segsFull = tested.map(g => `${g.short}獨立${g.st.indepRate}%含提示${g.st.passRate}%`);
+      const segsShort = tested.map(g => `${g.short}${g.st.indepRate}%/${g.st.passRate}%`);
       const retries = [...new Set(tested.flatMap(g => g.st.retryTitles))];
-      let text = `${prefix}本日互動評量共測${all.done}題，總獨立正確率${all.indepRate}%、含提示達${all.passRate}%（${segs.slice(0, 2).join('，')}）。`;
+      const testedNames = tested.map(g => g.short).join('、');
+      const hasS1 = tested.some(g => g.key === 's1');
+      const hasUnworn = state.aidStatus === '送修中未戴' || state.aidStatus === '單耳配戴';
+
+      let tail = '';
       if (retries.length) {
-        text += `其中${retries.slice(0, 2).join('、')}仍需搭配視覺關鍵詞與結構提示反覆練習，後續持續強化聽覺專注與自我澄清策略。`;
+        tail = `其中${retries.slice(0, 2).join('、')}仍需搭配視覺關鍵詞與結構提示反覆練習，後續強化聽覺理解與主動澄清策略。`;
+      } else if (hasUnworn) {
+        tail = `於輔具未完整配戴下仍能掌握${testedNames}重點，表現穩定，待輔具恢復後再推進純聽覺類化。`;
+      } else if (hasS1) {
+        tail = `於${testedNames}表現穩定，能掌握重點並配合策略練習，後續逐步褪除視覺提示推進純聽覺獨立類化。`;
       } else {
-        text += `能主動檢核輔具狀態並掌握句型與短文重點，後續將逐步關閉視覺色彩提示，推進純聽覺獨立類化。`;
+        tail = `於${testedNames}表現穩定且能掌握架構重點，後續將逐步褪除視覺提示，提升獨立表達與書寫類化。`;
       }
+
+      let text = `${aidPrefix}本日互動評量共測${all.done}題，總獨立正確率${all.indepRate}%、含提示達${all.passRate}%（${segsFull.slice(0, 2).join('，')}）。${tail}`;
+
       if (text.length > 100) {
-        text = `${prefix}本日互動評量${all.done}題（獨立${all.indepRate}%、含提示${all.passRate}%），${segs[0]}。` +
-          (retries.length
-            ? `其中${retries[0]}仍需搭配視覺提示反覆練習，後續持續強化聽理解與自我澄清策略。`
-            : `整體表現穩定且能掌握重點，後續逐步褪除視覺提示推進純聽覺獨立類化。`);
+        const segPart = tested.length <= 2 ? segsFull.join('，') : segsShort.slice(0, 3).join('、');
+        const shortTail = retries.length
+          ? `其中${retries[0]}仍需視覺與結構提示練習，後續強化理解與澄清策略。`
+          : (hasUnworn
+              ? `在目前輔具條件下表現穩定，後續持續強化聽能策略與獨立類化。`
+              : `整體掌握度良好，後續逐步褪除視覺色彩提示推進獨立類化表現。`);
+        text = `${aidPrefix}本日評量${all.done}題（獨立${all.indepRate}%、含提示${all.passRate}%；${segPart}）。${shortTail}`;
       }
+
+      if (text.length > 100) {
+        const compactTail = retries.length
+          ? `${retries[0]}待視覺提示加強，續練理解與澄清。`
+          : `整體表現穩定，後續逐步褪除視覺提示推進獨立類化。`;
+        text = `${aidPrefix}本日測${all.done}題（獨立${all.indepRate}%／含提示${all.passRate}%；${segsShort.slice(0, 2).join('、')}）。${compactTail}`;
+      }
+
+      if (text.length < 88) {
+        const pad = hasUnworn
+          ? '輔具調整期間將以口形視覺與座位策略輔助聆聽。'
+          : '課堂專注度與配合意願良好，下次續追蹤類化表現。';
+        if ((text + pad).length <= 102) text += pad;
+        else {
+          const shortPad = '課堂專注配合良好，下次持續追蹤。';
+          if ((text + shortPad).length <= 102) text += shortPad;
+        }
+      }
+
       return text;
     }
 
-    function updateStudentCode(val) {
-      state.studentCode = val;
-      saveState();
+    function refreshDraftPreview() {
       const box = document.getElementById('draftBox');
-      if (box) {
-        const d = build95CharDraft();
-        box.value = d;
-        const b = document.getElementById('draftBadge');
-        if (b) {
-          b.textContent = `${d.length} 字`;
-          b.className = 'char-badge' + (d.length >= 85 && d.length <= 105 ? '' : ' warn');
-        }
+      if (!box) return;
+      const d = build95CharDraft();
+      box.value = d;
+      const b = document.getElementById('draftBadge');
+      if (b) {
+        b.textContent = `${d.length} 字`;
+        b.className = 'char-badge' + (d.length >= 85 && d.length <= 105 ? '' : ' warn');
       }
     }
 
@@ -1275,7 +1786,8 @@
       state.history.unshift({
         id: Date.now(),
         date: dateStr,
-        studentCode: state.studentCode.trim() || '3-2-7',
+        studentCode: '3-2-7',
+        aidStatus: getAidNoteText(),
         done: all.done,
         indepRate: all.indepRate,
         passRate: all.passRate,
@@ -1285,14 +1797,15 @@
       saveHistoryStore();
       sfxOk();
       renderTeacherPanel();
-      showToast('💾 已儲存本次紀錄至本機歷程！');
+      showToast('💾 已儲存本次紀錄至進步歷程！');
     }
 
     function exportHistory() {
       if (!state.history.length) { showToast('尚無歷程紀錄可匯出'); return; }
       const out = state.history.map((h, i) => {
         const sLines = h.stages.map(s => `  - ${s.name}：已測 ${s.done}/${s.total}，獨立 ${s.indepRate}%，含提示 ${s.passRate}%`).join('\n');
-        return `【歷程 #${state.history.length - i}｜${h.date}｜代稱：${h.studentCode}】\n總施測：${h.done}題（獨立 ${h.indepRate}%／含提示 ${h.passRate}%）\n${sLines}\n觀察草稿：${h.draft}`;
+        const aidLine = h.aidStatus ? `｜輔具：${h.aidStatus}` : '';
+        return `【歷程 #${state.history.length - i}｜${h.date}｜編號：3-2-7${aidLine}】\n總施測：${h.done}題（獨立 ${h.indepRate}%／含提示 ${h.passRate}%）\n${sLines}\n觀察草稿：${h.draft}`;
       }).join('\n\n----------------------------------------\n\n');
       const blob = new Blob([out], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
@@ -1305,7 +1818,7 @@
     }
 
     function clearHistory() {
-      if (!confirm('確定要刪除所有本機歷史紀錄嗎？')) return;
+      if (!confirm('確定要刪除所有已儲存的歷史紀錄嗎？')) return;
       state.history = [];
       saveHistoryStore();
       renderTeacherPanel();
@@ -1313,13 +1826,20 @@
     }
 
     function clearCurrent() {
-      if (!confirm('確定要清除本次所有評分進度、百分比、勾選與代稱欄位，重新開始施測嗎？')) return;
+      if (!confirm('確定要清除本次所有評分進度、百分比、勾選、試寫文字、播放次數與輔具狀態，重新開始施測嗎？（歷程紀錄會保留）')) return;
       stopSpeak();
+      state.tab = 's1';
       state.scores = {};
       state.revealed = {};
       state.checkedSteps = {};
+      state.aidStatus = '';
+      state.aidReturnDate = '';
+      state.playCounts = {};
+      state.draftInputs = {};
       state.studentCode = '';
+      state.globalVisualTier = 0;
       saveState();
+      updateVisualTierBtn();
       sfxRetry();
       renderAll();
       showToast('🗑️ 已清除本次紀錄！');
@@ -1351,6 +1871,18 @@
       const draft = build95CharDraft();
       const okLen = draft.length >= 85 && draft.length <= 105;
 
+      const aidOpts = [
+        { val: '雙耳配戴', label: '雙耳配戴', warn: false },
+        { val: '單耳配戴', label: '單耳配戴', warn: true },
+        { val: '送修中未戴', label: '送修中未戴', warn: true }
+      ];
+      const aidHtml = aidOpts.map(o => `
+        <label class="aid-radio ${o.warn ? 'warn' : ''} ${state.aidStatus === o.val ? 'selected' : ''}">
+          <input type="radio" name="aidStatusRadio" value="${o.val}" ${state.aidStatus === o.val ? 'checked' : ''} onclick="setAidStatus('${o.val}')">
+          <span>${o.label}</span>
+        </label>
+      `).join('');
+
       const cards = groups.map(g => `
         <div class="stat-card ${g.st.done > 0 ? 'tested' : ''}">
           <strong>${g.code}｜${g.short}</strong>（${g.st.done}/${g.st.total}題）<br>
@@ -1361,8 +1893,8 @@
       const histHtml = state.history.length
         ? state.history.map((h, i) => `
             <div class="history-entry">
-              <strong>#${state.history.length - i}｜${h.date}｜代稱：${h.studentCode}</strong>（${h.done}題｜獨立 ${h.indepRate}%／含提示 ${h.passRate}%）<br>
-              <span style="color:#334155;">${h.draft}</span>
+              <strong>#${state.history.length - i}｜${h.date}｜編號：3-2-7${h.aidStatus ? `｜輔具：${escapeHtml(h.aidStatus)}` : ''}</strong>（${h.done}題｜獨立 ${h.indepRate}%／含提示 ${h.passRate}%）<br>
+              <span style="color:#334155;">${escapeHtml(h.draft)}</span>
             </div>
           `).join('')
         : '<div style="margin-top:8px;font-size:0.84rem;color:#64748b;">尚無已儲存歷程，施測完成後可點擊「💾 儲存本次紀錄」。</div>';
@@ -1370,9 +1902,15 @@
       panel.innerHTML = `
         <div class="tp-head">
           <h2>👩‍🏫 教師即時紀錄區（自動排除未測關卡）</h2>
-          <label class="code-box">
-            教材編號：3-2-7（國中・同學）
-            <input type="text" value="${state.studentCode.replace(/"/g, '&quot;')}" style="display:none" oninput="updateStudentCode(this.value)" />
+          <span class="code-box">教材編號：3-2-7（國中・同學）</span>
+        </div>
+
+        <div class="aid-status-bar">
+          <span>🎧 今日輔具狀態：</span>
+          ${aidHtml}
+          <label style="display:inline-flex;align-items:center;gap:6px;">
+            <span>預計取回日：</span>
+            <input type="text" class="aid-return-input" value="${escapeHtml(state.aidReturnDate)}" placeholder="選填（例：1/5）" oninput="updateAidReturnDate(this.value)" />
           </label>
         </div>
 
@@ -1382,7 +1920,7 @@
           <span>📋 90～100 字巡迴教學觀察草稿</span>
           <span id="draftBadge" class="char-badge ${okLen ? '' : 'warn'}">${draft.length} 字</span>
         </div>
-        <textarea id="draftBox" class="draft-area" readonly>${draft}</textarea>
+        <textarea id="draftBox" class="draft-area" readonly>${escapeHtml(draft)}</textarea>
 
         <div class="action-row">
           <button class="btn ok" onclick="copyDraft()">📋 一鍵複製紀錄</button>
@@ -1391,7 +1929,7 @@
         </div>
 
         <details class="history-box">
-          <summary>📂 本機進步歷程（已存 ${state.history.length} 筆）— 點擊展開查看／匯出</summary>
+          <summary>📂 進步歷程（已存 ${state.history.length} 筆）— 點擊展開查看／匯出</summary>
           <div class="action-row" style="margin-top:8px;">
             <button class="btn" onclick="exportHistory()">📤 匯出完整歷程 (.txt)</button>
             <button class="btn" onclick="clearHistory()">🧹 清空本機歷程</button>
@@ -1402,6 +1940,7 @@
     }
 
     function renderAll() {
+      updateVisualTierBtn();
       renderTabsAndHud();
       renderStage();
       renderTeacherPanel();
@@ -1415,35 +1954,52 @@
   if (!window.TeachingCore) return;
   function calc327Progress() {
     const scores = (typeof state !== 'undefined' && state.scores) ? state.scores : {};
-    const keys = Object.keys(scores);
+    const allItems = (typeof getAllItems === 'function') ? getAllItems() : [];
+    const validIds = new Set(allItems.map(it => it.id));
+    const keys = Object.keys(scores).filter(k => validIds.size === 0 || validIds.has(k));
     const done = keys.length;
-    const stars = keys.filter(k => scores[k] === 'indep' || scores[k] === 'cue').length;
-    let total = 0;
-    try {
-      const s1 = (typeof STAGE1_ITEMS !== 'undefined') ? STAGE1_ITEMS.length : 0;
-      const s2 = (typeof STAGE2_ITEMS !== 'undefined') ? STAGE2_ITEMS.length : 0;
-      const s3 = (typeof STAGE3_ITEMS !== 'undefined') ? STAGE3_ITEMS.length : 0;
-      total = s1 + s2 + s3;
-    } catch (e) {}
-    return { done, total: total || Math.max(done, 18), stars };
+    const stars = keys.filter(k => scores[k] === 'ok' || scores[k] === 'hint' || scores[k] === 'indep' || scores[k] === 'cue').length;
+    const total = allItems.length || Math.max(done, 28);
+    return { done, total, stars, maxStars: total };
   }
   function build327CsvRows() {
     const scores = (typeof state !== 'undefined' && state.scores) ? state.scores : {};
     const today = new Date().toISOString().slice(0, 10);
-    const mapRes = { indep: '獨立通過', cue: '提示後通過', retry: '待練習' };
-    const mapPrompt = { indep: '獨立完成', cue: '視覺提示', retry: '重複一次' };
-    return Object.keys(scores).map(k => ({
-      id: '3-2-7',
-      date: today,
-      topic: '聽覺理解・語法重建・輔具管理',
-      lesson: (typeof state !== 'undefined' && state.tab) ? state.tab : '',
-      itemNo: k,
-      result: mapRes[scores[k]] || scores[k],
-      promptLevel: mapPrompt[scores[k]] || TeachingCore.getPromptLevel(),
-      durationSec: '',
-      method: '純聽覺優先＋答案預設隱藏',
-      note: ''
-    }));
+    const mapRes = { ok: '獨立通過', hint: '提示後通過', indep: '獨立通過', cue: '提示後通過', retry: '待練習' };
+    const mapPrompt = { ok: '獨立完成', hint: '視覺或口語提示', indep: '獨立完成', cue: '視覺或口語提示', retry: '重複一次' };
+    const groups = (typeof getStageGroups === 'function') ? getStageGroups() : [];
+    const itemMeta = {};
+    groups.forEach(g => {
+      (g.items || []).forEach(it => {
+        itemMeta[it.id] = {
+          stageKey: g.key,
+          lesson: `${g.code}：${g.short}`,
+          label: it.title || it.topic || it.type || it.id
+        };
+      });
+    });
+    const aidNote = (typeof getAidNoteText === 'function') ? getAidNoteText() : '';
+    return Object.keys(scores).map(k => {
+      const meta = itemMeta[k] || { stageKey: '', lesson: (typeof state !== 'undefined' && state.tab) ? state.tab : '', label: k };
+      const notes = [];
+      if (aidNote) notes.push(`輔具：${aidNote}`);
+      if (meta.stageKey === 's1') {
+        const pc = (typeof state !== 'undefined' && state.playCounts) ? Number(state.playCounts[k] || 0) : 0;
+        notes.push(`已聽${pc}次`);
+      }
+      return {
+        id: '3-2-7',
+        date: today,
+        topic: '聽覺理解・語法重建・詞彙升級・輔具管理',
+        lesson: meta.lesson,
+        itemNo: `${k} ${meta.label}`,
+        result: mapRes[scores[k]] || scores[k],
+        promptLevel: mapPrompt[scores[k]] || TeachingCore.getPromptLevel(),
+        durationSec: '',
+        method: '純聽覺優先＋三階視覺鷹架',
+        note: notes.join('；')
+      };
+    });
   }
   TeachingCore.init({
     id: '3-2-7',
@@ -1453,8 +2009,14 @@
     getCsvRows: build327CsvRows,
     onRemoteApplied: function () {
       if (typeof loadState === 'function') loadState();
-      if (typeof render === 'function') render();
+      if (typeof renderAll === 'function') renderAll();
     }
+  });
+  if (typeof syncSpeedBtnLabel === 'function') syncSpeedBtnLabel();
+  document.querySelectorAll('.tc-seg-btn[data-rate]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (typeof syncSpeedBtnLabel === 'function') syncSpeedBtnLabel();
+    });
   });
 })();
 </script>

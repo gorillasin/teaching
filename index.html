@@ -695,8 +695,8 @@
         const s = readJson('junior_listen_syntax_aid_v1_state');
         if (!s || !s.scores) return null;
         const vals = Object.values(s.scores);
-        const stars = vals.filter(v => v === 'indep' || v === 'cue').length;
-        return stars > 0 ? { done: null, total: null, stars, maxStars: null } : null;
+        const stars = vals.filter(v => v === 'ok' || v === 'hint' || v === 'indep' || v === 'cue').length;
+        return stars > 0 ? { done: null, total: null, stars, maxStars: 28 } : null;
       }
       default:
         return null;

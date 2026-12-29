@@ -149,6 +149,10 @@
     }
 
     * { box-sizing: border-box; }
+    html, body {
+      overscroll-behavior-y: none;
+      overscroll-behavior: none;
+    }
 
     body {
       margin: 0;
@@ -159,6 +163,17 @@
       min-height: 100vh;
       overflow-x: hidden;
       position: relative;
+    }
+    textarea, input {
+      user-select: text;
+      -webkit-user-select: text;
+      touch-action: auto;
+    }
+    .ctrl-btn, .subtab, .s-btn, .qblock-btn, .big-btn, .map-node {
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
     }
 
     /* Animated Mario Sky Clouds */
@@ -2073,7 +2088,7 @@
     // ===================== DATA BANK (Aligned to 115 IEP Goals & Teaching Logs) =====================
     const DATA = {
       w1_birthday: [
-        { id: 'b1', word: '蛋糕', catTag: '派對物品', ruby: [['蛋','ㄉㄢˋ'],['糕','ㄍㄠ']], emoji: '🎂', sounds: ['ㄍ'], cue: '擴展法：若說「吃/吹」，回應「對！生日要吃『蛋糕』！」' },
+        { id: 'b1', word: '蛋糕', catTag: '派對物品', ruby: [['蛋','ㄉㄢˋ'],['糕','ㄍㄠ',1]], emoji: '🎂', sounds: ['ㄍ'], cue: '擴展法：若說「吃/吹」，回應「對！生日要吃『蛋糕』！」' },
         { id: 'b2', word: '蠟燭', catTag: '派對物品', ruby: [['蠟','ㄌㄚˋ',1],['燭','ㄓㄨˊ']], emoji: '🕯️', sounds: ['ㄌ'], cue: '目標音 ㄌ：提醒舌尖輕頂上牙齦「ㄌㄚˋ」；若說「火/吹」，擴展「吹『蠟燭』！」' },
         { id: 'b3', word: '氣球', catTag: '派對物品', ruby: [['氣','ㄑㄧˋ',1],['球','ㄑㄧㄡˊ',1]], emoji: '🎈', sounds: ['ㄑ'], cue: '目標音 ㄑ：送氣舌面音「ㄑㄧˋ ㄑㄧㄡˊ」，防範舌尖化成 ㄉ。' },
         { id: 'b4', word: '禮物', catTag: '派對物品', ruby: [['禮','ㄌㄧˇ',1],['物','ㄨˋ']], emoji: '🎁', sounds: ['ㄌ'], cue: '目標音 ㄌ：可搭「瑪利歐送『禮物』給碧姬公主」。' },
@@ -2193,12 +2208,15 @@
     const STORAGE_KEY = 'mario_comm_articul_v2_state';
     const HISTORY_KEY = 'mario_comm_articul_v2_history';
 
+    const VALID_WORLDS = ['w1', 'w2', 'w3', 'w4', 'w5', 'w6'];
+
     let state = {
       world: 'w5',
       subtab: { w1: 'birthday', w2: 'zoo', w3: '全部', w4: 'needs', w5: 'dlfarm' },
       w3Mode: 'naming',
       w3QuizTargetId: null,
       w3QuizOptionIds: [],
+      w3WrongAttempts: {},
       w2SelectedId: { zoo: 'z1', park: 'p1' },
       scores: {},
       needChecks: {},
@@ -2213,28 +2231,50 @@
       teacherMode: false
     };
 
+    function mergeHistory(a, b) {
+      const map = new Map();
+      (Array.isArray(a) ? a : []).forEach(h => { if (h && h.id) map.set(h.id, h); });
+      (Array.isArray(b) ? b : []).forEach(h => { if (h && h.id && !map.has(h.id)) map.set(h.id, h); });
+      return Array.from(map.values()).sort((x, y) => Number(y.id || 0) - Number(x.id || 0)).slice(0, 40);
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
+        let stateHistory = [];
         if (raw) {
           const parsed = JSON.parse(raw);
           state.scores = parsed.scores || {};
           state.needChecks = parsed.needChecks || {};
-          state.studentCode = parsed.studentCode || '';
+          if (VALID_WORLDS.includes(parsed.world)) state.world = parsed.world;
+          if (parsed.subtab && typeof parsed.subtab === 'object') {
+            state.subtab = Object.assign({}, state.subtab, parsed.subtab);
+          }
+          state.studentCode = '';
+          if (Array.isArray(parsed.history)) stateHistory = parsed.history;
         }
         const hRaw = localStorage.getItem(HISTORY_KEY);
-        if (hRaw) state.history = JSON.parse(hRaw) || [];
+        const localHistory = hRaw ? (JSON.parse(hRaw) || []) : [];
+        state.history = mergeHistory(stateHistory, localHistory);
       } catch (e) {}
     }
     function saveState() {
       try {
-        const payload = { scores: state.scores, needChecks: state.needChecks, studentCode: '' };
+        const payload = {
+          world: state.world,
+          subtab: state.subtab,
+          scores: state.scores,
+          needChecks: state.needChecks,
+          studentCode: '',
+          history: state.history.slice(0, 30)
+        };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         if (window.TeachingCore) TeachingCore.notifySaved(payload);
       } catch (e) {}
     }
     function saveHistoryStore() {
       try { localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history)); } catch (e) {}
+      saveState();
     }
 
     // ===================== WEB AUDIO 8-BIT MARIO SFX =====================
@@ -2419,11 +2459,12 @@
       const retryWords = [];
       items.forEach(it => {
         const s = state.scores[it.id];
-        if (s === 'ok') ok++;
-        else if (s === 'hint') hint++;
+        if (s === 'ok' || s === 'indep') ok++;
+        else if (s === 'hint' || s === 'cue') hint++;
         else if (s === 'retry') {
           retry++;
-          retryWords.push(it.word || it.label || it.text);
+          const rawLabel = String(it.word || it.label || it.text || '').replace(/[。！？.!?]+$/g, '');
+          if (rawLabel) retryWords.push(rawLabel);
         }
       });
       const done = ok + hint + retry;
@@ -2502,11 +2543,23 @@
       b.textContent = state.showColorCue ? '🎨 色彩提示：開' : '🎨 色彩提示：關';
     }
 
+    function syncSpeedBtnLabel() {
+      const b = document.getElementById('btnSpeed');
+      if (!b) return;
+      const rate = (window.TeachingCore && typeof TeachingCore.getRate === 'function')
+        ? TeachingCore.getRate()
+        : (state.slowSpeech ? 0.7 : 0.85);
+      state.slowSpeech = rate <= 0.72;
+      b.classList.toggle('active', state.slowSpeech);
+      b.textContent = state.slowSpeech ? '🐢 語速：慢速（0.7x）' : `🐢 語速：正常（${rate}x）`;
+    }
+
     function toggleSpeed() {
       state.slowSpeech = !state.slowSpeech;
-      const b = document.getElementById('btnSpeed');
-      b.classList.toggle('active', state.slowSpeech);
-      b.textContent = state.slowSpeech ? '🐢 語速：慢速示範' : '🐢 語速：正常';
+      const targetRate = state.slowSpeech ? '0.7' : '0.85';
+      const coreBtn = document.querySelector(`.tc-seg-btn[data-rate="${targetRate}"]`);
+      if (coreBtn) coreBtn.click();
+      syncSpeedBtnLabel();
       speak(state.slowSpeech ? '現在是慢速示範模式' : '現在是正常語速');
     }
 
@@ -2535,12 +2588,14 @@
 
     function switchWorld(w) {
       state.world = w;
+      saveState();
       playJump();
       renderAll();
     }
 
     function switchSubtab(w, tab) {
       state.subtab[w] = tab;
+      saveState();
       playJump();
       renderStage();
     }
@@ -2840,16 +2895,25 @@
       const target = DATA.w3_home.find(x => x.id === state.w3QuizTargetId);
       if (!target) return;
       if (clickedId === target.id) {
-        state.scores[target.id] = 'ok';
+        const hadWrong = !!state.w3WrongAttempts[target.id];
+        state.scores[target.id] = hadWrong ? 'hint' : 'ok';
+        delete state.w3WrongAttempts[target.id];
         saveState();
-        playCoin();
-        popCoinAt(ev, `+1 🪙 答對了！`);
-        showToast(`✅ 答對了！這是${target.room}的「${target.word}」！`);
+        if (hadWrong) {
+          playPowerup();
+          popCoinAt(ev, `+1 🍄 提示答對！`);
+          showToast(`💡 提示後答對了！這是${target.room}的「${target.word}」！`);
+        } else {
+          playCoin();
+          popCoinAt(ev, `+1 🪙 答對了！`);
+          showToast(`✅ 答對了！這是${target.room}的「${target.word}」！`);
+        }
         setTimeout(() => nextW3Quiz(true), 950);
         renderHUD();
         renderTeacherPanel();
       } else {
         const wrong = DATA.w3_home.find(x => x.id === clickedId);
+        state.w3WrongAttempts[target.id] = true;
         playBump();
         showToast(`剛才點到的是「${wrong.word}」，請再仔細聽一次題目語音喔！`);
         speak(`那是${wrong.word}，請再聽一次，請在${target.room}找出，${target.word}`);
@@ -2996,14 +3060,14 @@
 
     function build95CharDraft() {
       const groups = getStageGroups().map(g => ({ ...g, st: calcStats(g.items) })).filter(g => g.st.done > 0);
-      const codePrefix = state.studentCode.trim() ? `${state.studentCode.trim()}：` : '';
       if (groups.length === 0) {
-        return `${codePrefix}尚未完成任何題卡評分；請於各關卡點選「獨立正確／提示正確／再練一次」，系統將自動排除未測關卡並生成 90～100 字巡迴觀察草稿。`;
+        return `尚未完成任何題卡評分；請於各關卡點選「獨立正確／提示正確／再練一次」，系統將自動排除未測關卡並生成 90～100 字巡迴觀察草稿。`;
       }
       const allDone = calcStats(getAllItems());
       const parts = groups.map(g => `${g.code}獨立${g.st.indepRate}%含提示${g.st.rate}%`);
+      const partsShort = groups.map(g => `${g.code} ${g.st.indepRate}%/${g.st.rate}%`);
       const retryPool = [...new Set(groups.flatMap(g => g.st.retryWords))];
-      let text = `${codePrefix}本日以互動圖卡施測共${allDone.done}題，總獨立正確率${allDone.indepRate}%、含提示達${allDone.rate}%。`;
+      let text = `本日以互動圖卡施測共${allDone.done}題，總獨立正確率${allDone.indepRate}%、含提示達${allDone.rate}%。`;
       text += parts.slice(0, 3).join('，') + '。';
       if (retryPool.length > 0) {
         text += `其中${retryPool.slice(0, 3).join('、')}待加強口型與音節轉換提示，其餘課堂配合度與動機良好。`;
@@ -3011,10 +3075,20 @@
         text += `整體發音清晰穩定且課堂參與積極，後續可逐步褪除視覺色彩提示以推進獨立類化。`;
       }
       if (text.length > 100) {
-        text = `${codePrefix}本日互動施測${allDone.done}題（獨立${allDone.indepRate}%、含提示${allDone.rate}%）；${parts.slice(0, 2).join('，')}。`;
+        text = `本日互動施測${allDone.done}題（獨立${allDone.indepRate}%、含提示${allDone.rate}%）；${parts.slice(0, 2).join('，')}。`;
         text += retryPool.length > 0
-          ? `其中${retryPool.slice(0, 2).join('、')}待加強口型提示，整體專注配合良好。`
-          : `發音清晰穩定，後續逐步褪除提示推進類化。`;
+          ? `其中${retryPool.slice(0, 2).join('、')}待加強口型與音節提示，整體專注配合良好。`
+          : `發音清晰穩定，後續逐步褪除視覺提示推進獨立類化。`;
+      }
+      if (text.length > 100) {
+        text = `本日測${allDone.done}題（獨立${allDone.indepRate}%／含提示${allDone.rate}%；${partsShort.slice(0, 2).join('、')}）。` +
+          (retryPool.length > 0
+            ? `其中${retryPool[0]}待加強口型與音節提示，課堂配合動機良好。`
+            : `整體發音清晰穩定，後續逐步褪除視覺提示推進獨立類化。`);
+      }
+      if (text.length < 88) {
+        const pad = '下次持續追蹤類化穩定度。';
+        if ((text + pad).length <= 102) text += pad;
       }
       return text;
     }
@@ -3024,10 +3098,9 @@
       const rocYear = today.getFullYear() - 1911;
       const mm = String(today.getMonth() + 1).padStart(2, '0');
       const dd = String(today.getDate()).padStart(2, '0');
-      const label = state.studentCode.trim() ? `${state.studentCode.trim()} ` : '';
       const tested = getStageGroups().map(g => ({ ...g, st: calcStats(g.items) })).filter(g => g.st.done > 0);
-      if (!tested.length) return `【${rocYear}.${mm}.${dd} ${label}互動評量紀錄】尚未施測。`;
-      const lines = [`【${rocYear}.${mm}.${dd} ${label}互動評量明細】`];
+      if (!tested.length) return `【${rocYear}.${mm}.${dd} 3-0-2 互動評量紀錄】尚未施測。`;
+      const lines = [`【${rocYear}.${mm}.${dd} 3-0-2 互動評量明細】`];
       tested.forEach(g => {
         lines.push(`- ${g.code}（${g.name}）：已測 ${g.st.done}/${g.st.total} 題｜獨立 ${g.st.indepRate}%（${g.st.ok}題）｜含提示 ${g.st.rate}%（${g.st.passCount}題）`);
       });
@@ -3035,23 +3108,6 @@
       if (retryAll.length) lines.push(`- 待複習項目：${retryAll.join('、')}`);
       lines.push(`\n【90～100 字巡迴紀錄草稿】\n${build95CharDraft()}`);
       return lines.join('\n');
-    }
-
-    function updateStudentCode(val) {
-      state.studentCode = val;
-      saveState();
-      const box = document.getElementById('draft95Box');
-      if (box) {
-        const draft = build95CharDraft();
-        box.value = draft;
-        const badge = document.getElementById('draftCharBadge');
-        if (badge) {
-          badge.textContent = `${draft.length} 字`;
-          badge.className = 'char-badge' + (draft.length >= 85 && draft.length <= 105 ? '' : ' warn');
-        }
-      }
-      const fullBox = document.getElementById('logExportBox');
-      if (fullBox) fullBox.value = buildDetailedReport();
     }
 
     function copyTextToClipboard(txt, okMsg) {
@@ -3098,7 +3154,7 @@
       state.history.unshift({
         id: Date.now(),
         date: dateStr,
-        studentCode: state.studentCode.trim() || '未填代稱',
+        studentCode: '3-0-2',
         totalDone: all.done,
         indepRate: all.indepRate,
         passRate: all.rate,
@@ -3108,7 +3164,7 @@
       saveHistoryStore();
       playVictoryFanfare();
       renderTeacherPanel();
-      showToast('💾 已儲存本次紀錄至本機進步歷程！');
+      showToast('💾 已儲存本次紀錄至進步歷程！');
     }
 
     function exportHistoryTxt() {
@@ -3118,7 +3174,7 @@
       }
       const content = state.history.map((h, i) => {
         const stLines = h.stages.map(s => `  - ${s.code}：已測 ${s.done}/${s.total}，獨立 ${s.indepRate}%，含提示 ${s.rate}%`).join('\n');
-        return `【歷程 #${state.history.length - i}｜${h.date}｜代稱：${h.studentCode}】\n總施測：${h.totalDone}題（獨立 ${h.indepRate}%／含提示 ${h.passRate}%）\n${stLines}\n觀察草稿：${h.draft}`;
+        return `【歷程 #${state.history.length - i}｜${h.date}｜編號：3-0-2】\n總施測：${h.totalDone}題（獨立 ${h.indepRate}%／含提示 ${h.passRate}%）\n${stLines}\n觀察草稿：${h.draft}`;
       }).join('\n\n----------------------------------------\n\n');
       const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
       const url = URL.createObjectURL(blob);
@@ -3131,7 +3187,7 @@
     }
 
     function clearAllHistory() {
-      if (!confirm('確定要刪除本機所有已儲存的歷史紀錄嗎？（此動作無法復原）')) return;
+      if (!confirm('確定要刪除所有已儲存的歷史紀錄嗎？（此動作無法復原）')) return;
       state.history = [];
       saveHistoryStore();
       renderTeacherPanel();
@@ -3139,9 +3195,10 @@
     }
 
     function resetAllScores() {
-      if (!confirm('確定要清除本次全部評分進度、金幣計數、百分比，重新開始新回合嗎？')) return;
+      if (!confirm('確定要清除本次全部評分進度、金幣計數、百分比，重新開始新回合嗎？（歷程紀錄會保留）')) return;
       state.scores = {};
       state.needChecks = {};
+      state.w3WrongAttempts = {};
       state.studentCode = '';
       state.revealedIds = {};
       saveState();
@@ -3158,10 +3215,10 @@
       } else if (tab === 'lswitch') {
         content = `
           <div class="syllable-strip">
-            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄧ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖抵上齒齦 → 嘴角展開</div><button class="qblock-btn" onclick="speak('ㄌㄧ，梨子，禮物')">🔊 聽 ㄌㄧ</button></div>
-            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄚ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖彈開 → 嘴巴張大</div><button class="qblock-btn" onclick="speak('ㄌㄚ，蠟燭，辣椒')">🔊 聽 ㄌㄚ</button></div>
-            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄨ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖抵上齒齦 → 雙唇噘圓</div><button class="qblock-btn" onclick="speak('ㄌㄨ，馬路，梅花鹿')">🔊 聽 ㄌㄨ</button></div>
-            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄟ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖彈開 → 滑向微笑音</div><button class="qblock-btn" onclick="speak('ㄌㄟ，打雷，眼淚')">🔊 聽 ㄌㄟ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄧ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖抵上齒齦 → 嘴角展開</div><button class="qblock-btn" onclick="speak('梨，梨子，禮物')">🔊 聽 ㄌㄧ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄚ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖彈開 → 嘴巴張大</div><button class="qblock-btn" onclick="speak('拉，蠟燭，辣椒')">🔊 聽 ㄌㄚ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄨ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖抵上齒齦 → 雙唇噘圓</div><button class="qblock-btn" onclick="speak('路，馬路，梅花鹿')">🔊 聽 ㄌㄨ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big"><span>ㄌ</span><span>ㄟ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖彈開 → 滑向微笑音</div><button class="qblock-btn" onclick="speak('雷，打雷，眼淚')">🔊 聽 ㄌㄟ</button></div>
           </div>
           <div class="sentence-list">${DATA.w5_l_switch.map(sentenceCardHtml).join('')}</div>
         `;
@@ -3170,10 +3227,10 @@
         const sentItems = DATA.w5_dl_farm.filter(x => !x.isVocab);
         content = `
           <div class="syllable-strip">
-            <div class="syllable-box"><div class="zy-stack-big blue-d"><span>ㄉ</span><span>ㄚ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖用力頂住上牙齦 → 憋氣彈開張嘴</div><button class="qblock-btn" onclick="speak('ㄉㄚ，大象，搭火車')">🔊 示範 ㄉㄚ</button></div>
-            <div class="syllable-box"><div class="zy-stack-big blue-d"><span>ㄉ</span><span>ㄧ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖用力封氣彈開 → 嘴角微笑</div><button class="qblock-btn" onclick="speak('ㄉㄧ，草地，笛子')">🔊 示範 ㄉㄧ</button></div>
-            <div class="syllable-box"><div class="zy-stack-big blue-d"><span>ㄉ</span><span>ㄨ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖用力彈開 → 雙唇立刻噘圓</div><button class="qblock-btn" onclick="speak('ㄉㄨ，肚子，讀書')">🔊 示範 ㄉㄨ</button></div>
-            <div class="syllable-box"><div class="zy-stack-big blue-d"><span>ㄉ</span><span>ㄠ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖用力彈開 → 由ㄚ滑向ㄛ</div><button class="qblock-btn" onclick="speak('ㄉㄠ，稻米，剪刀')">🔊 示範 ㄉㄠ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big blue-d"><span>ㄉ</span><span>ㄚ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖用力頂住上牙齦 → 憋氣彈開張嘴</div><button class="qblock-btn" onclick="speak('搭，大象，搭火車')">🔊 示範 ㄉㄚ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big blue-d"><span>ㄉ</span><span>ㄧ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖用力封氣彈開 → 嘴角微笑</div><button class="qblock-btn" onclick="speak('低，草地，笛子')">🔊 示範 ㄉㄧ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big blue-d"><span>ㄉ</span><span>ㄨ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖用力彈開 → 雙唇立刻噘圓</div><button class="qblock-btn" onclick="speak('都，肚子，讀書')">🔊 示範 ㄉㄨ</button></div>
+            <div class="syllable-box"><div class="zy-stack-big blue-d"><span>ㄉ</span><span>ㄠ</span></div><div style="font-size:0.84rem;font-weight:800;margin-top:4px;">舌尖用力彈開 → 由ㄚ滑向ㄛ</div><button class="qblock-btn" onclick="speak('刀，稻米，剪刀')">🔊 示範 ㄉㄠ</button></div>
           </div>
           <h3 style="margin:4px 0 10px; font-size:1.02rem; font-weight:900;">🐄 農場待加強詞彙強化（2詞）</h3>
           <div class="card-grid" style="margin-bottom:18px;">${vocabItems.map(it => cardHtml(it, '農場詞彙')).join('')}</div>
@@ -3289,7 +3346,7 @@
       const histHtml = state.history.length
         ? state.history.map((h, i) => `
             <div class="history-item">
-              <strong>#${state.history.length - i}｜${h.date}｜代稱：${h.studentCode}</strong>（共 ${h.totalDone} 題｜獨立 ${h.indepRate}%／含提示 ${h.passRate}%）<br>
+              <strong>#${state.history.length - i}｜${h.date}｜編號：3-0-2</strong>（共 ${h.totalDone} 題｜獨立 ${h.indepRate}%／含提示 ${h.passRate}%）<br>
               <span style="color:#334155;">${h.draft}</span>
             </div>
           `).join('')
@@ -3298,10 +3355,7 @@
       panel.innerHTML = `
         <div class="teacher-panel-head">
           <h2>👩‍🏫 教師即時紀錄區（自動排除未測關卡）</h2>
-          <label class="code-input-wrap">
-            教材編號：3-0-2（國小・小朋友）
-            <input type="text" id="studentCodeInput" value="${state.studentCode.replace(/"/g, '&quot;')}" style="display:none" oninput="updateStudentCode(this.value)" />
-          </label>
+          <span class="code-input-wrap">教材編號：3-0-2（國小・小朋友）</span>
         </div>
 
         <div class="mini-stats-grid">${miniCards}</div>
@@ -3319,7 +3373,7 @@
         </div>
 
         <details class="history-details">
-          <summary>📂 本機進步歷程（已存 ${state.history.length} 筆）— 點擊展開查看／匯出</summary>
+          <summary>📂 進步歷程（已存 ${state.history.length} 筆）— 點擊展開查看／匯出</summary>
           <div class="action-row" style="margin-top:8px;">
             <button class="ctrl-btn" onclick="exportHistoryTxt()">📤 匯出完整歷程 (.txt)</button>
             <button class="ctrl-btn" onclick="clearAllHistory()">🧹 清空本機歷程</button>
@@ -3359,25 +3413,36 @@
     const done = keys.length;
     const stars = keys.filter(k => scores[k] === 'ok' || scores[k] === 'hint' || scores[k] === 'indep' || scores[k] === 'cue').length;
     const total = allItems.length || Math.max(done, 84);
-    return { done, total, stars };
+    return { done, total, stars, maxStars: total };
   }
   function build302CsvRows() {
     const scores = (typeof state !== 'undefined' && state.scores) ? state.scores : {};
     const today = new Date().toISOString().slice(0, 10);
     const mapRes = { ok: '獨立通過', hint: '提示後通過', indep: '獨立通過', cue: '提示後通過', retry: '待練習' };
     const mapPrompt = { ok: '獨立完成', hint: '視覺／口語提示', indep: '獨立完成', cue: '視覺提示', retry: '重複一次' };
-    return Object.keys(scores).map(k => ({
-      id: '3-0-2',
-      date: today,
-      topic: '構音與溝通訓練闖關',
-      lesson: (typeof state !== 'undefined' && state.world) ? state.world : '',
-      itemNo: k,
-      result: mapRes[scores[k]] || scores[k],
-      promptLevel: mapPrompt[scores[k]] || TeachingCore.getPromptLevel(),
-      durationSec: '',
-      method: '直式注音＋語音示範',
-      note: ''
-    }));
+    const groups = (typeof getStageGroups === 'function') ? getStageGroups() : [];
+    const itemMeta = {};
+    groups.forEach(g => {
+      (g.items || []).forEach(it => {
+        const label = String(it.word || it.label || it.text || it.id).replace(/[。！？.!?]+$/g, '');
+        itemMeta[it.id] = { lesson: g.code, label };
+      });
+    });
+    return Object.keys(scores).map(k => {
+      const meta = itemMeta[k] || { lesson: (typeof state !== 'undefined' && state.world) ? state.world : '', label: k };
+      return {
+        id: '3-0-2',
+        date: today,
+        topic: '構音與溝通訓練闖關',
+        lesson: meta.lesson,
+        itemNo: `${k} ${meta.label}`,
+        result: mapRes[scores[k]] || scores[k],
+        promptLevel: mapPrompt[scores[k]] || TeachingCore.getPromptLevel(),
+        durationSec: '',
+        method: '直式注音＋語音示範',
+        note: ''
+      };
+    });
   }
   TeachingCore.init({
     id: '3-0-2',
@@ -3389,6 +3454,12 @@
       if (typeof loadState === 'function') loadState();
       if (typeof renderAll === 'function') renderAll();
     }
+  });
+  if (typeof syncSpeedBtnLabel === 'function') syncSpeedBtnLabel();
+  document.querySelectorAll('.tc-seg-btn[data-rate]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (typeof syncSpeedBtnLabel === 'function') syncSpeedBtnLabel();
+    });
   });
 })();
 </script>
